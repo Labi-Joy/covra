@@ -48,8 +48,8 @@ pub fn get_market_entry(e: &Env, index: u32) -> MarketEntry {
 
 pub fn set_market_entry(e: &Env, index: u32, entry: &MarketEntry) {
     let key = DataKey::Market(index);
+    e.storage().persistent().set(&key, entry);
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
-    e.storage().persistent().set(&key, entry);
 }

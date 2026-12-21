@@ -8,7 +8,7 @@
 // full demo flow. In a mainnet deployment, replace this address with a real pool.
 
 use soroban_sdk::{
-    contract, contractimpl, contracttype, panic_with_error, symbol_short, token,
+    contract, contractimpl, contracttype, panic_with_error, symbol_short,
     Address, Env, Map, Vec,
 };
 
@@ -78,6 +78,17 @@ pub struct Positions {
     pub supply: Map<u32, i128>,
 }
 
+#[contracttype]
+#[derive(Clone)]
+pub struct PoolBackstopData {
+    pub tokens: i128,
+    pub shares: i128,
+    pub q4w_pct: i128,
+    pub blnd: i128,
+    pub usdc: i128,
+    pub token_spot_price: i128,
+}
+
 // Blend request types: 2 = Supply, 3 = Withdraw.
 #[contracttype]
 #[derive(Clone)]
@@ -110,33 +121,28 @@ impl DemoPool {
     // ---------- Blend-compatible interface ----------
 
     // Supply or withdraw. Only Supply (2) and Withdraw (3) are supported.
-    // from = spender = vault address. to = vault for supply, lender for withdraw.
+    // This contract tracks b_tokens and b_rate only; actual token custody stays with the
+    // calling vault. No token transfers happen here, which avoids cross-contract auth complexity.
     pub fn submit(
         e: Env,
         from: Address,
         spender: Address,
-        to: Address,
+        _to: Address,
         requests: Vec<Request>,
     ) -> Positions {
         spender.require_auth();
 
-        let asset = storage::get_asset(&e);
-        let token_client = token::Client::new(&e, &asset);
         let mut b_supply = storage::get_b_supply(&e);
         let mut pool_assets = storage::get_pool_assets(&e);
         let b_rate = storage::get_b_rate(&e);
 
         for req in requests.iter() {
             if req.request_type == SUPPLY {
-                // Pull tokens from spender to this contract.
-                token_client.transfer(&spender, &e.current_contract_address(), &req.amount);
-                // Mint b_tokens: b_tokens = amount * 1e12 / b_rate.
                 let b_tokens = req.amount * SCALAR_12 / b_rate;
                 storage::add_b_tokens(&e, &from, b_tokens);
                 b_supply += b_tokens;
                 pool_assets += req.amount;
             } else if req.request_type == WITHDRAW {
-                // Burn b_tokens: b_tokens = amount * 1e12 / b_rate.
                 let b_tokens = req.amount * SCALAR_12 / b_rate;
                 let held = storage::get_b_tokens(&e, &from);
                 if b_tokens > held {
@@ -145,8 +151,6 @@ impl DemoPool {
                 storage::sub_b_tokens(&e, &from, b_tokens);
                 b_supply -= b_tokens;
                 pool_assets -= req.amount;
-                // Send tokens to `to`.
-                token_client.transfer(&e.current_contract_address(), &to, &req.amount);
             }
         }
 
@@ -261,5 +265,18 @@ impl DemoPool {
 
     pub fn get_asset(e: Env) -> Address {
         storage::get_asset(&e)
+    }
+
+    // Implements the backstop pool_data interface. Returns neutral values so
+    // compute_warnings in the market sees no warning signals during normal operation.
+    pub fn pool_data(_e: Env, _pool: Address) -> PoolBackstopData {
+        PoolBackstopData {
+            tokens: 0,
+            shares: 0,
+            q4w_pct: 0,
+            blnd: 0,
+            usdc: 0,
+            token_spot_price: 0,
+        }
     }
 }

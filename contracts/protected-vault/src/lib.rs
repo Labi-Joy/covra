@@ -231,7 +231,7 @@ impl ProtectedVault {
         let b_rate = MarketClient::new(&e, &config.market).get_b_rate();
         let underlying = b_tokens * b_rate / SCALAR_12;
 
-        // Withdraw from Blend.
+        // Notify the pool to burn b_tokens (no actual token movement in demo pool).
         let requests = Vec::from_array(
             &e,
             [BlendRequest {
@@ -243,8 +243,15 @@ impl ProtectedVault {
         BlendPoolClient::new(&e, &config.blend_pool).submit(
             &e.current_contract_address(),
             &e.current_contract_address(),
-            &to,
+            &e.current_contract_address(),
             &requests,
+        );
+
+        // Tokens are held by this vault; send directly to the lender.
+        token::Client::new(&e, &config.asset).transfer(
+            &e.current_contract_address(),
+            &to,
+            &underlying,
         );
 
         pos.shares -= shares;
