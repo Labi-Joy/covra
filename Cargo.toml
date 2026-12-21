@@ -3,7 +3,7 @@ members = [
     "contracts/market",
     "contracts/protected-vault",
     "contracts/underwriting-vault",
-    "contracts/registry",
+    "contracts/registry", "contracts/demo-pool",
 ]
 resolver = "2"
 

@@ -1,5 +1,8 @@
 #![no_std]
 
+#[cfg(test)]
+mod tests;
+
 use soroban_sdk::{
     contract, contractclient, contractimpl, contracttype, panic_with_error,
     symbol_short, Address, Env, Map, Vec,

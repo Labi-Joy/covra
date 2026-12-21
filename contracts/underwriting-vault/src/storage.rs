@@ -46,8 +46,8 @@ pub fn get_config(e: &Env) -> Config {
 }
 
 pub fn set_config(e: &Env, config: &Config) {
-    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
     e.storage().instance().set(&DataKey::Config, config);
+    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
 }
 
 pub fn get_share_state(e: &Env) -> ShareState {
@@ -62,12 +62,15 @@ pub fn get_share_state(e: &Env) -> ShareState {
 }
 
 pub fn set_share_state(e: &Env, state: &ShareState) {
-    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
     e.storage().instance().set(&DataKey::ShareState, state);
+    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
 }
 
 pub fn get_shares(e: &Env, account: &Address) -> i128 {
     let key = DataKey::Shares(account.clone());
+    if !e.storage().persistent().has(&key) {
+        return 0;
+    }
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
@@ -77,19 +80,19 @@ pub fn get_shares(e: &Env, account: &Address) -> i128 {
 pub fn add_shares(e: &Env, account: &Address, amount: i128) {
     let key = DataKey::Shares(account.clone());
     let current = get_shares(e, account);
+    e.storage().persistent().set(&key, &(current + amount));
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
-    e.storage().persistent().set(&key, &(current + amount));
 }
 
 pub fn sub_shares(e: &Env, account: &Address, amount: i128) {
     let key = DataKey::Shares(account.clone());
     let current = get_shares(e, account);
+    e.storage().persistent().set(&key, &(current - amount));
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
-    e.storage().persistent().set(&key, &(current - amount));
 }
 
 pub fn has_protected_vault(e: &Env) -> bool {
@@ -105,6 +108,6 @@ pub fn get_protected_vault(e: &Env) -> Address {
 }
 
 pub fn set_protected_vault(e: &Env, pv: &Address) {
-    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
     e.storage().instance().set(&DataKey::ProtectedVault, pv);
+    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
 }

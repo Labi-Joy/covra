@@ -85,8 +85,8 @@ pub fn get_loss_event(e: &Env, index: u32) -> LossEvent {
 
 pub fn set_loss_event(e: &Env, index: u32, event: &LossEvent) {
     let key = DataKey::LossEvent(index);
+    e.storage().persistent().set(&key, event);
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
-    e.storage().persistent().set(&key, event);
 }

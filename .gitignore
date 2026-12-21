@@ -4,3 +4,5 @@ target/
 node_modules/
 .env
 .env.local
+scripts/blend-utils/
+test_snapshots/

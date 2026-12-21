@@ -60,8 +60,8 @@ pub fn get_config(e: &Env) -> Config {
 }
 
 pub fn set_config(e: &Env, config: &Config) {
-    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
     e.storage().instance().set(&DataKey::Config, config);
+    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
 }
 
 pub fn get_share_state(e: &Env) -> ShareState {
@@ -77,38 +77,41 @@ pub fn get_share_state(e: &Env) -> ShareState {
 }
 
 pub fn set_share_state(e: &Env, state: &ShareState) {
-    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
     e.storage().instance().set(&DataKey::ShareState, state);
+    e.storage().instance().extend_ttl(LEDGER_BUMP, LEDGER_BUMP);
 }
 
 pub fn get_lender_position(e: &Env, account: &Address) -> LenderPosition {
     let key = DataKey::LenderPosition(account.clone());
-    e.storage()
-        .persistent()
-        .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
-    e.storage()
-        .persistent()
-        .get(&key)
-        .unwrap_or(LenderPosition {
+    if !e.storage().persistent().has(&key) {
+        return LenderPosition {
             shares: 0,
             cover_start: 0,
             cover_expiry: 0,
             last_loss_index_claimed: 0,
             premium_paid: 0,
             claimable: 0,
-        })
+        };
+    }
+    e.storage()
+        .persistent()
+        .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
+    e.storage().persistent().get(&key).unwrap()
 }
 
 pub fn set_lender_position(e: &Env, account: &Address, pos: &LenderPosition) {
     let key = DataKey::LenderPosition(account.clone());
+    e.storage().persistent().set(&key, pos);
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
-    e.storage().persistent().set(&key, pos);
 }
 
 pub fn get_loss_payout_per_b_token(e: &Env, loss_index: u32) -> i128 {
     let key = DataKey::LossPayoutPerBToken(loss_index);
+    if !e.storage().persistent().has(&key) {
+        return 0;
+    }
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
@@ -117,8 +120,8 @@ pub fn get_loss_payout_per_b_token(e: &Env, loss_index: u32) -> i128 {
 
 pub fn set_loss_payout_per_b_token(e: &Env, loss_index: u32, payout_per_b_token_e12: i128) {
     let key = DataKey::LossPayoutPerBToken(loss_index);
+    e.storage().persistent().set(&key, &payout_per_b_token_e12);
     e.storage()
         .persistent()
         .extend_ttl(&key, LEDGER_BUMP, LEDGER_BUMP);
-    e.storage().persistent().set(&key, &payout_per_b_token_e12);
 }
