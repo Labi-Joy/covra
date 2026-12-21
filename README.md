@@ -2,6 +2,8 @@
 
 Default protection for Blend lenders on Stellar. When a Blend pool suffers a write-off and the b_rate drops, lenders with active cover receive a payout automatically. No oracle. No vote. No committee. The trigger is Blend's own exchange rate.
 
+**Live demo:** https://blend-cover.vercel.app
+
 ## The problem
 
 Blend lenders earn yield but carry silent default risk. If borrowers can't repay and the backstop is wiped out, Blend permanently writes down the `b_rate` -- the exchange rate from b-tokens to underlying. That loss hits every lender's balance with no warning and no recourse.
