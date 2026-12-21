@@ -1,0 +1,6 @@
+target/
+.stellar/
+*.wasm
+node_modules/
+.env
+.env.local
