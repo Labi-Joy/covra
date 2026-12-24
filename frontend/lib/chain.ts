@@ -8,7 +8,7 @@ async function simCall(contractId: string, method: string, args: xdr.ScVal[] = [
   const contract = new Contract(contractId);
   const op = contract.call(method, ...args);
   const account = new Account(
-    "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN",
+    "GBJLEOX2A3N3PND6MAULG3QH7PSWKAG2HEHZAMUNBVDL3Y4Y6M7Z7LWI",
     "0"
   );
   const tx = new TransactionBuilder(account, {

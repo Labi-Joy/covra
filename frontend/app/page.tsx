@@ -221,9 +221,9 @@ export default function Home() {
             />
             <StatCard
               label="Protected TVL"
-              value={formatUsdc(data.pvault.totalAssets) + " USDC"}
+              value={formatUsdc(data.pvault.totalBTokens * data.bRate / BigInt("1000000000000")) + " USDC"}
               sub="Lender deposits"
-              accent={data.pvault.totalAssets > 0n}
+              accent={data.pvault.totalBTokens > 0n}
             />
           </div>
         ) : null}
