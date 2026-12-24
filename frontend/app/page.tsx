@@ -19,10 +19,16 @@ import {
   depositToPVault,
   claimPayout,
 } from "@/lib/txbuilder";
+import { pokeMarket, simulateDefault, triggerMarket, processLossEvent } from "@/lib/simulate";
 import { CONTRACTS } from "@/lib/contracts";
+import { ShieldLogo } from "@/components/ShieldLogo";
+import { BRateGauge } from "@/components/BRateGauge";
+import { StatusChip } from "@/components/StatusChip";
 import { StatCard } from "@/components/StatCard";
-import { LossEventRow } from "@/components/LossEventRow";
-import { DepositPanel } from "@/components/DepositPanel";
+import { LossTimeline } from "@/components/LossTimeline";
+import { DepositCard } from "@/components/DepositCard";
+import { HowItWorks } from "@/components/HowItWorks";
+import { ContractAddresses } from "@/components/ContractAddresses";
 import { ClaimPanel } from "@/components/ClaimPanel";
 
 interface ChainData {
@@ -31,6 +37,168 @@ interface ChainData {
   lossEvents: LossEvent[];
   uvault: VaultState;
   pvault: VaultState & { totalBTokens: bigint };
+}
+
+type SimStep = "poke" | "default" | "trigger" | "process";
+type StepStatus = "idle" | "loading" | "success" | "error";
+
+const SIM_STEPS: { key: SimStep; label: string }[] = [
+  { key: "poke", label: "Poke checkpoint" },
+  { key: "default", label: "Simulate default" },
+  { key: "trigger", label: "Trigger market" },
+  { key: "process", label: "Process loss" },
+];
+
+function SimulateDefaultButton({
+  walletAddress,
+  onConnect,
+  onDone,
+  sign,
+}: {
+  walletAddress: string | null;
+  onConnect: () => void;
+  onDone: () => void;
+  sign: (xdr: string) => Promise<string>;
+}) {
+  const [stepStatuses, setStepStatuses] = useState<Record<SimStep, StepStatus>>({
+    poke: "idle",
+    default: "idle",
+    trigger: "idle",
+    process: "idle",
+  });
+  const [stepErrors, setStepErrors] = useState<Record<SimStep, string | null>>({
+    poke: null,
+    default: null,
+    trigger: null,
+    process: null,
+  });
+  const [running, setRunning] = useState(false);
+
+  function setStep(key: SimStep, status: StepStatus, err?: string) {
+    setStepStatuses((prev) => ({ ...prev, [key]: status }));
+    setStepErrors((prev) => ({ ...prev, [key]: err ?? null }));
+  }
+
+  async function runFlow() {
+    if (!walletAddress) return;
+    setRunning(true);
+    // Reset
+    setStepStatuses({ poke: "idle", default: "idle", trigger: "idle", process: "idle" });
+    setStepErrors({ poke: null, default: null, trigger: null, process: null });
+
+    try {
+      setStep("poke", "loading");
+      await pokeMarket(walletAddress, sign);
+      setStep("poke", "success");
+    } catch (e) {
+      setStep("poke", "error", e instanceof Error ? e.message : "Failed");
+      setRunning(false);
+      return;
+    }
+
+    try {
+      setStep("default", "loading");
+      await simulateDefault(walletAddress, sign);
+      setStep("default", "success");
+    } catch (e) {
+      setStep("default", "error", e instanceof Error ? e.message : "Failed (admin only)");
+      setRunning(false);
+      return;
+    }
+
+    try {
+      setStep("trigger", "loading");
+      await triggerMarket(walletAddress, sign);
+      setStep("trigger", "success");
+    } catch (e) {
+      setStep("trigger", "error", e instanceof Error ? e.message : "Failed");
+      setRunning(false);
+      return;
+    }
+
+    try {
+      setStep("process", "loading");
+      await processLossEvent(walletAddress, 0, sign);
+      setStep("process", "success");
+    } catch (e) {
+      setStep("process", "error", e instanceof Error ? e.message : "Failed");
+      setRunning(false);
+      return;
+    }
+
+    setRunning(false);
+    onDone();
+  }
+
+  if (!walletAddress) {
+    return (
+      <button
+        onClick={onConnect}
+        className="px-4 py-2 rounded-lg border border-edge text-ink-secondary text-sm hover:text-ink hover:border-brand-violet/50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+      >
+        Connect wallet to simulate default
+      </button>
+    );
+  }
+
+  const allDone = Object.values(stepStatuses).every((s) => s === "success");
+
+  return (
+    <div className="space-y-3">
+      <button
+        onClick={runFlow}
+        disabled={running || allDone}
+        className="px-5 py-2.5 rounded-lg bg-brand-coral/10 border border-brand-coral/40 text-brand-coral text-sm font-medium hover:bg-brand-coral/20 disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-coral focus-visible:outline-none"
+      >
+        {running ? "Running..." : allDone ? "Sequence complete" : "Run simulate default"}
+      </button>
+
+      {/* Step indicators */}
+      <div className="flex gap-2 flex-wrap">
+        {SIM_STEPS.map((step, i) => {
+          const st = stepStatuses[step.key];
+          return (
+            <div key={step.key} className="flex items-center gap-1.5 text-xs">
+              <div
+                className={`w-5 h-5 rounded-full border flex items-center justify-center font-mono font-bold transition-colors ${
+                  st === "success"
+                    ? "border-brand-mint bg-brand-mint/10 text-brand-mint"
+                    : st === "error"
+                    ? "border-brand-coral bg-brand-coral/10 text-brand-coral"
+                    : st === "loading"
+                    ? "border-brand-violet bg-brand-violet/10 text-brand-violet"
+                    : "border-edge text-ink-muted"
+                }`}
+              >
+                {st === "success" ? (
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : st === "error" ? (
+                  "x"
+                ) : st === "loading" ? (
+                  <svg className="animate-spin" width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 6" />
+                  </svg>
+                ) : (
+                  String(i + 1)
+                )}
+              </div>
+              <span className={st === "error" ? "text-brand-coral" : st === "success" ? "text-brand-mint" : "text-ink-muted"}>
+                {step.label}
+              </span>
+              {stepErrors[step.key] && (
+                <span className="text-brand-coral text-xs truncate max-w-32" title={stepErrors[step.key] ?? ""}>
+                  : {stepErrors[step.key]}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-xs text-ink-muted">simulate_default requires the admin wallet</p>
+    </div>
+  );
 }
 
 export default function Home() {
@@ -103,30 +271,39 @@ export default function Home() {
     await refreshWallet(walletAddress);
   }
 
-  const rateDropPct =
-    data && data.marketState.checkpointRate > 0n
-      ? Math.max(
-          0,
-          (1 - Number(data.bRate) / Number(data.marketState.checkpointRate)) * 100
-        ).toFixed(2)
-      : "0.00";
+  // Derive status
+  const status: "active" | "restricted" | "loss" = data
+    ? data.lossEvents.length > 0
+      ? "loss"
+      : data.bRate < data.marketState.checkpointRate
+      ? "restricted"
+      : "active"
+    : "active";
 
-  const isHealthy = data ? data.bRate >= data.marketState.checkpointRate : true;
+  const lossCount = data?.lossEvents.length ?? 0;
+
+  const protectedTVL =
+    data && data.pvault.totalBTokens > 0n && data.bRate > 0n
+      ? formatUsdc(
+          (data.pvault.totalBTokens * data.bRate) / BigInt("1000000000000")
+        )
+      : "0.00";
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/80 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-lg tracking-tight">blend-cover</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 font-medium">
-              testnet
+      {/* HEADER */}
+      <header className="sticky top-0 z-20 backdrop-blur-md border-b border-edge bg-surface/80">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <ShieldLogo size={24} />
+            <span className="font-bold text-base tracking-tight text-ink">blend-cover</span>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised border border-edge text-ink-muted font-mono">
+              Testnet
             </span>
           </div>
           <button
             onClick={handleConnect}
-            className="text-sm font-medium px-4 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
+            className="text-sm font-mono px-4 py-1.5 rounded-lg border border-edge hover:border-brand-violet/50 hover:text-ink text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
           >
             {walletAddress
               ? `${walletAddress.slice(0, 4)}...${walletAddress.slice(-4)}`
@@ -135,245 +312,263 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-8 space-y-8">
-        {/* Hero */}
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">
-            Default protection for Blend lenders
-          </h1>
-          <p className="text-zinc-500 dark:text-zinc-400 max-w-xl">
-            If a Blend pool suffers a write-off, lenders with active cover
-            receive a payout automatically. No oracle. No vote. No committee.
-            The trigger is Blend&apos;s own b_rate drop.
-          </p>
-        </div>
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4">
 
-        {/* Pool health banner */}
-        {data && (
-          <div
-            className={`rounded-xl px-5 py-3 flex items-center justify-between ${
-              isHealthy
-                ? "bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800"
-                : "bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isHealthy ? "bg-emerald-500" : "bg-red-500"
-                }`}
-              />
-              <span className="text-sm font-medium">
-                Pool status:{" "}
-                <span
-                  className={
-                    isHealthy
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-red-700 dark:text-red-400"
-                  }
-                >
-                  {isHealthy ? "Healthy" : "Loss detected"}
-                </span>
-              </span>
-            </div>
-            <span className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
-              b_rate drop from checkpoint:{" "}
-              <span
-                className={
-                  parseFloat(rateDropPct) > 0
-                    ? "text-red-500 font-semibold"
-                    : "font-semibold"
-                }
-              >
-                -{rateDropPct}%
-              </span>
-            </span>
+        {/* HERO */}
+        <section id="hero" className="py-16 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          {/* Left: gauge */}
+          <div className="flex flex-col items-center gap-4">
+            <BRateGauge
+              bRate={data?.bRate ?? 0n}
+              checkpointRate={data?.marketState.checkpointRate ?? 0n}
+              status={status}
+              loading={loading}
+            />
+            <StatusChip status={status} lossCount={lossCount} />
           </div>
-        )}
 
-        {/* Stats grid */}
-        {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[...Array(4)].map((_, i) => (
-              <div
-                key={i}
-                className="h-24 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : data ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <StatCard
-              label="Current b_rate"
-              value={formatRate(data.bRate)}
-              sub="Blend exchange rate"
-            />
-            <StatCard
-              label="Checkpoint b_rate"
-              value={formatRate(data.marketState.checkpointRate)}
-              sub="Last poke or trigger"
-            />
-            <StatCard
-              label="Underwriting TVL"
-              value={formatUsdc(data.uvault.totalAssets) + " USDC"}
-              sub="Capital at risk"
-              accent={data.uvault.totalAssets > 0n}
-            />
-            <StatCard
-              label="Protected TVL"
-              value={formatUsdc(data.pvault.totalBTokens * data.bRate / BigInt("1000000000000")) + " USDC"}
-              sub="Lender deposits"
-              accent={data.pvault.totalBTokens > 0n}
-            />
-          </div>
-        ) : null}
-
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Left col: loss events + wallet */}
+          {/* Right: text + stats + sim */}
           <div className="space-y-6">
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 p-5">
-              <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-3">
+            <div className="space-y-3">
+              <h1 className="text-3xl font-bold tracking-tight text-ink leading-tight">
+                If the pool breaks, you&apos;re paid.
+                <br />
+                <span className="text-brand-violet">No vote.</span>
+              </h1>
+              <p className="text-ink-secondary text-sm leading-relaxed max-w-md">
+                Blend&apos;s b_rate is the trigger. When it drops 10+ basis points, covered lenders are paid automatically.
+              </p>
+            </div>
+
+            {/* Stats row */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="bg-surface-card border border-edge rounded-lg p-3 text-center">
+                <div className="text-xs text-ink-muted mb-1">b_rate</div>
+                <div className="text-sm font-mono font-semibold text-ink">
+                  {loading ? "..." : formatRate(data?.bRate ?? 0n)}
+                </div>
+              </div>
+              <div className="bg-surface-card border border-edge rounded-lg p-3 text-center">
+                <div className="text-xs text-ink-muted mb-1">Checkpoint</div>
+                <div className="text-sm font-mono font-semibold text-ink">
+                  {loading ? "..." : formatRate(data?.marketState.checkpointRate ?? 0n)}
+                </div>
+              </div>
+              <div className="bg-surface-card border border-edge rounded-lg p-3 text-center">
+                <div className="text-xs text-ink-muted mb-1">Loss events</div>
+                <div className={`text-sm font-mono font-semibold ${lossCount > 0 ? "text-brand-coral" : "text-brand-mint"}`}>
+                  {lossCount}
+                </div>
+              </div>
+            </div>
+
+            <SimulateDefaultButton
+              walletAddress={walletAddress}
+              onConnect={handleConnect}
+              onDone={refresh}
+              sign={sign}
+            />
+          </div>
+        </section>
+
+        {/* STATS STRIP */}
+        <section id="stats" className="py-6 border-t border-edge">
+          {loading ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-24 rounded-xl bg-surface-raised animate-pulse border border-edge" />
+              ))}
+            </div>
+          ) : data ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <StatCard
+                label="Current b_rate"
+                value={formatRate(data.bRate)}
+                sub="Blend exchange rate"
+              />
+              <StatCard
+                label="Checkpoint b_rate"
+                value={formatRate(data.marketState.checkpointRate)}
+                sub="Last poke or trigger"
+              />
+              <StatCard
+                label="Underwriting TVL"
+                value={formatUsdc(data.uvault.totalAssets) + " USDC"}
+                sub="Capital at risk"
+                accent={data.uvault.totalAssets > 0n}
+                accentColor="violet"
+              />
+              <StatCard
+                label="Protected TVL"
+                value={protectedTVL + " USDC"}
+                sub="Lender deposits"
+                accent={data.pvault.totalBTokens > 0n}
+                accentColor="mint"
+              />
+            </div>
+          ) : null}
+        </section>
+
+        {/* LOSS TIMELINE */}
+        <section id="events" className="py-10 border-t border-edge">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div>
+              <h2 className="text-sm font-semibold text-ink uppercase tracking-widest mb-5">
                 Loss events
                 {data && (
-                  <span className="ml-2 text-xs font-normal text-zinc-400">
+                  <span className="ml-2 normal-case text-xs font-normal text-ink-muted">
                     ({data.lossEvents.length} total)
                   </span>
                 )}
               </h2>
-              {!data || data.lossEvents.length === 0 ? (
-                <p className="text-sm text-zinc-400 dark:text-zinc-500 py-2">
-                  No loss events recorded.
-                </p>
-              ) : (
-                data.lossEvents.map((ev) => (
-                  <LossEventRow key={ev.index} event={ev} />
-                ))
+              <LossTimeline events={data?.lossEvents ?? []} />
+            </div>
+
+            {/* Wallet + Claim */}
+            <div className="space-y-4">
+              {walletAddress && (
+                <div className="bg-surface-card border border-edge rounded-xl p-5 space-y-3">
+                  <h2 className="text-sm font-semibold text-ink">Your wallet</h2>
+                  <div className="flex justify-between text-sm items-center">
+                    <span className="text-ink-secondary">Address</span>
+                    <span className="font-mono text-xs text-ink-muted">
+                      {walletAddress.slice(0, 8)}...{walletAddress.slice(-8)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm items-center">
+                    <span className="text-ink-secondary">USDC balance</span>
+                    <span className="font-mono text-sm font-semibold text-ink">
+                      {formatUsdc(usdcBalance)} USDC
+                    </span>
+                  </div>
+                </div>
               )}
-            </div>
-
-            {walletAddress && (
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 p-5 space-y-2">
-                <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                  Your wallet
-                </h2>
-                <div className="flex justify-between text-sm">
-                  <span className="text-zinc-500">USDC balance</span>
-                  <span className="tabular-nums font-medium">
-                    {formatUsdc(usdcBalance)} USDC
-                  </span>
+              {walletAddress && claimable > 0n && (
+                <ClaimPanel
+                  claimable={claimable}
+                  onClaim={handleClaim}
+                  disabled={!walletAddress}
+                />
+              )}
+              {!walletAddress && (
+                <div className="bg-surface-card border border-edge rounded-xl p-5 text-center space-y-3">
+                  <div className="text-ink-muted text-sm">Connect wallet to see your position</div>
+                  <button
+                    onClick={handleConnect}
+                    className="px-4 py-2 rounded-lg border border-edge hover:border-brand-violet/50 text-ink-secondary hover:text-ink text-sm transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+                  >
+                    Connect Freighter
+                  </button>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-zinc-500">Address</span>
-                  <span className="font-mono text-xs text-zinc-400">
-                    {walletAddress.slice(0, 8)}...{walletAddress.slice(-8)}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {walletAddress && (
-              <ClaimPanel
-                claimable={claimable}
-                onClaim={handleClaim}
-                disabled={!walletAddress}
-              />
-            )}
-          </div>
-
-          {/* Right col: deposit UI */}
-          <div className="space-y-4">
-            <div className="flex rounded-lg border border-zinc-200 dark:border-zinc-700 p-1 bg-zinc-100 dark:bg-zinc-800/50">
-              {(["protect", "underwrite"] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
-                    tab === t
-                      ? "bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-sm"
-                      : "text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
-                  }`}
-                >
-                  {t === "protect" ? "Protect deposit" : "Earn premiums"}
-                </button>
-              ))}
-            </div>
-
-            {!walletAddress && (
-              <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-5 text-center">
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
-                  Connect Freighter to deposit
-                </p>
-                <button
-                  onClick={handleConnect}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-sm font-medium hover:opacity-90 transition-opacity"
-                >
-                  Connect wallet
-                </button>
-              </div>
-            )}
-
-            {tab === "protect" ? (
-              <DepositPanel
-                mode="protect"
-                onDeposit={handlePVDeposit}
-                disabled={!walletAddress}
-              />
-            ) : (
-              <DepositPanel
-                mode="underwrite"
-                onDeposit={handleUVDeposit}
-                disabled={!walletAddress}
-              />
-            )}
-
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 p-5">
-              <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-3">
-                {tab === "protect" ? "How protection works" : "How underwriting works"}
-              </h3>
-              {tab === "protect" ? (
-                <ol className="text-sm text-zinc-500 dark:text-zinc-400 space-y-2 list-decimal list-inside">
-                  <li>Deposit USDC. A 3% annual premium covers you for 7 days.</li>
-                  <li>Your USDC supplies to the Blend pool and earns lending yield.</li>
-                  <li>If b_rate drops, anyone calls trigger(). No oracle needed.</li>
-                  <li>Your claimable payout appears here. Withdraw any time.</li>
-                </ol>
-              ) : (
-                <ol className="text-sm text-zinc-500 dark:text-zinc-400 space-y-2 list-decimal list-inside">
-                  <li>Deposit USDC as underwriting capital.</li>
-                  <li>Premiums from protected lenders flow in continuously.</li>
-                  <li>On default, your capital absorbs up to 90% of lender loss.</li>
-                  <li>Withdraw freely when the pool is healthy.</li>
-                </ol>
               )}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Contract addresses */}
-        <div className="border-t border-zinc-200 dark:border-zinc-800 pt-6">
-          <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-3">
-            Contract addresses (Testnet)
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            {Object.entries(CONTRACTS).map(([name, addr]) => (
-              <div key={name} className="flex items-center gap-2 text-xs">
-                <span className="text-zinc-400 w-28 shrink-0">{name}</span>
-                <a
-                  href={`https://stellar.expert/explorer/testnet/contract/${addr}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors truncate"
-                >
-                  {addr}
-                </a>
-              </div>
+        {/* DEPOSIT SECTION */}
+        <section id="deposit" className="py-10 border-t border-edge">
+          <h2 className="text-sm font-semibold text-ink uppercase tracking-widest mb-6">
+            Get covered
+          </h2>
+
+          {/* Tabs */}
+          <div className="flex rounded-xl border border-edge bg-surface-card p-1 w-fit mb-6">
+            {(["protect", "underwrite"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`px-5 py-2 text-sm font-medium rounded-lg transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none ${
+                  tab === t
+                    ? "bg-brand-violet/20 text-brand-violet border border-brand-violet/30"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                {t === "protect" ? "Protect your deposit" : "Earn as underwriter"}
+              </button>
             ))}
           </div>
-        </div>
+
+          {tab === "protect" ? (
+            <div className="max-w-lg space-y-4">
+              {!walletAddress ? (
+                <div className="rounded-xl border border-dashed border-edge p-5 text-center space-y-3">
+                  <p className="text-sm text-ink-secondary">Connect Freighter to protect your deposit</p>
+                  <button
+                    onClick={handleConnect}
+                    className="px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+                  >
+                    Connect wallet
+                  </button>
+                </div>
+              ) : (
+                <DepositCard
+                  mode="protect"
+                  onDeposit={handlePVDeposit}
+                  disabled={!walletAddress}
+                />
+              )}
+            </div>
+          ) : (
+            <div className="max-w-lg">
+              <div className="bg-surface-card border border-edge rounded-xl p-5 space-y-4 mb-4">
+                <div>
+                  <h3 className="text-base font-semibold text-ink">Earn premiums as an underwriter</h3>
+                  <p className="text-xs text-ink-secondary mt-1">
+                    Provide capital to back lender protection. Earn a share of the 3% annual premium pool while the market is healthy.
+                  </p>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { label: "Lenders pay", value: "3% annual", color: "text-brand-mint" },
+                    { label: "Loss absorption", value: "90% of lender loss", color: "text-brand-coral" },
+                    { label: "Withdrawal", value: "Free when healthy", color: "text-brand-amber" },
+                  ].map((h) => (
+                    <div key={h.label} className="bg-surface-raised border border-edge-subtle rounded-lg p-2.5">
+                      <div className="text-xs text-ink-muted mb-1">{h.label}</div>
+                      <div className={`text-xs font-mono font-semibold ${h.color}`}>{h.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {!walletAddress ? (
+                <div className="rounded-xl border border-dashed border-edge p-5 text-center space-y-3">
+                  <p className="text-sm text-ink-secondary">Connect Freighter to underwrite</p>
+                  <button
+                    onClick={handleConnect}
+                    className="px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+                  >
+                    Connect wallet
+                  </button>
+                </div>
+              ) : (
+                <DepositCard
+                  mode="underwrite"
+                  onDeposit={handleUVDeposit}
+                  disabled={!walletAddress}
+                />
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* HOW IT WORKS */}
+        <section id="how" className="py-10 border-t border-edge">
+          <h2 className="text-sm font-semibold text-ink uppercase tracking-widest mb-6">
+            How it works
+          </h2>
+          <HowItWorks />
+        </section>
+
+        {/* VERIFY ON-CHAIN */}
+        <section id="contracts" className="py-10 border-t border-edge">
+          <ContractAddresses contracts={CONTRACTS} />
+        </section>
+
       </main>
 
-      <footer className="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-xs text-zinc-400">
-        blend-cover &bull; Stellar Hacks: Full Orbit &bull; Testnet only
+      {/* FOOTER */}
+      <footer className="border-t border-edge py-5 text-center text-xs text-ink-muted">
+        Stellar Hacks: Full Orbit &bull; Testnet only &bull; No real funds
       </footer>
     </div>
   );

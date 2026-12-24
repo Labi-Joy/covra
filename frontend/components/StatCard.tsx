@@ -3,23 +3,38 @@ interface StatCardProps {
   value: string;
   sub?: string;
   accent?: boolean;
+  accentColor?: "mint" | "violet" | "coral" | "amber";
 }
 
-export function StatCard({ label, value, sub, accent }: StatCardProps) {
+const accentBorderMap = {
+  mint: "border-l-brand-mint",
+  violet: "border-l-brand-violet",
+  coral: "border-l-brand-coral",
+  amber: "border-l-brand-amber",
+};
+
+const accentTextMap = {
+  mint: "text-brand-mint",
+  violet: "text-brand-violet",
+  coral: "text-brand-coral",
+  amber: "text-brand-amber",
+};
+
+export function StatCard({ label, value, sub, accent, accentColor = "mint" }: StatCardProps) {
   return (
-    <div className={`rounded-xl border p-5 flex flex-col gap-1 ${
-      accent
-        ? "border-emerald-500/40 bg-emerald-500/5"
-        : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50"
-    }`}>
-      <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+    <div
+      className={`rounded-xl border border-edge bg-surface-card p-5 flex flex-col gap-1 ${
+        accent ? `border-l-2 ${accentBorderMap[accentColor]}` : ""
+      }`}
+    >
+      <span className="text-xs uppercase tracking-widest text-ink-muted font-medium">
         {label}
       </span>
-      <span className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 tabular-nums">
+      <span className={`text-2xl font-mono font-semibold mt-1 ${accent ? accentTextMap[accentColor] : "text-ink"}`}>
         {value}
       </span>
       {sub && (
-        <span className="text-xs text-zinc-400 dark:text-zinc-500">{sub}</span>
+        <span className="text-xs text-ink-secondary mt-1">{sub}</span>
       )}
     </div>
   );
