@@ -2,7 +2,7 @@
 
 /* ─── Design tokens — 60/30/10 color system ─── */
 @theme inline {
-  /* 60% — cream surfaces */
+  /* 60% — white surfaces */
   --color-base:       var(--t-base);
   --color-base-1:     var(--t-base-1);
   --color-base-2:     var(--t-base-2);
@@ -14,6 +14,7 @@
   --color-teal-hi:    #0F8A88;
   --color-teal-lo:    #094F4E;
   --color-teal-dim:   var(--t-teal-dim);
+  --color-teal-text:  var(--t-teal-text);
 
   /* borders */
   --color-line:       var(--t-line);
@@ -47,81 +48,87 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* ─── Light theme — cream-dominant ─── */
+/* ─── Light theme — white-dominant ─── */
 :root {
   color-scheme: light;
 
-  /* 60% cream surfaces */
-  --t-base:       #F2E0BC;
-  --t-base-1:     #F7EDD4;
-  --t-base-2:     #FAEEDD;
-  --t-base-3:     #EDD8AA;
-  --t-base-4:     #E0C990;
+  /* 60% white surfaces */
+  --t-base:       #FFFFFF;
+  --t-base-1:     #FAFAFA;
+  --t-base-2:     #F8F9FA;
+  --t-base-3:     #F0F2F3;
+  --t-base-4:     #E8EAEC;
 
-  /* borders — teal-tinted */
-  --t-line:       #C8B899;
-  --t-line-soft:  #DDD0B6;
+  /* borders — neutral gray */
+  --t-line:       #E5E7EB;
+  --t-line-soft:  #F0F2F3;
 
-  /* text on cream — dark teal */
+  /* text */
   --t-hi:         #083F3F;
-  --t-mid:        #2D6464;
-  --t-lo:         #5E8E8E;
+  --t-mid:        #374151;
+  --t-lo:         #6B7280;
+
+  /* teal for text (same in light, lighter in dark) */
+  --t-teal-text:  #0D7170;
 
   /* teal dim */
-  --t-teal-dim:   #D6ECEB;
+  --t-teal-dim:   #E6F4F4;
 
   /* orange dim */
-  --t-orange-dim: #FDE8DF;
+  --t-orange-dim: #FEF0EB;
 
   /* semantic dims */
   --t-green-dim:  #ECFDF5;
   --t-amber-dim:  #FFFBEB;
   --t-red-dim:    #FEF2F2;
 
-  --dot-color: rgba(8,63,63,0.06);
+  --dot-color: rgba(13,113,112,0.05);
 }
 
-/* ─── Dark theme — teal-dominant ─── */
+/* ─── Dark theme — charcoal-dominant ─── */
 .dark {
   color-scheme: dark;
 
-  /* teal-dominant dark surfaces */
-  --t-base:       #071E1E;
-  --t-base-1:     #0A2828;
-  --t-base-2:     #0D3030;
-  --t-base-3:     #114040;
-  --t-base-4:     #165050;
+  /* charcoal surfaces */
+  --t-base:       #0F1112;
+  --t-base-1:     #131617;
+  --t-base-2:     #181B1D;
+  --t-base-3:     #1E2225;
+  --t-base-4:     #232729;
 
   /* borders */
-  --t-line:       #1E5252;
-  --t-line-soft:  #163D3D;
+  --t-line:       #2A2F32;
+  --t-line-soft:  #1E2225;
 
-  /* text on dark teal — cream tones */
-  --t-hi:         #F2E0BC;
-  --t-mid:        #C4A97A;
-  --t-lo:         #8A7050;
+  /* text */
+  --t-hi:         #F3F4F6;
+  --t-mid:        #D1D5DB;
+  --t-lo:         #9CA3AF;
+
+  /* lighter teal for small text on dark */
+  --t-teal-text:  #2BB3B0;
 
   /* teal dim */
-  --t-teal-dim:   #0A2828;
+  --t-teal-dim:   #0A2020;
 
   /* orange dim */
-  --t-orange-dim: #2A1200;
+  --t-orange-dim: #2A1000;
 
   /* semantic dims */
   --t-green-dim:  #052E16;
   --t-amber-dim:  #1C1200;
   --t-red-dim:    #1C0A0A;
 
-  --dot-color: rgba(242,224,188,0.04);
+  --dot-color: rgba(255,255,255,0.025);
 }
 
 /* ─── Inverted section — always dark regardless of theme ─── */
 .section-invert {
-  background-color: #071E1E;
-  border-color: #1E5252;
+  background-color: #0F1112;
+  border-color: #2A2F32;
 }
 .dark .section-invert {
-  background-color: #0D3030;
+  background-color: #181B1D;
 }
 
 /* ─── Base styles ─── */

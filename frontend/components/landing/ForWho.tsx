@@ -111,7 +111,7 @@ export function ForWho() {
                       { step: "04", label: "Claim pro-rata payout instantly" },
                     ].map(({ step, label }) => (
                       <div key={step} className="flex items-center gap-3">
-                        <span className="text-xs font-mono text-accent shrink-0">{step}</span>
+                        <span className="text-xs font-mono text-teal-text shrink-0">{step}</span>
                         <span className="text-sm text-mid">{label}</span>
                       </div>
                     ))}
@@ -125,7 +125,7 @@ export function ForWho() {
                       { step: "04", label: "Withdraw when pool signals are clear" },
                     ].map(({ step, label }) => (
                       <div key={step} className="flex items-center gap-3">
-                        <span className="text-xs font-mono text-accent shrink-0">{step}</span>
+                        <span className="text-xs font-mono text-teal-text shrink-0">{step}</span>
                         <span className="text-sm text-mid">{label}</span>
                       </div>
                     ))}
