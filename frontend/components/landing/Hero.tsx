@@ -127,11 +127,11 @@ export function Hero() {
               transition={{ duration: 0.7, delay: 0.07, ease: [0.22, 1, 0.36, 1] }}
               className="text-[72px] sm:text-[88px] font-black leading-[0.93] tracking-[-0.04em] mb-8"
             >
-              <span className="bg-gradient-to-br from-[#E8F8F8] to-[#2BB3B0] bg-clip-text text-transparent dark:from-[#E8F8F8] dark:to-[#2BB3B0] from-[#083F3F] to-[#0D7170]">
+              <span className="text-hi">
                 If the pool<br />breaks,
               </span>
               <br />
-              <span className="text-orange" style={{ textShadow: "0 0 40px rgba(243,82,27,0.3)" }}>
+              <span className="text-orange">
                 you&apos;re paid.
               </span>
             </motion.h1>

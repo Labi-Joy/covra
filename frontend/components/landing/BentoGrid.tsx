@@ -1,127 +1,99 @@
 "use client";
 import { motion } from "framer-motion";
 
-const glowVariants = {
-  rest: { boxShadow: "0 0 0 0px transparent" },
-  hover: { boxShadow: "0 0 0 1px rgba(13,148,136,0.35), 0 8px 32px rgba(13,148,136,0.1)" },
-};
+const tiles = [
+  {
+    n: "01",
+    label: "Zero oracles",
+    body: "The trigger is Blend's own b_rate storage slot. No external data feed, no manipulation surface.",
+    stat: null,
+  },
+  {
+    n: "02",
+    label: "3% annual premium",
+    body: "Flat rate charged upfront for a 7-day cover window. Simple pricing, no dynamic adjustment.",
+    stat: "3%",
+  },
+  {
+    n: "03",
+    label: "10 bps threshold",
+    body: "A drop of 10 or more basis points from the last checkpoint triggers a loss event.",
+    stat: "10bps",
+  },
+  {
+    n: "04",
+    label: "7-day cover window",
+    body: "Cover is active for seven days. Re-deposit to extend. No lock-in, no waiting period.",
+    stat: "7d",
+  },
+  {
+    n: "05",
+    label: "Anyone triggers",
+    body: "trigger() is public. Any wallet can call it. Settlement logic runs entirely on-chain.",
+    stat: null,
+  },
+  {
+    n: "06",
+    label: "Fully verifiable",
+    body: "Five open-source contracts on Stellar Testnet. Every event is auditable on-chain.",
+    stat: null,
+  },
+];
 
 export function BentoGrid() {
   return (
     <section className="py-24 border-t border-line">
       <div className="max-w-6xl mx-auto px-6">
 
-        <p className="text-xs font-mono text-teal-text uppercase tracking-widest mb-16">
-          Why blend-cover
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-          {/* Hero cell: 0 Oracles — teal fill, 2/3 */}
-          <motion.div
-            className="md:col-span-2 bg-accent rounded-2xl p-8 relative overflow-hidden cursor-default"
-            variants={glowVariants}
-            initial="rest"
-            whileHover="hover"
-            transition={{ duration: 0.2 }}
-          >
-            <div className="absolute -bottom-6 -right-4 text-[140px] font-black text-white/[0.07] leading-none select-none pointer-events-none">
-              0
-            </div>
-            <div className="relative">
-              <div className="text-xs font-mono text-white/60 uppercase tracking-widest mb-6">Zero.</div>
-              <h3 className="text-3xl font-bold text-white mb-3 leading-tight">
-                Oracles in<br />the payout path.
-              </h3>
-              <p className="text-sm text-white/60 max-w-xs leading-relaxed">
-                The trigger is Blend&apos;s own b_rate storage slot. No external data feed. No manipulation surface.
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Anyone triggers — 1/3 */}
-          <motion.div
-            className="glass border border-white/8 rounded-2xl p-8 flex flex-col justify-between min-h-[220px]"
-            style={{ background: "rgba(13,113,112,0.06)" }}
-            variants={glowVariants}
-            initial="rest"
-            whileHover="hover"
-            transition={{ duration: 0.2 }}
-          >
-            <div className="text-xs font-mono text-lo uppercase tracking-wider">Who can trigger</div>
-            <div>
-              <div className="text-5xl font-black text-hi leading-none mb-3">Any<br />one.</div>
-              <p className="text-xs text-mid leading-relaxed">Permissionless. No keys required.</p>
-            </div>
-          </motion.div>
-
-          {/* 3% — orange fill */}
-          <motion.div
-            className="bg-orange rounded-2xl p-7 flex flex-col justify-between min-h-[180px] cursor-default"
-            variants={{ rest: { boxShadow: "0 0 0 0px transparent" }, hover: { boxShadow: "0 0 0 1px rgba(249,115,22,0.5), 0 8px 32px rgba(249,115,22,0.15)" } }}
-            initial="rest"
-            whileHover="hover"
-            transition={{ duration: 0.2 }}
-          >
-            <div className="text-xs font-mono text-white/70 uppercase tracking-wider">Annual premium</div>
-            <div className="text-6xl font-black text-white leading-none">3%</div>
-          </motion.div>
-
-          {/* 10 bps — plain card */}
-          <motion.div
-            className="glass border border-white/8 rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
-            style={{ background: "rgba(13,113,112,0.06)" }}
-            variants={glowVariants}
-            initial="rest"
-            whileHover="hover"
-            transition={{ duration: 0.2 }}
-          >
-            <div className="text-xs font-mono text-lo uppercase tracking-wider">Trigger threshold</div>
-            <div>
-              <div className="text-5xl font-black text-hi leading-none">10</div>
-              <div className="text-2xl font-mono font-bold text-orange leading-none">bps</div>
-            </div>
-          </motion.div>
-
-          {/* 7-day cover */}
-          <motion.div
-            className="glass border border-white/8 rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
-            style={{ background: "rgba(13,113,112,0.06)" }}
-            variants={glowVariants}
-            initial="rest"
-            whileHover="hover"
-            transition={{ duration: 0.2 }}
-          >
-            <div className="text-xs font-mono text-lo uppercase tracking-wider">Cover window</div>
-            <div>
-              <div className="text-5xl font-black text-hi leading-none">7</div>
-              <div className="text-xl font-mono text-mid leading-none">days</div>
-            </div>
-          </motion.div>
-
-          {/* Full-width: Verifiable on-chain */}
-          <motion.div
-            className="md:col-span-3 glass border border-white/8 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-            style={{ background: "rgba(13,113,112,0.06)" }}
-            variants={glowVariants}
-            initial="rest"
-            whileHover="hover"
-            transition={{ duration: 0.2 }}
-          >
-            <div>
-              <div className="text-xs font-mono text-lo uppercase tracking-wider mb-1">On-chain verification</div>
-              <div className="text-lg font-bold text-hi">5 contracts. Stellar Testnet. Fully open.</div>
-              <div className="text-sm text-mid mt-0.5">Every payout, every loss event, every deposit — auditable by anyone.</div>
-            </div>
-            <a
-              href="#contracts"
-              className="shrink-0 text-sm font-mono text-teal-text hover:text-teal-hi transition-colors whitespace-nowrap"
-            >
-              View contracts →
-            </a>
-          </motion.div>
-
+        <div className="flex items-end justify-between mb-16">
+          <div>
+            <p className="text-xs font-mono text-teal-text uppercase tracking-widest mb-3">Why blend-cover</p>
+            <h2 className="text-5xl font-black tracking-tighter text-hi leading-[0.95]">
+              Automatic.<br />Verifiable.<br />Open.
+            </h2>
+          </div>
+          <a href="#contracts" className="hidden sm:block text-sm font-mono text-teal-text hover:text-teal-hi transition-colors">
+            View contracts →
+          </a>
         </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px"
+          style={{ background: "rgba(255,255,255,0.06)" }}>
+          {tiles.map((tile, i) => (
+            <motion.div
+              key={tile.n}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.05 }}
+              className="relative p-8 group"
+              style={{ background: "var(--t-base)" }}
+            >
+              {/* number */}
+              <div className="text-xs font-mono text-lo tracking-widest mb-6">{tile.n}</div>
+
+              {/* stat callout */}
+              {tile.stat && (
+                <div className="text-4xl font-black font-mono text-orange leading-none mb-4">
+                  {tile.stat}
+                </div>
+              )}
+
+              {/* label */}
+              <div className="text-base font-semibold text-hi mb-2">{tile.label}</div>
+
+              {/* body */}
+              <div className="text-sm text-mid leading-relaxed">{tile.body}</div>
+
+              {/* hover teal edge */}
+              <div
+                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
+                style={{ boxShadow: "inset 0 0 0 1px rgba(13,113,112,0.4)" }}
+              />
+            </motion.div>
+          ))}
+        </div>
+
       </div>
     </section>
   );

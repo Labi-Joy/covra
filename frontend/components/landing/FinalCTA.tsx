@@ -19,10 +19,8 @@ export function FinalCTA() {
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h2 className="text-6xl sm:text-8xl font-black tracking-tighter leading-[0.92] mb-10">
-            <span className="bg-gradient-to-br from-[#E8F8F8] to-[#2BB3B0] bg-clip-text text-transparent dark:from-[#E8F8F8] dark:to-[#2BB3B0] from-[#083F3F] to-[#0D7170]">
-              Start<br />protected.
-            </span>
+          <h2 className="text-6xl sm:text-8xl font-black tracking-tighter leading-[0.92] text-hi mb-10">
+            Start<br />protected.
           </h2>
 
           <div className="flex flex-wrap gap-4 items-center mb-12">
