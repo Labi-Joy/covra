@@ -41,7 +41,8 @@ export function BentoGrid() {
 
           {/* Anyone triggers — 1/3 */}
           <motion.div
-            className="bg-base-2 border border-line rounded-2xl p-8 flex flex-col justify-between min-h-[220px]"
+            className="glass border border-white/8 rounded-2xl p-8 flex flex-col justify-between min-h-[220px]"
+            style={{ background: "rgba(13,113,112,0.06)" }}
             variants={glowVariants}
             initial="rest"
             whileHover="hover"
@@ -68,7 +69,8 @@ export function BentoGrid() {
 
           {/* 10 bps — plain card */}
           <motion.div
-            className="bg-base-2 border border-line rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
+            className="glass border border-white/8 rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
+            style={{ background: "rgba(13,113,112,0.06)" }}
             variants={glowVariants}
             initial="rest"
             whileHover="hover"
@@ -83,7 +85,8 @@ export function BentoGrid() {
 
           {/* 7-day cover */}
           <motion.div
-            className="bg-base-2 border border-line rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
+            className="glass border border-white/8 rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
+            style={{ background: "rgba(13,113,112,0.06)" }}
             variants={glowVariants}
             initial="rest"
             whileHover="hover"
@@ -98,7 +101,8 @@ export function BentoGrid() {
 
           {/* Full-width: Verifiable on-chain */}
           <motion.div
-            className="md:col-span-3 bg-base-2 border border-line rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+            className="md:col-span-3 glass border border-white/8 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+            style={{ background: "rgba(13,113,112,0.06)" }}
             variants={glowVariants}
             initial="rest"
             whileHover="hover"

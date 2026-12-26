@@ -41,7 +41,7 @@ export function FAQ() {
 
         <div className="max-w-3xl space-y-2">
           {faqs.map((faq, i) => (
-            <div key={i} className="border border-line rounded-2xl overflow-hidden bg-base-2">
+            <div key={i} className="border border-line rounded-2xl overflow-hidden glass" style={{ background: "rgba(13,113,112,0.06)" }}>
               <button
                 onClick={() => setOpen(open === i ? null : i)}
                 className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left hover:bg-base-3 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"

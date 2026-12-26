@@ -28,7 +28,8 @@ export function WhatNotCovered() {
             {items.map((item, i) => (
               <motion.li
                 key={item.title}
-                className="flex gap-4 p-5 rounded-2xl border border-line bg-base-2 hover:border-lo transition-colors duration-200"
+                className="flex gap-4 p-5 rounded-2xl border border-line glass hover:border-teal/30 transition-colors duration-200"
+                style={{ background: "rgba(13,113,112,0.06)" }}
                 initial={{ opacity: 0, x: -16 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true, margin: "-40px" }}

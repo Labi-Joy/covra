@@ -47,8 +47,8 @@ export function ForWho() {
               onClick={() => setActive(t)}
               className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                 active === t
-                  ? "bg-accent text-white"
-                  : "border border-line text-mid hover:text-hi hover:border-lo"
+                  ? "bg-teal text-white"
+                  : "border border-line glass text-mid hover:text-hi"
               }`}
             >
               {tabs[t].label}
@@ -82,7 +82,7 @@ export function ForWho() {
                 </ul>
                 <div className="grid grid-cols-2 gap-3">
                   {tab.stats.map(({ l, v }) => (
-                    <div key={l} className="bg-base-2 border border-line rounded-xl p-4">
+                    <div key={l} className="glass border border-white/8 rounded-xl p-4" style={{ background: "rgba(13,113,112,0.06)" }}>
                       <div className="text-xs text-lo font-mono uppercase tracking-wider mb-1">{l}</div>
                       <div className="text-xl font-bold font-mono text-hi">{v}</div>
                     </div>
@@ -98,7 +98,7 @@ export function ForWho() {
               </div>
 
               {/* Info panel */}
-              <div className="rounded-2xl border border-line bg-base-2 p-8 space-y-6">
+              <div className="rounded-2xl border border-white/8 glass p-8 space-y-6" style={{ background: "rgba(13,113,112,0.06)" }}>
                 <div className="text-xs font-mono text-lo uppercase tracking-wider">
                   {active === "lenders" ? "Lender flow" : "Underwriter flow"}
                 </div>

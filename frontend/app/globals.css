@@ -48,87 +48,63 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* ─── Light theme — white-dominant ─── */
+/* ─── Light theme ─── */
 :root {
   color-scheme: light;
-
-  /* 60% white surfaces */
   --t-base:       #FFFFFF;
-  --t-base-1:     #FAFAFA;
-  --t-base-2:     #F8F9FA;
-  --t-base-3:     #F0F2F3;
-  --t-base-4:     #E8EAEC;
-
-  /* borders — neutral gray */
+  --t-base-1:     #F8FAFA;
+  --t-base-2:     #F0F6F6;
+  --t-base-3:     #E6F0F0;
+  --t-base-4:     #D6E8E8;
   --t-line:       #E5E7EB;
-  --t-line-soft:  #F0F2F3;
-
-  /* text */
+  --t-line-soft:  #F0F4F4;
   --t-hi:         #083F3F;
   --t-mid:        #374151;
   --t-lo:         #6B7280;
-
-  /* teal for text (same in light, lighter in dark) */
   --t-teal-text:  #0D7170;
-
-  /* teal dim */
   --t-teal-dim:   #E6F4F4;
-
-  /* orange dim */
   --t-orange-dim: #FEF0EB;
-
-  /* semantic dims */
   --t-green-dim:  #ECFDF5;
   --t-amber-dim:  #FFFBEB;
   --t-red-dim:    #FEF2F2;
-
-  --dot-color: rgba(13,113,112,0.05);
+  --dot-color:    rgba(13,113,112,0.05);
 }
 
-/* ─── Dark theme — charcoal-dominant ─── */
+/* ─── Dark theme ─── */
 .dark {
   color-scheme: dark;
-
-  /* charcoal surfaces */
-  --t-base:       #0F1112;
-  --t-base-1:     #131617;
-  --t-base-2:     #181B1D;
-  --t-base-3:     #1E2225;
-  --t-base-4:     #232729;
-
-  /* borders */
-  --t-line:       #2A2F32;
-  --t-line-soft:  #1E2225;
-
-  /* text */
-  --t-hi:         #F3F4F6;
-  --t-mid:        #D1D5DB;
-  --t-lo:         #9CA3AF;
-
-  /* lighter teal for small text on dark */
+  --t-base:       #010A0A;
+  --t-base-1:     #040E0E;
+  --t-base-2:     rgba(13,113,112,0.07);
+  --t-base-3:     rgba(13,113,112,0.12);
+  --t-base-4:     rgba(13,113,112,0.18);
+  --t-line:       rgba(255,255,255,0.08);
+  --t-line-soft:  rgba(255,255,255,0.04);
+  --t-hi:         #E8F8F8;
+  --t-mid:        #9FC4C4;
+  --t-lo:         #507070;
   --t-teal-text:  #2BB3B0;
-
-  /* teal dim */
-  --t-teal-dim:   #0A2020;
-
-  /* orange dim */
-  --t-orange-dim: #2A1000;
-
-  /* semantic dims */
-  --t-green-dim:  #052E16;
-  --t-amber-dim:  #1C1200;
-  --t-red-dim:    #1C0A0A;
-
-  --dot-color: rgba(255,255,255,0.025);
+  --t-teal-dim:   rgba(13,113,112,0.15);
+  --t-orange-dim: rgba(243,82,27,0.12);
+  --t-green-dim:  rgba(16,185,129,0.1);
+  --t-amber-dim:  rgba(245,158,11,0.1);
+  --t-red-dim:    rgba(239,68,68,0.1);
+  --dot-color:    rgba(13,113,112,0.06);
 }
 
 /* ─── Inverted section — always dark regardless of theme ─── */
 .section-invert {
-  background-color: #0F1112;
-  border-color: #2A2F32;
+  background-color: #010A0A;
+  border-color: rgba(255,255,255,0.08);
 }
 .dark .section-invert {
-  background-color: #181B1D;
+  background-color: #040E0E;
+}
+
+/* Glass morphism card — use with bg-base-2 */
+.glass {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 /* ─── Base styles ─── */

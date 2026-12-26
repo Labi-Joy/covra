@@ -7,7 +7,7 @@ export function TheProblem() {
   const inView = useInView(ref, { once: true, margin: "-80px" });
 
   return (
-    <section className="bg-[#09090B] border-t border-zinc-900">
+    <section className="bg-[#040E0E] border-t border-white/5">
       <div className="max-w-6xl mx-auto px-6 py-24" ref={ref}>
 
         <p className="text-xs font-mono text-teal-hi uppercase tracking-widest mb-16">
@@ -51,7 +51,7 @@ export function TheProblem() {
               { label: "XLM reserve", rate: 0.4756, note: "47.56% of par — lenders lost ~52%" },
               { label: "USDC reserve", rate: 0.9926, note: "99.26% of par — still a real write-down" },
             ].map(({ label, rate, note }, i) => (
-              <div key={label} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+              <div key={label} className="rounded-2xl glass border border-white/8 bg-teal/5 p-6">
                 <div className="flex items-baseline justify-between mb-3">
                   <span className="text-sm text-zinc-400">{label}</span>
                   <span className={`text-2xl font-bold font-mono ${rate < 0.95 ? "text-red-400" : "text-amber-400"}`}>
