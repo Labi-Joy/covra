@@ -73,13 +73,13 @@
 /* ─── Dark theme ─── */
 .dark {
   color-scheme: dark;
-  --t-base:       #010A0A;
-  --t-base-1:     #040E0E;
-  --t-base-2:     rgba(13,113,112,0.07);
-  --t-base-3:     rgba(13,113,112,0.12);
-  --t-base-4:     rgba(13,113,112,0.18);
-  --t-line:       rgba(255,255,255,0.08);
-  --t-line-soft:  rgba(255,255,255,0.04);
+  --t-base:       #071818;
+  --t-base-1:     #0A2020;
+  --t-base-2:     #0E2828;
+  --t-base-3:     #133232;
+  --t-base-4:     #1A3E3E;
+  --t-line:       #1E4040;
+  --t-line-soft:  #133232;
   --t-hi:         #E8F8F8;
   --t-mid:        #9FC4C4;
   --t-lo:         #507070;
@@ -94,11 +94,11 @@
 
 /* ─── Inverted section — always dark regardless of theme ─── */
 .section-invert {
-  background-color: #010A0A;
-  border-color: rgba(255,255,255,0.08);
+  background-color: #030E0E;
+  border-color: #1E4040;
 }
 .dark .section-invert {
-  background-color: #040E0E;
+  background-color: #040F0F;
 }
 
 /* Glass morphism card — use with bg-base-2 */

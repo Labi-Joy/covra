@@ -1,33 +1,20 @@
 "use client";
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 
 export function TheProblem() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-
   return (
-    <section className="bg-[#040E0E] border-t border-white/5">
-      <div className="max-w-6xl mx-auto px-6 py-24" ref={ref}>
+    <section className="bg-[#040F0F] border-t border-[#1E4040]">
+      <div className="max-w-6xl mx-auto px-6 py-24">
 
         <p className="text-xs font-mono text-teal-hi uppercase tracking-widest mb-16">
           22 Feb 2026 · Stellar Mainnet
         </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 32 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="text-[clamp(72px,14vw,152px)] font-black leading-none tracking-tighter text-orange mb-8 select-none">
-            $10M+
-          </div>
-        </motion.div>
+        <div className="text-[clamp(72px,14vw,152px)] font-black leading-none tracking-tighter text-orange mb-8 select-none">
+          $10M+
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        <div
           className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start"
         >
           <div>
@@ -71,7 +58,7 @@ export function TheProblem() {
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

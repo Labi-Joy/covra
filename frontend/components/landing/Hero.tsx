@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { motion } from "framer-motion";
 
 function AppScreen({ variant }: { variant: "healthy" | "loss" }) {
   const isLoss = variant === "loss";
@@ -109,51 +108,27 @@ export function Hero() {
 
           <div className="max-w-2xl">
             {/* Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 text-xs font-mono text-teal-text border border-teal/20 rounded-full px-3 py-1.5 mb-10 glass"
-              style={{ background: "rgba(13,113,112,0.08)" }}
-            >
+            <div className="inline-flex items-center gap-2 text-xs font-mono text-teal-text border border-teal/20 rounded-full px-3 py-1.5 mb-10 glass"
+              style={{ background: "rgba(13,113,112,0.08)" }}>
               <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
               Live on Stellar Testnet
-            </motion.div>
+            </div>
 
             {/* Headline */}
-            <motion.h1
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.07, ease: [0.22, 1, 0.36, 1] }}
-              className="text-[72px] sm:text-[88px] font-black leading-[0.93] tracking-[-0.04em] mb-8"
-            >
-              <span className="text-hi">
-                If the pool<br />breaks,
-              </span>
+            <h1 className="text-[72px] sm:text-[88px] font-black leading-[0.93] tracking-[-0.04em] mb-8">
+              <span className="text-hi">If the pool<br />breaks,</span>
               <br />
-              <span className="text-orange">
-                you&apos;re paid.
-              </span>
-            </motion.h1>
+              <span className="text-orange">you&apos;re paid.</span>
+            </h1>
 
             {/* Body */}
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.18 }}
-              className="text-base text-mid leading-relaxed mb-10 max-w-md"
-            >
+            <p className="text-base text-mid leading-relaxed mb-10 max-w-md">
               Blend&apos;s b_rate is the trigger. When it drops 10+ basis points,
               covered lenders are paid automatically. No oracle. No vote. No committee.
-            </motion.p>
+            </p>
 
             {/* CTAs */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.26 }}
-              className="flex flex-wrap gap-3 mb-14"
-            >
+            <div className="flex flex-wrap gap-3 mb-14">
               <Link
                 href="/app"
                 className="px-6 py-3.5 rounded-xl bg-orange hover:bg-orange-hi text-[#1A1A1A] font-semibold text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
@@ -163,47 +138,35 @@ export function Hero() {
               </Link>
               <a
                 href="#how"
-                className="px-6 py-3.5 rounded-xl border border-line glass hover:border-teal/30 text-mid hover:text-hi text-sm font-medium transition-all"
-                style={{ background: "rgba(255,255,255,0.03)" }}
+                className="px-6 py-3.5 rounded-xl border border-line hover:border-teal/40 text-mid hover:text-hi text-sm font-medium transition-all"
               >
                 How it works
               </a>
-            </motion.div>
+            </div>
 
             {/* Stat strip */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="grid grid-cols-4 gap-px rounded-2xl overflow-hidden"
-              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
-            >
+            <div className="grid grid-cols-4 divide-x divide-line border border-line rounded-2xl overflow-hidden">
               {[
                 { n: "3%", label: "Annual premium" },
                 { n: "10bps", label: "Trigger" },
                 { n: "7d", label: "Cover window" },
                 { n: "∞", label: "Who triggers" },
               ].map(({ n, label }) => (
-                <div key={label} className="px-4 py-3 text-center" style={{ background: "rgba(13,113,112,0.05)" }}>
+                <div key={label} className="px-4 py-3 text-center bg-base-2">
                   <div className="text-sm font-black font-mono text-orange leading-none mb-0.5">{n}</div>
                   <div className="text-[10px] text-lo">{label}</div>
                 </div>
               ))}
-            </motion.div>
+            </div>
           </div>
 
           {/* Phones */}
-          <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="hidden lg:flex items-end gap-4"
-          >
+          <div className="hidden lg:flex items-end gap-4">
             <div className="mb-10 opacity-70 scale-90 origin-bottom-right">
               <Phone variant="loss" />
             </div>
             <Phone variant="healthy" />
-          </motion.div>
+          </div>
 
         </div>
       </div>

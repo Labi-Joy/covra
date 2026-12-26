@@ -57,8 +57,7 @@ export function BentoGrid() {
           </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px"
-          style={{ background: "rgba(255,255,255,0.06)" }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-line rounded-2xl overflow-hidden divide-x divide-y divide-line">
           {tiles.map((tile, i) => (
             <motion.div
               key={tile.n}
@@ -66,8 +65,7 @@ export function BentoGrid() {
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.05 }}
-              className="relative p-8 group"
-              style={{ background: "var(--t-base)" }}
+              className="relative p-8 group bg-base-2"
             >
               {/* number */}
               <div className="text-xs font-mono text-lo tracking-widest mb-6">{tile.n}</div>
