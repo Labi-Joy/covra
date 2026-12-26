@@ -1,89 +1,103 @@
 "use client";
 import Link from "next/link";
 
-function AppScreen({ variant }: { variant: "healthy" | "loss" }) {
-  const isLoss = variant === "loss";
+function CoverVisual() {
   return (
-    <div className="p-5 h-full flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-orange flex items-center justify-center">
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-              <path d="M5 1L1 2.5v3c0 2 1.5 3.7 4 4.5 2.5-.8 4-2.5 4-4.5v-3L5 1z" fill="#1A1A1A" fillOpacity="0.9"/>
-            </svg>
-          </div>
-          <span className="text-[10px] font-semibold text-hi">blend-cover</span>
-        </div>
-        <div className="text-[8px] font-mono px-2 py-0.5 rounded-full bg-orange-dim text-orange border border-orange/20">Testnet</div>
+    <div className="relative w-full h-full flex items-center justify-center select-none">
+      {/* Outer glow atmosphere */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="w-[520px] h-[520px] rounded-full opacity-20"
+          style={{ background: "radial-gradient(circle, #0D7170 0%, transparent 65%)" }} />
+      </div>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="w-[300px] h-[300px] rounded-full opacity-10"
+          style={{ background: "radial-gradient(circle, #F3521B 0%, transparent 70%)" }} />
       </div>
 
-      <div className="flex flex-col items-center gap-1">
-        <svg width="110" height="110" viewBox="0 0 110 110" fill="none">
-          <circle cx="55" cy="55" r="42" stroke="currentColor" strokeWidth="5" fill="none" className="text-base-3 opacity-30"/>
-          <circle cx="55" cy="55" r="42" stroke={isLoss ? "#EF4444" : "#10B981"} strokeWidth="5" fill="none"
-            strokeDasharray="263.9" strokeDashoffset={isLoss ? "132" : "0"} strokeLinecap="round"
-            style={{ transform: "rotate(-90deg)", transformOrigin: "55px 55px", transition: "stroke-dashoffset 1.5s ease" }}/>
-          <text x="55" y="50" textAnchor="middle" fill={isLoss ? "#EF4444" : "var(--t-hi)"} fontSize="16" fontFamily="var(--font-geist-mono), monospace" fontWeight="700">
-            {isLoss ? "0.5000" : "1.0000"}
-          </text>
-          <text x="55" y="63" textAnchor="middle" fill="var(--t-lo)" fontSize="7" fontFamily="var(--font-geist-mono), monospace">b_rate</text>
-        </svg>
-        <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-mono border ${
-          isLoss ? "bg-red-dim text-red border-red/20" : "bg-green-dim text-green border-green/20"
-        }`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${isLoss ? "bg-red" : "bg-green animate-pulse"}`}/>
-          {isLoss ? "Loss recorded" : "Active"}
-        </div>
+      {/* Main arc — the coverage ring */}
+      <svg width="420" height="420" viewBox="0 0 420 420" fill="none" className="relative z-10">
+        {/* Outer track */}
+        <circle cx="210" cy="210" r="180" stroke="rgba(13,113,112,0.15)" strokeWidth="1.5" fill="none"/>
+        {/* Middle track */}
+        <circle cx="210" cy="210" r="155" stroke="rgba(13,113,112,0.08)" strokeWidth="1" fill="none"/>
+
+        {/* Coverage arc — healthy (teal, nearly full) */}
+        <circle
+          cx="210" cy="210" r="168"
+          stroke="#0D7170" strokeWidth="12" fill="none"
+          strokeDasharray="1055.6"
+          strokeDashoffset="150"
+          strokeLinecap="round"
+          style={{ transform: "rotate(-90deg)", transformOrigin: "210px 210px" }}
+          opacity="0.6"
+        />
+        {/* Loss arc — orange, partial */}
+        <circle
+          cx="210" cy="210" r="168"
+          stroke="#F3521B" strokeWidth="12" fill="none"
+          strokeDasharray="1055.6"
+          strokeDashoffset="528"
+          strokeLinecap="round"
+          style={{ transform: "rotate(-90deg)", transformOrigin: "210px 210px" }}
+          opacity="0.9"
+        />
+
+        {/* Tick marks */}
+        {Array.from({ length: 24 }).map((_, i) => {
+          const angle = (i / 24) * 360;
+          const rad = (angle * Math.PI) / 180;
+          const r1 = 192, r2 = i % 6 === 0 ? 184 : 189;
+          return (
+            <line
+              key={i}
+              x1={210 + r1 * Math.cos(rad)}
+              y1={210 + r1 * Math.sin(rad)}
+              x2={210 + r2 * Math.cos(rad)}
+              y2={210 + r2 * Math.sin(rad)}
+              stroke="rgba(13,113,112,0.3)"
+              strokeWidth={i % 6 === 0 ? 2 : 1}
+            />
+          );
+        })}
+
+        {/* Center — b_rate readout */}
+        <circle cx="210" cy="210" r="100" fill="rgba(13,113,112,0.06)" stroke="rgba(13,113,112,0.2)" strokeWidth="1"/>
+
+        <text x="210" y="196" textAnchor="middle" fill="#E8F8F8" fontSize="30" fontFamily="var(--font-geist-mono), monospace" fontWeight="800" letterSpacing="-1">
+          0.5000
+        </text>
+        <text x="210" y="218" textAnchor="middle" fill="rgba(13,113,112,0.7)" fontSize="11" fontFamily="var(--font-geist-mono), monospace" letterSpacing="2">
+          B_RATE
+        </text>
+        <text x="210" y="244" textAnchor="middle" fill="#F3521B" fontSize="11" fontFamily="var(--font-geist-mono), monospace" fontWeight="600">
+          -50bps EVENT
+        </text>
+
+        {/* Dot at loss point */}
+        <circle
+          cx={210 + 168 * Math.cos(((-90 + 180) * Math.PI) / 180)}
+          cy={210 + 168 * Math.sin(((-90 + 180) * Math.PI) / 180)}
+          r="8" fill="#F3521B"
+        />
+        <circle
+          cx={210 + 168 * Math.cos(((-90 + 180) * Math.PI) / 180)}
+          cy={210 + 168 * Math.sin(((-90 + 180) * Math.PI) / 180)}
+          r="14" fill="#F3521B" opacity="0.2"
+        />
+      </svg>
+
+      {/* Floating label — payout */}
+      <div className="absolute bottom-[14%] right-[8%] flex flex-col items-end gap-1">
+        <div className="text-[10px] font-mono text-orange uppercase tracking-widest">Payout triggered</div>
+        <div className="text-2xl font-black font-mono text-orange">+44.97 USDC</div>
+        <div className="text-[10px] font-mono text-mid">pro-rata share · loss event #0</div>
       </div>
 
-      <div className={`rounded-xl border p-3 ${isLoss ? "bg-orange-dim border-orange/20" : "bg-teal-dim border-teal/20"}`}>
-        <div className={`text-[8px] font-mono uppercase tracking-wider mb-2 ${isLoss ? "text-orange" : "text-teal-text"}`}>
-          {isLoss ? "Payout claimable" : "Cover active"}
-        </div>
-        <div className={`text-lg font-bold font-mono ${isLoss ? "text-orange" : "text-hi"}`}>
-          {isLoss ? "+44.97 USDC" : "1,000.00 USDC"}
-        </div>
-        <div className="text-[8px] text-mid mt-0.5">{isLoss ? "Pro-rata share of loss event #0" : "Protected for 6d 14h"}</div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 mt-auto">
-        {(isLoss
-          ? [["Rate before", "1.0000"], ["Rate after", "0.5000"]]
-          : [["UV TVL", "9,550 USDC"], ["Premium", "3% annual"]]
-        ).map(([l, v]) => (
-          <div key={l} className="bg-base-3 glass border border-line rounded-lg p-2">
-            <div className="text-[7px] text-lo">{l}</div>
-            <div className="text-[9px] font-mono font-semibold text-hi mt-0.5">{v}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Phone({ variant = "healthy" }: { variant?: "healthy" | "loss" }) {
-  return (
-    <div
-      className="relative w-[220px] h-[440px] rounded-[42px] overflow-hidden glass"
-      style={{
-        background: "rgba(13,113,112,0.08)",
-        border: "1px solid rgba(255,255,255,0.1)",
-        boxShadow: "0 32px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05), inset 0 1px 0 rgba(255,255,255,0.08)"
-      }}
-    >
-      <div className="absolute -right-[2px] top-24 w-[2px] h-10 bg-white/10 rounded-l" />
-      <div className="absolute -left-[2px] top-20 w-[2px] h-6 bg-white/10 rounded-r" />
-      <div className="absolute -left-[2px] top-28 w-[2px] h-10 bg-white/10 rounded-r" />
-      <div className="absolute inset-[1px] rounded-[41px] overflow-hidden bg-base-1">
-        <div className="flex justify-center pt-3.5 pb-1">
-          <div className="w-20 h-5 rounded-full bg-black/60 flex items-center justify-center gap-1.5">
-            <div className="w-1.5 h-1.5 rounded-full bg-base-3 opacity-60" />
-            <div className="w-3 h-3 rounded-full bg-base-3 opacity-40" />
-          </div>
-        </div>
-        <div className="absolute inset-0 top-11 overflow-hidden">
-          <AppScreen variant={variant} />
-        </div>
+      {/* Floating label — pool */}
+      <div className="absolute top-[16%] left-[6%] flex flex-col gap-1">
+        <div className="text-[10px] font-mono text-teal-text uppercase tracking-widest">Pool TVL</div>
+        <div className="text-xl font-black font-mono text-hi">9,550 USDC</div>
+        <div className="text-[10px] font-mono text-mid">underwriter vault</div>
       </div>
     </div>
   );
@@ -91,84 +105,71 @@ function Phone({ variant = "healthy" }: { variant?: "healthy" | "loss" }) {
 
 export function Hero() {
   return (
-    <section className="relative min-h-screen flex items-center pt-16 overflow-hidden">
+    <section className="relative min-h-screen flex items-center overflow-hidden">
 
-      {/* Deep teal atmosphere */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[600px] rounded-full opacity-20"
-          style={{ background: "radial-gradient(ellipse, #0D7170 0%, transparent 65%)" }} />
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px]"
-          style={{ background: "radial-gradient(ellipse at bottom, rgba(13,113,112,0.15) 0%, transparent 70%)" }} />
-        <div className="absolute top-20 right-0 w-[400px] h-[400px] opacity-30"
-          style={{ background: "radial-gradient(ellipse, rgba(243,82,27,0.08) 0%, transparent 65%)" }} />
-      </div>
+      <div className="max-w-7xl mx-auto px-8 w-full relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 items-center min-h-screen py-24">
 
-      <div className="max-w-6xl mx-auto px-6 w-full relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-20 items-center py-20">
+          {/* Left — content */}
+          <div className="flex flex-col justify-center max-w-xl">
 
-          <div className="max-w-2xl">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 text-xs font-mono text-teal-text border border-teal/20 rounded-full px-3 py-1.5 mb-10 glass"
-              style={{ background: "rgba(13,113,112,0.08)" }}>
+            <div className="inline-flex items-center gap-2 text-xs font-mono text-teal-text mb-12 self-start">
               <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
               Live on Stellar Testnet
             </div>
 
-            {/* Headline */}
-            <h1 className="text-[72px] sm:text-[88px] font-black leading-[0.93] tracking-[-0.04em] mb-8">
+            <h1 className="text-[76px] sm:text-[96px] font-black leading-[0.88] tracking-[-0.04em] mb-8">
               <span className="text-hi">If the pool<br />breaks,</span>
               <br />
               <span className="text-orange">you&apos;re paid.</span>
             </h1>
 
-            {/* Body */}
-            <p className="text-base text-mid leading-relaxed mb-10 max-w-md">
+            <p className="text-base text-mid leading-relaxed mb-10 max-w-sm">
               Blend&apos;s b_rate is the trigger. When it drops 10+ basis points,
-              covered lenders are paid automatically. No oracle. No vote. No committee.
+              covered lenders are paid automatically — no oracle, no vote.
             </p>
 
-            {/* CTAs */}
-            <div className="flex flex-wrap gap-3 mb-14">
-              <Link
-                href="/app"
-                className="px-6 py-3.5 rounded-xl bg-orange hover:bg-orange-hi text-[#1A1A1A] font-semibold text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
-                style={{ boxShadow: "0 0 24px rgba(243,82,27,0.3)" }}
+            <div className="flex items-center gap-4 mb-16">
+              <Link href="/app"
+                className="px-7 py-4 rounded-xl bg-orange hover:bg-orange-hi text-[#1A1A1A] font-bold text-sm transition-all"
+                style={{ boxShadow: "0 0 32px rgba(243,82,27,0.25)" }}
               >
                 Launch app
               </Link>
-              <a
-                href="#how"
-                className="px-6 py-3.5 rounded-xl border border-line hover:border-teal/40 text-mid hover:text-hi text-sm font-medium transition-all"
-              >
-                How it works
+              <a href="#how" className="text-sm font-medium text-mid hover:text-hi transition-colors">
+                How it works →
               </a>
             </div>
 
             {/* Stat strip */}
-            <div className="grid grid-cols-4 divide-x divide-line border border-line rounded-2xl overflow-hidden">
+            <div className="flex items-center gap-8">
               {[
                 { n: "3%", label: "Annual premium" },
-                { n: "10bps", label: "Trigger" },
+                { n: "10bps", label: "Trigger threshold" },
                 { n: "7d", label: "Cover window" },
-                { n: "∞", label: "Who triggers" },
               ].map(({ n, label }) => (
-                <div key={label} className="px-4 py-3 text-center bg-base-2">
-                  <div className="text-sm font-black font-mono text-orange leading-none mb-0.5">{n}</div>
-                  <div className="text-[10px] text-lo">{label}</div>
+                <div key={label}>
+                  <div className="text-xl font-black font-mono text-hi leading-none">{n}</div>
+                  <div className="text-[11px] text-lo mt-1">{label}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Phones */}
-          <div className="hidden lg:flex items-end gap-4">
-            <div className="mb-10 opacity-70 scale-90 origin-bottom-right">
-              <Phone variant="loss" />
-            </div>
-            <Phone variant="healthy" />
+          {/* Right — visual */}
+          <div className="hidden lg:block relative h-[700px]">
+            <CoverVisual />
           </div>
 
         </div>
+      </div>
+
+      {/* Background atmosphere */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-1/2 right-0 -translate-y-1/2 w-[800px] h-[800px]"
+          style={{ background: "radial-gradient(ellipse at right, rgba(13,113,112,0.12) 0%, transparent 60%)" }} />
+        <div className="absolute bottom-0 left-1/4 w-[600px] h-[300px]"
+          style={{ background: "radial-gradient(ellipse at bottom, rgba(243,82,27,0.05) 0%, transparent 70%)" }} />
       </div>
     </section>
   );

@@ -1,6 +1,5 @@
 import { LandingNav } from "@/components/landing/LandingNav";
 import { Hero } from "@/components/landing/Hero";
-import { TrustStrip } from "@/components/landing/TrustStrip";
 import { TheProblem } from "@/components/landing/TheProblem";
 import { BentoGrid } from "@/components/landing/BentoGrid";
 import { HowItWorksLanding } from "@/components/landing/HowItWorksLanding";
@@ -14,7 +13,6 @@ export default function LandingPage() {
     <div className="min-h-screen bg-base text-hi">
       <LandingNav />
       <Hero />
-      <TrustStrip />
       <TheProblem />
       <BentoGrid />
       <HowItWorksLanding />
