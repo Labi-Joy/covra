@@ -97,7 +97,7 @@ export function HowItWorksLanding() {
               transition={{ duration: 0.35 }}
               className="rounded-2xl border border-line bg-base-2 p-10 space-y-6"
             >
-              <div className="text-xs font-mono text-orange">{steps[active].n}</div>
+              <div className="text-xs font-mono text-teal-text">{steps[active].n}</div>
               <h3 className="text-3xl font-bold text-hi tracking-tight">{steps[active].title}</h3>
               <p className="text-mid leading-relaxed">{steps[active].body}</p>
               <div className="border-t border-line pt-6">

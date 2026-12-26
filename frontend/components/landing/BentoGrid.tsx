@@ -11,7 +11,7 @@ export function BentoGrid() {
     <section className="py-24 border-t border-line">
       <div className="max-w-6xl mx-auto px-6">
 
-        <p className="text-xs font-mono text-accent uppercase tracking-widest mb-16">
+        <p className="text-xs font-mono text-teal-text uppercase tracking-widest mb-16">
           Why blend-cover
         </p>
 
@@ -111,7 +111,7 @@ export function BentoGrid() {
             </div>
             <a
               href="#contracts"
-              className="shrink-0 text-sm font-mono text-accent hover:text-accent-hi transition-colors whitespace-nowrap"
+              className="shrink-0 text-sm font-mono text-teal-text hover:text-teal-hi transition-colors whitespace-nowrap"
             >
               View contracts →
             </a>

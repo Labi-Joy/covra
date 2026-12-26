@@ -193,7 +193,7 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             className="hidden lg:flex items-end gap-4"
           >
-            <div className="mb-10 opacity-40 scale-90 origin-bottom-right">
+            <div className="mb-10 opacity-70 scale-90 origin-bottom-right">
               <Phone variant="loss" />
             </div>
             <Phone variant="healthy" />
