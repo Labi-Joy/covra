@@ -17,7 +17,7 @@ export function LandingFooter() {
       <div className="max-w-6xl mx-auto px-6 py-12 space-y-10">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-orange flex items-center justify-center">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="white" fillOpacity="0.9"/>
                 <circle cx="7" cy="7" r="2" fill="white" fillOpacity="0.5"/>

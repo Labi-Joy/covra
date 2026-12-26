@@ -1,13 +1,19 @@
 @import "tailwindcss";
 
-/* ─── Design tokens — point to switchable CSS vars ─── */
+/* ─── Design tokens — 60/30/10 color system ─── */
 @theme inline {
-  /* surfaces */
+  /* 60% — cream surfaces */
   --color-base:       var(--t-base);
   --color-base-1:     var(--t-base-1);
   --color-base-2:     var(--t-base-2);
   --color-base-3:     var(--t-base-3);
   --color-base-4:     var(--t-base-4);
+
+  /* 30% — teal structural */
+  --color-teal:       #0D7170;
+  --color-teal-hi:    #0F8A88;
+  --color-teal-lo:    #094F4E;
+  --color-teal-dim:   var(--t-teal-dim);
 
   /* borders */
   --color-line:       var(--t-line);
@@ -18,14 +24,14 @@
   --color-mid:        var(--t-mid);
   --color-lo:         var(--t-lo);
 
-  /* teal accent */
-  --color-accent:     var(--t-accent);
-  --color-accent-hi:  var(--t-accent-hi);
-  --color-accent-dim: var(--t-accent-dim);
+  /* accent kept for compatibility — maps to teal */
+  --color-accent:     #0D7170;
+  --color-accent-hi:  #0F8A88;
+  --color-accent-dim: var(--t-teal-dim);
 
-  /* orange highlight — the high-energy second accent */
-  --color-orange:     #F97316;
-  --color-orange-hi:  #FB923C;
+  /* 10% — orange action */
+  --color-orange:     #F3521B;
+  --color-orange-hi:  #F97316;
   --color-orange-dim: var(--t-orange-dim);
 
   /* semantic */
@@ -41,62 +47,81 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* ─── Light theme (default) ─── */
+/* ─── Light theme — cream-dominant ─── */
 :root {
   color-scheme: light;
 
-  --t-base:       #FFFFFF;
-  --t-base-1:     #FAFAFA;
-  --t-base-2:     #F4F4F6;
-  --t-base-3:     #EBEBEF;
-  --t-base-4:     #E0E0E6;
+  /* 60% cream surfaces */
+  --t-base:       #F2E0BC;
+  --t-base-1:     #F7EDD4;
+  --t-base-2:     #FAEEDD;
+  --t-base-3:     #EDD8AA;
+  --t-base-4:     #E0C990;
 
-  --t-line:       #D8D8E2;
-  --t-line-soft:  #EAEAF2;
+  /* borders — teal-tinted */
+  --t-line:       #C8B899;
+  --t-line-soft:  #DDD0B6;
 
-  --t-hi:         #0A0A0F;
-  --t-mid:        #4A4A66;
-  --t-lo:         #9090A8;
+  /* text on cream — dark teal */
+  --t-hi:         #083F3F;
+  --t-mid:        #2D6464;
+  --t-lo:         #5E8E8E;
 
-  --t-accent:     #0D9488;
-  --t-accent-hi:  #0F766E;
-  --t-accent-dim: #CCFBF1;
+  /* teal dim */
+  --t-teal-dim:   #D6ECEB;
 
-  --t-orange-dim: #FFF7ED;
+  /* orange dim */
+  --t-orange-dim: #FDE8DF;
+
+  /* semantic dims */
   --t-green-dim:  #ECFDF5;
   --t-amber-dim:  #FFFBEB;
   --t-red-dim:    #FEF2F2;
 
-  --dot-color: rgba(0,0,0,0.04);
+  --dot-color: rgba(8,63,63,0.06);
 }
 
-/* ─── Dark theme ─── */
+/* ─── Dark theme — teal-dominant ─── */
 .dark {
   color-scheme: dark;
 
-  --t-base:       #09090B;
-  --t-base-1:     #111113;
-  --t-base-2:     #18181B;
-  --t-base-3:     #27272A;
-  --t-base-4:     #3F3F46;
+  /* teal-dominant dark surfaces */
+  --t-base:       #071E1E;
+  --t-base-1:     #0A2828;
+  --t-base-2:     #0D3030;
+  --t-base-3:     #114040;
+  --t-base-4:     #165050;
 
-  --t-line:       #2E2E35;
-  --t-line-soft:  #1F1F24;
+  /* borders */
+  --t-line:       #1E5252;
+  --t-line-soft:  #163D3D;
 
-  --t-hi:         #FAFAFA;
-  --t-mid:        #A1A1AA;
-  --t-lo:         #71717A;
+  /* text on dark teal — cream tones */
+  --t-hi:         #F2E0BC;
+  --t-mid:        #C4A97A;
+  --t-lo:         #8A7050;
 
-  --t-accent:     #14B8A6;
-  --t-accent-hi:  #2DD4BF;
-  --t-accent-dim: #042F2E;
+  /* teal dim */
+  --t-teal-dim:   #0A2828;
 
+  /* orange dim */
   --t-orange-dim: #2A1200;
+
+  /* semantic dims */
   --t-green-dim:  #052E16;
   --t-amber-dim:  #1C1200;
   --t-red-dim:    #1C0A0A;
 
-  --dot-color: rgba(255,255,255,0.025);
+  --dot-color: rgba(242,224,188,0.04);
+}
+
+/* ─── Inverted section — always dark regardless of theme ─── */
+.section-invert {
+  background-color: #071E1E;
+  border-color: #1E5252;
+}
+.dark .section-invert {
+  background-color: #0D3030;
 }
 
 /* ─── Base styles ─── */

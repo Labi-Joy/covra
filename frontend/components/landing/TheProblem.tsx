@@ -10,7 +10,7 @@ export function TheProblem() {
     <section className="bg-[#09090B] border-t border-zinc-900">
       <div className="max-w-6xl mx-auto px-6 py-24" ref={ref}>
 
-        <p className="text-xs font-mono text-teal-500 uppercase tracking-widest mb-16">
+        <p className="text-xs font-mono text-teal-hi uppercase tracking-widest mb-16">
           22 Feb 2026 · Stellar Mainnet
         </p>
 
@@ -19,7 +19,7 @@ export function TheProblem() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="text-[clamp(72px,14vw,152px)] font-black leading-none tracking-tighter text-orange-500 mb-8 select-none">
+          <div className="text-[clamp(72px,14vw,152px)] font-black leading-none tracking-tighter text-orange mb-8 select-none">
             $10M+
           </div>
         </motion.div>
