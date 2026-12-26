@@ -9,7 +9,7 @@ const faqs = [
   },
   {
     q: "Who can call trigger()?",
-    a: "Anyone. The trigger() function is public and permissionless. Any wallet can call it. The settlement logic runs entirely on-chain using Blend's own state - no oracle or off-chain component is involved.",
+    a: "Anyone. The trigger() function is public and permissionless. Any wallet can call it. The settlement logic runs entirely on-chain using Blend's own state — no oracle or off-chain component is involved.",
   },
   {
     q: "What if underwriters run out of capital?",
@@ -17,7 +17,7 @@ const faqs = [
   },
   {
     q: "Why can't I buy cover after a loss is coming?",
-    a: "Warning signals block new deposits: a high q4w queue, backstop liabilities, or a b_rate already below the checkpoint. This prevents adverse selection - you cannot buy fire insurance while the building is on fire. The same signals block underwriter withdrawals.",
+    a: "Warning signals block new deposits: a high q4w queue, backstop liabilities, or a b_rate already below the checkpoint. This prevents adverse selection — you cannot buy fire insurance while the building is on fire. The same signals block underwriter withdrawals.",
   },
   {
     q: "Is this live on mainnet?",
@@ -33,48 +33,49 @@ export function FAQ() {
   const [open, setOpen] = useState<number | null>(null);
 
   return (
-    <section id="faq" className="py-24 max-w-6xl mx-auto px-4">
-      <div className="text-xs font-mono text-brand-violet uppercase tracking-widest mb-3">FAQ</div>
-      <h2 className="text-4xl font-bold tracking-tight text-ink mb-12 max-w-xl leading-tight">
-        Common questions.
-      </h2>
+    <section id="faq" className="py-28 border-t border-line">
+      <div className="max-w-6xl mx-auto px-6">
+        <h2 className="text-6xl font-black tracking-tighter leading-[0.93] text-hi mb-16">
+          Common<br />questions.
+        </h2>
 
-      <div className="max-w-3xl space-y-2">
-        {faqs.map((faq, i) => (
-          <div key={i} className="border border-edge rounded-2xl overflow-hidden bg-surface-card">
-            <button
-              onClick={() => setOpen(open === i ? null : i)}
-              className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left hover:bg-surface-raised/50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
-              aria-expanded={open === i}
-            >
-              <span className="text-sm font-semibold text-ink">{faq.q}</span>
-              <motion.div
-                animate={{ rotate: open === i ? 45 : 0 }}
-                transition={{ duration: 0.2 }}
-                className="shrink-0 w-5 h-5 rounded-full border border-edge flex items-center justify-center"
+        <div className="max-w-3xl space-y-2">
+          {faqs.map((faq, i) => (
+            <div key={i} className="border border-line rounded-2xl overflow-hidden bg-base-2">
+              <button
+                onClick={() => setOpen(open === i ? null : i)}
+                className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left hover:bg-base-3 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                aria-expanded={open === i}
               >
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <path d="M5 2v6M2 5h6" stroke="#6B82A8" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-              </motion.div>
-            </button>
-            <AnimatePresence>
-              {open === i && (
+                <span className="text-sm font-semibold text-hi">{faq.q}</span>
                 <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
+                  animate={{ rotate: open === i ? 45 : 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="shrink-0 w-5 h-5 rounded-full border border-line flex items-center justify-center"
                 >
-                  <div className="px-6 pb-5 text-sm text-ink-secondary leading-relaxed border-t border-edge pt-4">
-                    {faq.a}
-                  </div>
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <path d="M5 2v6M2 5h6" stroke="#48587A" strokeWidth="1.5" strokeLinecap="round"/>
+                  </svg>
                 </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ))}
+              </button>
+              <AnimatePresence>
+                {open === i && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="px-6 pb-5 text-sm text-mid leading-relaxed border-t border-line pt-4">
+                      {faq.a}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

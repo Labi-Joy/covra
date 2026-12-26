@@ -1,117 +1,123 @@
 "use client";
 import { motion } from "framer-motion";
 
-const tiles = [
-  {
-    title: "No oracle in the payout path",
-    body: "The trigger is Blend's own b_rate storage slot. No external data feed, no price oracle, no manipulation surface.",
-    span: "lg:col-span-2",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="16" r="12" stroke="#8B5CF6" strokeWidth="1.5" strokeDasharray="3 4"/>
-        <path d="M16 10v6l4 2" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round"/>
-        <path d="M22 8l1.5-1.5M10 8L8.5 6.5M24 16h2M6 16H4" stroke="#22D3EE" strokeWidth="1" strokeLinecap="round" opacity="0.6"/>
-      </svg>
-    ),
-    color: "from-brand-violet/5",
-  },
-  {
-    title: "No vote or committee",
-    body: "Any wallet can call trigger(). The settlement is automatic and permissionless.",
-    span: "lg:col-span-1",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-        <rect x="6" y="8" width="20" height="16" rx="3" stroke="#2DD4BF" strokeWidth="1.5"/>
-        <path d="M10 16l3 3 9-6" stroke="#2DD4BF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    ),
-    color: "from-brand-mint/5",
-  },
-  {
-    title: "Automatic pro-rata payout",
-    body: "Every covered lender receives their exact share of the loss, calculated on-chain from their b_token balance.",
-    span: "lg:col-span-1",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="16" r="10" stroke="#2DD4BF" strokeWidth="1.5"/>
-        <path d="M16 10v3M16 19v3M10 16h3M19 16h3" stroke="#2DD4BF" strokeWidth="1.5" strokeLinecap="round"/>
-      </svg>
-    ),
-    color: "from-brand-mint/5",
-  },
-  {
-    title: "Always fully collateralised",
-    body: "The underwriting vault holds USDC equal to or greater than the maximum payout. No fractional reserve.",
-    span: "lg:col-span-1",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-        <path d="M16 4L6 8v8c0 6 4.5 11 10 13 5.5-2 10-7 10-13V8L16 4z" stroke="#8B5CF6" strokeWidth="1.5" strokeLinejoin="round"/>
-        <path d="M12 16l2.5 2.5L20 12" stroke="#2DD4BF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    ),
-    color: "from-brand-violet/5",
-  },
-  {
-    title: "Entry blocked when risk is rising",
-    body: "High q4w queue, backstop liabilities, or a b_rate already below checkpoint - all block new lender deposits. No cover is sold into a burning building.",
-    span: "lg:col-span-1",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-        <path d="M16 6l-10 18h20L16 6z" stroke="#F59E0B" strokeWidth="1.5" strokeLinejoin="round"/>
-        <path d="M16 13v5M16 20v2" stroke="#F59E0B" strokeWidth="1.5" strokeLinecap="round"/>
-      </svg>
-    ),
-    color: "from-brand-amber/5",
-  },
-  {
-    title: "Verifiable on-chain",
-    body: "All 5 contracts are deployed and verified on Stellar Testnet. Every payout, every loss event, every deposit - auditable by anyone.",
-    span: "lg:col-span-2",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-        <rect x="4" y="6" width="24" height="20" rx="3" stroke="#22D3EE" strokeWidth="1.5"/>
-        <path d="M9 12h14M9 16h8M9 20h10" stroke="#22D3EE" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-        <circle cx="23" cy="20" r="4" fill="#0F1628" stroke="#2DD4BF" strokeWidth="1.5"/>
-        <path d="M21.5 20l1 1 2-2" stroke="#2DD4BF" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    ),
-    color: "from-brand-cyan/5",
-  },
-];
+const glowVariants = {
+  rest: { boxShadow: "0 0 0 0px transparent" },
+  hover: { boxShadow: "0 0 0 1px rgba(13,148,136,0.35), 0 8px 32px rgba(13,148,136,0.1)" },
+};
 
 export function BentoGrid() {
   return (
-    <section className="py-24 max-w-6xl mx-auto px-4">
-      <div className="text-xs font-mono text-brand-violet uppercase tracking-widest mb-3">Why blend-cover</div>
-      <h2 className="text-4xl font-bold tracking-tight text-ink mb-12 max-w-xl leading-tight">
-        Insurance built on proof, not promises.
-      </h2>
+    <section className="py-24 border-t border-line">
+      <div className="max-w-6xl mx-auto px-6">
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {tiles.map((tile, i) => (
+        <p className="text-xs font-mono text-accent uppercase tracking-widest mb-16">
+          Why blend-cover
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+          {/* Hero cell: 0 Oracles — teal fill, 2/3 */}
           <motion.div
-            key={tile.title}
-            className={`${tile.span} group relative rounded-2xl border border-edge bg-surface-card overflow-hidden p-6 hover:border-brand-violet/30 transition-all duration-300`}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.5, delay: i * 0.07, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ y: -2 }}
+            className="md:col-span-2 bg-accent rounded-2xl p-8 relative overflow-hidden cursor-default"
+            variants={glowVariants}
+            initial="rest"
+            whileHover="hover"
+            transition={{ duration: 0.2 }}
           >
-            {/* gradient bg on hover */}
-            <div className={`absolute inset-0 bg-gradient-to-br ${tile.color} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-            {/* glow */}
-            <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-brand-violet/5 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
+            <div className="absolute -bottom-6 -right-4 text-[140px] font-black text-white/[0.07] leading-none select-none pointer-events-none">
+              0
+            </div>
             <div className="relative">
-              <div className="mb-4 w-10 h-10 rounded-xl bg-surface-raised border border-edge flex items-center justify-center">
-                {tile.icon}
-              </div>
-              <h3 className="text-base font-semibold text-ink mb-2">{tile.title}</h3>
-              <p className="text-sm text-ink-secondary leading-relaxed">{tile.body}</p>
+              <div className="text-xs font-mono text-white/60 uppercase tracking-widest mb-6">Zero.</div>
+              <h3 className="text-3xl font-bold text-white mb-3 leading-tight">
+                Oracles in<br />the payout path.
+              </h3>
+              <p className="text-sm text-white/60 max-w-xs leading-relaxed">
+                The trigger is Blend&apos;s own b_rate storage slot. No external data feed. No manipulation surface.
+              </p>
             </div>
           </motion.div>
-        ))}
+
+          {/* Anyone triggers — 1/3 */}
+          <motion.div
+            className="bg-base-2 border border-line rounded-2xl p-8 flex flex-col justify-between min-h-[220px]"
+            variants={glowVariants}
+            initial="rest"
+            whileHover="hover"
+            transition={{ duration: 0.2 }}
+          >
+            <div className="text-xs font-mono text-lo uppercase tracking-wider">Who can trigger</div>
+            <div>
+              <div className="text-5xl font-black text-hi leading-none mb-3">Any<br />one.</div>
+              <p className="text-xs text-mid leading-relaxed">Permissionless. No keys required.</p>
+            </div>
+          </motion.div>
+
+          {/* 3% — orange fill */}
+          <motion.div
+            className="bg-orange rounded-2xl p-7 flex flex-col justify-between min-h-[180px] cursor-default"
+            variants={{ rest: { boxShadow: "0 0 0 0px transparent" }, hover: { boxShadow: "0 0 0 1px rgba(249,115,22,0.5), 0 8px 32px rgba(249,115,22,0.15)" } }}
+            initial="rest"
+            whileHover="hover"
+            transition={{ duration: 0.2 }}
+          >
+            <div className="text-xs font-mono text-white/70 uppercase tracking-wider">Annual premium</div>
+            <div className="text-6xl font-black text-white leading-none">3%</div>
+          </motion.div>
+
+          {/* 10 bps — plain card */}
+          <motion.div
+            className="bg-base-2 border border-line rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
+            variants={glowVariants}
+            initial="rest"
+            whileHover="hover"
+            transition={{ duration: 0.2 }}
+          >
+            <div className="text-xs font-mono text-lo uppercase tracking-wider">Trigger threshold</div>
+            <div>
+              <div className="text-5xl font-black text-hi leading-none">10</div>
+              <div className="text-2xl font-mono font-bold text-orange leading-none">bps</div>
+            </div>
+          </motion.div>
+
+          {/* 7-day cover */}
+          <motion.div
+            className="bg-base-2 border border-line rounded-2xl p-7 flex flex-col justify-between min-h-[180px]"
+            variants={glowVariants}
+            initial="rest"
+            whileHover="hover"
+            transition={{ duration: 0.2 }}
+          >
+            <div className="text-xs font-mono text-lo uppercase tracking-wider">Cover window</div>
+            <div>
+              <div className="text-5xl font-black text-hi leading-none">7</div>
+              <div className="text-xl font-mono text-mid leading-none">days</div>
+            </div>
+          </motion.div>
+
+          {/* Full-width: Verifiable on-chain */}
+          <motion.div
+            className="md:col-span-3 bg-base-2 border border-line rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+            variants={glowVariants}
+            initial="rest"
+            whileHover="hover"
+            transition={{ duration: 0.2 }}
+          >
+            <div>
+              <div className="text-xs font-mono text-lo uppercase tracking-wider mb-1">On-chain verification</div>
+              <div className="text-lg font-bold text-hi">5 contracts. Stellar Testnet. Fully open.</div>
+              <div className="text-sm text-mid mt-0.5">Every payout, every loss event, every deposit — auditable by anyone.</div>
+            </div>
+            <a
+              href="#contracts"
+              className="shrink-0 text-sm font-mono text-accent hover:text-accent-hi transition-colors whitespace-nowrap"
+            >
+              View contracts →
+            </a>
+          </motion.div>
+
+        </div>
       </div>
     </section>
   );

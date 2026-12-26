@@ -1,4 +1,3 @@
-import { Aurora } from "@/components/landing/Aurora";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { Hero } from "@/components/landing/Hero";
 import { TrustStrip } from "@/components/landing/TrustStrip";
@@ -14,8 +13,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-surface text-ink">
-      <Aurora />
+    <div className="min-h-screen bg-base text-hi">
       <LandingNav />
       <Hero />
       <TrustStrip />

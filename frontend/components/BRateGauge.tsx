@@ -73,7 +73,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
           cx="140"
           cy="140"
           r="110"
-          stroke="#1E2D4A"
+          stroke="var(--t-line)"
           strokeWidth="10"
           fill="none"
         />
@@ -132,7 +132,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
         )}
 
         {/* Inner ring decoration */}
-        <circle cx="140" cy="140" r="90" stroke="#142038" strokeWidth="1" fill="none" strokeDasharray="3 6" />
+        <circle cx="140" cy="140" r="90" stroke="var(--t-line-soft)" strokeWidth="1" fill="none" strokeDasharray="3 6" />
 
         {/* Center content */}
         {loading ? (
@@ -140,7 +140,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
             x="140"
             y="135"
             textAnchor="middle"
-            fill="#6B82A8"
+            fill="var(--t-lo)"
             fontSize="28"
             fontFamily="var(--font-geist-mono), monospace"
             fontWeight="600"
@@ -153,7 +153,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
               x="140"
               y="130"
               textAnchor="middle"
-              fill="#E8EDF5"
+              fill="var(--t-hi)"
               fontSize="36"
               fontFamily="var(--font-geist-mono), monospace"
               fontWeight="600"
@@ -164,7 +164,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
               x="140"
               y="155"
               textAnchor="middle"
-              fill="#6B82A8"
+              fill="var(--t-lo)"
               fontSize="12"
               fontFamily="var(--font-geist-mono), monospace"
             >
@@ -178,7 +178,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
           x="140"
           y="176"
           textAnchor="middle"
-          fill="#3D5278"
+          fill="var(--t-lo)"
           fontSize="10"
           fontFamily="var(--font-geist-sans), sans-serif"
           letterSpacing="0.1em"

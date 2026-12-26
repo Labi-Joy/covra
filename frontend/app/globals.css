@@ -1,67 +1,126 @@
 @import "tailwindcss";
 
-@theme {
+/* ─── Design tokens — point to switchable CSS vars ─── */
+@theme inline {
   /* surfaces */
-  --color-surface: #0A0E1A;
-  --color-surface-high: #0D1220;
-  --color-surface-card: #0F1628;
-  --color-surface-raised: #131D30;
+  --color-base:       var(--t-base);
+  --color-base-1:     var(--t-base-1);
+  --color-base-2:     var(--t-base-2);
+  --color-base-3:     var(--t-base-3);
+  --color-base-4:     var(--t-base-4);
+
   /* borders */
-  --color-edge: #1E2D4A;
-  --color-edge-subtle: #142038;
+  --color-line:       var(--t-line);
+  --color-line-soft:  var(--t-line-soft);
+
   /* text */
-  --color-ink: #E8EDF5;
-  --color-ink-secondary: #6B82A8;
-  --color-ink-muted: #3D5278;
+  --color-hi:         var(--t-hi);
+  --color-mid:        var(--t-mid);
+  --color-lo:         var(--t-lo);
+
+  /* teal accent */
+  --color-accent:     var(--t-accent);
+  --color-accent-hi:  var(--t-accent-hi);
+  --color-accent-dim: var(--t-accent-dim);
+
+  /* orange highlight — the high-energy second accent */
+  --color-orange:     #F97316;
+  --color-orange-hi:  #FB923C;
+  --color-orange-dim: var(--t-orange-dim);
+
   /* semantic */
-  --color-brand-mint: #2DD4BF;
-  --color-brand-amber: #F59E0B;
-  --color-brand-coral: #F87171;
-  --color-brand-violet: #8B5CF6;
-  --color-brand-cyan: #22D3EE;
-  /* font variables (passed from layout) */
+  --color-green:      #10B981;
+  --color-green-dim:  var(--t-green-dim);
+  --color-amber:      #F59E0B;
+  --color-amber-dim:  var(--t-amber-dim);
+  --color-red:        #EF4444;
+  --color-red-dim:    var(--t-red-dim);
+
+  /* fonts */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+/* ─── Light theme (default) ─── */
+:root {
+  color-scheme: light;
+
+  --t-base:       #FFFFFF;
+  --t-base-1:     #FAFAFA;
+  --t-base-2:     #F4F4F6;
+  --t-base-3:     #EBEBEF;
+  --t-base-4:     #E0E0E6;
+
+  --t-line:       #D8D8E2;
+  --t-line-soft:  #EAEAF2;
+
+  --t-hi:         #0A0A0F;
+  --t-mid:        #4A4A66;
+  --t-lo:         #9090A8;
+
+  --t-accent:     #0D9488;
+  --t-accent-hi:  #0F766E;
+  --t-accent-dim: #CCFBF1;
+
+  --t-orange-dim: #FFF7ED;
+  --t-green-dim:  #ECFDF5;
+  --t-amber-dim:  #FFFBEB;
+  --t-red-dim:    #FEF2F2;
+
+  --dot-color: rgba(0,0,0,0.04);
+}
+
+/* ─── Dark theme ─── */
+.dark {
+  color-scheme: dark;
+
+  --t-base:       #09090B;
+  --t-base-1:     #111113;
+  --t-base-2:     #18181B;
+  --t-base-3:     #27272A;
+  --t-base-4:     #3F3F46;
+
+  --t-line:       #2E2E35;
+  --t-line-soft:  #1F1F24;
+
+  --t-hi:         #FAFAFA;
+  --t-mid:        #A1A1AA;
+  --t-lo:         #71717A;
+
+  --t-accent:     #14B8A6;
+  --t-accent-hi:  #2DD4BF;
+  --t-accent-dim: #042F2E;
+
+  --t-orange-dim: #2A1200;
+  --t-green-dim:  #052E16;
+  --t-amber-dim:  #1C1200;
+  --t-red-dim:    #1C0A0A;
+
+  --dot-color: rgba(255,255,255,0.025);
+}
+
+/* ─── Base styles ─── */
 html {
-  background-color: #0A0E1A;
-  color: #E8EDF5;
+  scroll-behavior: smooth;
+  background-color: var(--t-base);
+  color: var(--t-hi);
 }
 
 body {
   min-height: 100vh;
-  background-image:
-    radial-gradient(ellipse 60% 40% at 10% 0%, rgba(139,92,246,0.07) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 35% at 90% 100%, rgba(34,211,238,0.05) 0%, transparent 60%),
-    radial-gradient(circle at 1px 1px, rgba(255,255,255,0.022) 1px, transparent 0);
-  background-size: 100% 100%, 100% 100%, 36px 36px;
+  background-image: radial-gradient(circle at 1px 1px, var(--dot-color) 1px, transparent 0);
+  background-size: 32px 32px;
   background-attachment: fixed;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-@media (prefers-color-scheme: light) {
-  html { background-color: #0A0E1A; }
+/* ─── Animations ─── */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
 }
 
-/* gauge ring animation */
-@keyframes gauge-spin {
-  from { stroke-dashoffset: 692; }
-}
-
-@keyframes float-pulse {
-  0%, 100% { opacity: 0.6; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04); }
-}
-
-@keyframes count-up {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes shimmer {
-  from { background-position: 200% center; }
-  to { background-position: -200% center; }
-}
+.animate-marquee { animation: marquee 32s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

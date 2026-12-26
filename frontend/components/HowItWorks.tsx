@@ -25,16 +25,16 @@ export function HowItWorks() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {STEPS.map((step, i) => (
-        <div key={step.num} className="relative flex flex-col gap-3 bg-surface-card border border-edge rounded-xl p-5">
+        <div key={step.num} className="relative flex flex-col gap-3 bg-base-2 border border-line rounded-xl p-5">
           {/* Connector line (horizontal on desktop, hidden for last) */}
           {i < STEPS.length - 1 && (
             <div className="hidden lg:block absolute right-0 top-1/2 w-4 h-px bg-edge-subtle translate-x-4 z-10" />
           )}
-          <div className="w-9 h-9 rounded-full border border-brand-violet/40 bg-brand-violet/10 flex items-center justify-center">
-            <span className="text-xs font-mono font-bold text-brand-violet">{step.num}</span>
+          <div className="w-9 h-9 rounded-full border border-accent/40 bg-accent-dim flex items-center justify-center">
+            <span className="text-xs font-mono font-bold text-accent">{step.num}</span>
           </div>
-          <h3 className="text-sm font-semibold text-ink">{step.title}</h3>
-          <p className="text-xs text-ink-secondary leading-relaxed">{step.body}</p>
+          <h3 className="text-sm font-semibold text-hi">{step.title}</h3>
+          <p className="text-xs text-mid leading-relaxed">{step.body}</p>
         </div>
       ))}
     </div>

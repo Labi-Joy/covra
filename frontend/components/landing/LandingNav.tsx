@@ -1,55 +1,54 @@
 "use client";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { ShieldLogo } from "@/components/ShieldLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const fn = () => setScrolled(window.scrollY > 40);
+    window.addEventListener("scroll", fn, { passive: true });
+    return () => window.removeEventListener("scroll", fn);
   }, []);
 
   return (
-    <nav className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-5xl transition-all duration-300 ${
-      scrolled ? "top-2" : "top-4"
+    <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+      scrolled ? "bg-base/90 backdrop-blur-xl border-b border-line" : ""
     }`}>
-      <div className={`flex items-center justify-between px-5 h-13 rounded-2xl border border-white/10 backdrop-blur-xl transition-all duration-300 ${
-        scrolled ? "bg-surface/80 shadow-2xl shadow-black/40" : "bg-surface/40"
-      }`}>
+      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <ShieldLogo size={22} />
-          <span className="font-bold text-sm tracking-tight text-ink">blend-cover</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full border border-brand-amber/50 text-brand-amber font-mono hidden sm:block">
-            Testnet
-          </span>
+        <Link href="/" className="flex items-center gap-3 group">
+          <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="white" fillOpacity="0.9"/>
+              <circle cx="7" cy="7" r="2" fill="white" fillOpacity="0.5"/>
+            </svg>
+          </div>
+          <span className="font-semibold text-sm text-hi tracking-tight">blend-cover</span>
         </Link>
 
         {/* Links */}
-        <div className="hidden md:flex items-center gap-6">
-          {[
-            ["How it works", "#how"],
-            ["Demo", "#demo"],
-            ["FAQ", "#faq"],
-            ["Verify", "#verify"],
-          ].map(([label, href]) => (
-            <a key={href} href={href} className="text-sm text-ink-secondary hover:text-ink transition-colors">
-              {label}
-            </a>
+        <nav className="hidden md:flex items-center gap-7">
+          {[["How it works","#how"],["Demo","#demo"],["FAQ","#faq"],["Contracts","#contracts"]].map(([l,h]) => (
+            <a key={h} href={h} className="text-sm text-mid hover:text-hi transition-colors">{l}</a>
           ))}
-        </div>
+        </nav>
 
-        {/* CTA */}
-        <Link
-          href="/app"
-          className="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-violet to-brand-cyan text-white text-sm font-semibold hover:opacity-90 active:scale-95 transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
-        >
-          Launch app
-        </Link>
+        {/* Right */}
+        <div className="flex items-center gap-3">
+          <span className="hidden sm:block text-xs font-mono px-2.5 py-1 rounded-md bg-amber-dim text-amber border border-amber/20">
+            Testnet
+          </span>
+          <ThemeToggle />
+          <Link
+            href="/app"
+            className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hi text-white text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Launch app
+          </Link>
+        </div>
       </div>
-    </nav>
+    </header>
   );
 }

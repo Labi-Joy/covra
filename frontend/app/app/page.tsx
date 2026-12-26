@@ -22,6 +22,7 @@ import {
 import { pokeMarket, simulateDefault, triggerMarket, processLossEvent } from "@/lib/simulate";
 import { CONTRACTS } from "@/lib/contracts";
 import { ShieldLogo } from "@/components/ShieldLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { BRateGauge } from "@/components/BRateGauge";
 import { StatusChip } from "@/components/StatusChip";
 import { StatCard } from "@/components/StatCard";
@@ -134,7 +135,7 @@ function SimulateDefaultButton({
     return (
       <button
         onClick={onConnect}
-        className="px-4 py-2 rounded-lg border border-edge text-ink-secondary text-sm hover:text-ink hover:border-brand-violet/50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+        className="px-4 py-2 rounded-lg border border-line text-mid text-sm hover:text-hi hover:border-accent/50 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         Connect wallet to simulate default
       </button>
@@ -148,7 +149,7 @@ function SimulateDefaultButton({
       <button
         onClick={runFlow}
         disabled={running || allDone}
-        className="px-5 py-2.5 rounded-lg bg-brand-coral/10 border border-brand-coral/40 text-brand-coral text-sm font-medium hover:bg-brand-coral/20 disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-coral focus-visible:outline-none"
+        className="px-5 py-2.5 rounded-lg bg-red-dim border border-red/40 text-red text-sm font-medium hover:bg-red-dim disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-red focus-visible:outline-none"
       >
         {running ? "Running..." : allDone ? "Sequence complete" : "Run simulate default"}
       </button>
@@ -162,12 +163,12 @@ function SimulateDefaultButton({
               <div
                 className={`w-5 h-5 rounded-full border flex items-center justify-center font-mono font-bold transition-colors ${
                   st === "success"
-                    ? "border-brand-mint bg-brand-mint/10 text-brand-mint"
+                    ? "border-green bg-green-dim text-green"
                     : st === "error"
-                    ? "border-brand-coral bg-brand-coral/10 text-brand-coral"
+                    ? "border-red bg-red-dim text-red"
                     : st === "loading"
-                    ? "border-brand-violet bg-brand-violet/10 text-brand-violet"
-                    : "border-edge text-ink-muted"
+                    ? "border-accent bg-accent-dim text-accent"
+                    : "border-line text-lo"
                 }`}
               >
                 {st === "success" ? (
@@ -184,11 +185,11 @@ function SimulateDefaultButton({
                   String(i + 1)
                 )}
               </div>
-              <span className={st === "error" ? "text-brand-coral" : st === "success" ? "text-brand-mint" : "text-ink-muted"}>
+              <span className={st === "error" ? "text-red" : st === "success" ? "text-green" : "text-lo"}>
                 {step.label}
               </span>
               {stepErrors[step.key] && (
-                <span className="text-brand-coral text-xs truncate max-w-32" title={stepErrors[step.key] ?? ""}>
+                <span className="text-red text-xs truncate max-w-32" title={stepErrors[step.key] ?? ""}>
                   : {stepErrors[step.key]}
                 </span>
               )}
@@ -196,7 +197,7 @@ function SimulateDefaultButton({
           );
         })}
       </div>
-      <p className="text-xs text-ink-muted">simulate_default requires the admin wallet</p>
+      <p className="text-xs text-lo">simulate_default requires the admin wallet</p>
     </div>
   );
 }
@@ -292,23 +293,26 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* HEADER */}
-      <header className="sticky top-0 z-20 backdrop-blur-md border-b border-edge bg-surface/80">
+      <header className="sticky top-0 z-20 backdrop-blur-md border-b border-line bg-base/80">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <ShieldLogo size={24} />
-            <span className="font-bold text-base tracking-tight text-ink">blend-cover</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised border border-edge text-ink-muted font-mono">
+            <span className="font-bold text-base tracking-tight text-hi">blend-cover</span>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-base-3 border border-line text-lo font-mono">
               Testnet
             </span>
           </div>
-          <button
-            onClick={handleConnect}
-            className="text-sm font-mono px-4 py-1.5 rounded-lg border border-edge hover:border-brand-violet/50 hover:text-ink text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
-          >
-            {walletAddress
-              ? `${walletAddress.slice(0, 4)}...${walletAddress.slice(-4)}`
-              : "Connect Freighter"}
-          </button>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <button
+              onClick={handleConnect}
+              className="text-sm font-mono px-4 py-1.5 rounded-lg border border-line hover:border-accent/50 hover:text-hi text-mid transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              {walletAddress
+                ? `${walletAddress.slice(0, 4)}...${walletAddress.slice(-4)}`
+                : "Connect Freighter"}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -330,33 +334,33 @@ export default function Home() {
           {/* Right: text + stats + sim */}
           <div className="space-y-6">
             <div className="space-y-3">
-              <h1 className="text-3xl font-bold tracking-tight text-ink leading-tight">
+              <h1 className="text-3xl font-bold tracking-tight text-hi leading-tight">
                 If the pool breaks, you&apos;re paid.
                 <br />
-                <span className="text-brand-violet">No vote.</span>
+                <span className="text-accent">No vote.</span>
               </h1>
-              <p className="text-ink-secondary text-sm leading-relaxed max-w-md">
+              <p className="text-mid text-sm leading-relaxed max-w-md">
                 Blend&apos;s b_rate is the trigger. When it drops 10+ basis points, covered lenders are paid automatically.
               </p>
             </div>
 
             {/* Stats row */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-surface-card border border-edge rounded-lg p-3 text-center">
-                <div className="text-xs text-ink-muted mb-1">b_rate</div>
-                <div className="text-sm font-mono font-semibold text-ink">
+              <div className="bg-base-2 border border-line rounded-lg p-3 text-center">
+                <div className="text-xs text-lo mb-1">b_rate</div>
+                <div className="text-sm font-mono font-semibold text-hi">
                   {loading ? "..." : formatRate(data?.bRate ?? 0n)}
                 </div>
               </div>
-              <div className="bg-surface-card border border-edge rounded-lg p-3 text-center">
-                <div className="text-xs text-ink-muted mb-1">Checkpoint</div>
-                <div className="text-sm font-mono font-semibold text-ink">
+              <div className="bg-base-2 border border-line rounded-lg p-3 text-center">
+                <div className="text-xs text-lo mb-1">Checkpoint</div>
+                <div className="text-sm font-mono font-semibold text-hi">
                   {loading ? "..." : formatRate(data?.marketState.checkpointRate ?? 0n)}
                 </div>
               </div>
-              <div className="bg-surface-card border border-edge rounded-lg p-3 text-center">
-                <div className="text-xs text-ink-muted mb-1">Loss events</div>
-                <div className={`text-sm font-mono font-semibold ${lossCount > 0 ? "text-brand-coral" : "text-brand-mint"}`}>
+              <div className="bg-base-2 border border-line rounded-lg p-3 text-center">
+                <div className="text-xs text-lo mb-1">Loss events</div>
+                <div className={`text-sm font-mono font-semibold ${lossCount > 0 ? "text-red" : "text-green"}`}>
                   {lossCount}
                 </div>
               </div>
@@ -372,11 +376,11 @@ export default function Home() {
         </section>
 
         {/* STATS STRIP */}
-        <section id="stats" className="py-6 border-t border-edge">
+        <section id="stats" className="py-6 border-t border-line">
           {loading ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-24 rounded-xl bg-surface-raised animate-pulse border border-edge" />
+                <div key={i} className="h-24 rounded-xl bg-base-3 animate-pulse border border-line" />
               ))}
             </div>
           ) : data ? (
@@ -410,13 +414,13 @@ export default function Home() {
         </section>
 
         {/* LOSS TIMELINE */}
-        <section id="events" className="py-10 border-t border-edge">
+        <section id="events" className="py-10 border-t border-line">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div>
-              <h2 className="text-sm font-semibold text-ink uppercase tracking-widest mb-5">
+              <h2 className="text-sm font-semibold text-hi uppercase tracking-widest mb-5">
                 Loss events
                 {data && (
-                  <span className="ml-2 normal-case text-xs font-normal text-ink-muted">
+                  <span className="ml-2 normal-case text-xs font-normal text-lo">
                     ({data.lossEvents.length} total)
                   </span>
                 )}
@@ -427,17 +431,17 @@ export default function Home() {
             {/* Wallet + Claim */}
             <div className="space-y-4">
               {walletAddress && (
-                <div className="bg-surface-card border border-edge rounded-xl p-5 space-y-3">
-                  <h2 className="text-sm font-semibold text-ink">Your wallet</h2>
+                <div className="bg-base-2 border border-line rounded-xl p-5 space-y-3">
+                  <h2 className="text-sm font-semibold text-hi">Your wallet</h2>
                   <div className="flex justify-between text-sm items-center">
-                    <span className="text-ink-secondary">Address</span>
-                    <span className="font-mono text-xs text-ink-muted">
+                    <span className="text-mid">Address</span>
+                    <span className="font-mono text-xs text-lo">
                       {walletAddress.slice(0, 8)}...{walletAddress.slice(-8)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm items-center">
-                    <span className="text-ink-secondary">USDC balance</span>
-                    <span className="font-mono text-sm font-semibold text-ink">
+                    <span className="text-mid">USDC balance</span>
+                    <span className="font-mono text-sm font-semibold text-hi">
                       {formatUsdc(usdcBalance)} USDC
                     </span>
                   </div>
@@ -451,11 +455,11 @@ export default function Home() {
                 />
               )}
               {!walletAddress && (
-                <div className="bg-surface-card border border-edge rounded-xl p-5 text-center space-y-3">
-                  <div className="text-ink-muted text-sm">Connect wallet to see your position</div>
+                <div className="bg-base-2 border border-line rounded-xl p-5 text-center space-y-3">
+                  <div className="text-lo text-sm">Connect wallet to see your position</div>
                   <button
                     onClick={handleConnect}
-                    className="px-4 py-2 rounded-lg border border-edge hover:border-brand-violet/50 text-ink-secondary hover:text-ink text-sm transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+                    className="px-4 py-2 rounded-lg border border-line hover:border-accent/50 text-mid hover:text-hi text-sm transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                   >
                     Connect Freighter
                   </button>
@@ -466,21 +470,21 @@ export default function Home() {
         </section>
 
         {/* DEPOSIT SECTION */}
-        <section id="deposit" className="py-10 border-t border-edge">
-          <h2 className="text-sm font-semibold text-ink uppercase tracking-widest mb-6">
+        <section id="deposit" className="py-10 border-t border-line">
+          <h2 className="text-sm font-semibold text-hi uppercase tracking-widest mb-6">
             Get covered
           </h2>
 
           {/* Tabs */}
-          <div className="flex rounded-xl border border-edge bg-surface-card p-1 w-fit mb-6">
+          <div className="flex rounded-xl border border-line bg-base-2 p-1 w-fit mb-6">
             {(["protect", "underwrite"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`px-5 py-2 text-sm font-medium rounded-lg transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none ${
+                className={`px-5 py-2 text-sm font-medium rounded-lg transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                   tab === t
-                    ? "bg-brand-violet/20 text-brand-violet border border-brand-violet/30"
-                    : "text-ink-secondary hover:text-ink"
+                    ? "bg-accent-dim text-accent border border-accent/30"
+                    : "text-mid hover:text-hi"
                 }`}
               >
                 {t === "protect" ? "Protect your deposit" : "Earn as underwriter"}
@@ -491,11 +495,11 @@ export default function Home() {
           {tab === "protect" ? (
             <div className="max-w-lg space-y-4">
               {!walletAddress ? (
-                <div className="rounded-xl border border-dashed border-edge p-5 text-center space-y-3">
-                  <p className="text-sm text-ink-secondary">Connect Freighter to protect your deposit</p>
+                <div className="rounded-xl border border-dashed border-line p-5 text-center space-y-3">
+                  <p className="text-sm text-mid">Connect Freighter to protect your deposit</p>
                   <button
                     onClick={handleConnect}
-                    className="px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+                    className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hi text-white text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                   >
                     Connect wallet
                   </button>
@@ -510,32 +514,32 @@ export default function Home() {
             </div>
           ) : (
             <div className="max-w-lg">
-              <div className="bg-surface-card border border-edge rounded-xl p-5 space-y-4 mb-4">
+              <div className="bg-base-2 border border-line rounded-xl p-5 space-y-4 mb-4">
                 <div>
-                  <h3 className="text-base font-semibold text-ink">Earn premiums as an underwriter</h3>
-                  <p className="text-xs text-ink-secondary mt-1">
+                  <h3 className="text-base font-semibold text-hi">Earn premiums as an underwriter</h3>
+                  <p className="text-xs text-mid mt-1">
                     Provide capital to back lender protection. Earn a share of the 3% annual premium pool while the market is healthy.
                   </p>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { label: "Lenders pay", value: "3% annual", color: "text-brand-mint" },
-                    { label: "Loss absorption", value: "90% of lender loss", color: "text-brand-coral" },
-                    { label: "Withdrawal", value: "Free when healthy", color: "text-brand-amber" },
+                    { label: "Lenders pay", value: "3% annual", color: "text-green" },
+                    { label: "Loss absorption", value: "90% of lender loss", color: "text-red" },
+                    { label: "Withdrawal", value: "Free when healthy", color: "text-amber" },
                   ].map((h) => (
-                    <div key={h.label} className="bg-surface-raised border border-edge-subtle rounded-lg p-2.5">
-                      <div className="text-xs text-ink-muted mb-1">{h.label}</div>
+                    <div key={h.label} className="bg-base-3 border border-line-soft rounded-lg p-2.5">
+                      <div className="text-xs text-lo mb-1">{h.label}</div>
                       <div className={`text-xs font-mono font-semibold ${h.color}`}>{h.value}</div>
                     </div>
                   ))}
                 </div>
               </div>
               {!walletAddress ? (
-                <div className="rounded-xl border border-dashed border-edge p-5 text-center space-y-3">
-                  <p className="text-sm text-ink-secondary">Connect Freighter to underwrite</p>
+                <div className="rounded-xl border border-dashed border-line p-5 text-center space-y-3">
+                  <p className="text-sm text-mid">Connect Freighter to underwrite</p>
                   <button
                     onClick={handleConnect}
-                    className="px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+                    className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hi text-white text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                   >
                     Connect wallet
                   </button>
@@ -552,22 +556,22 @@ export default function Home() {
         </section>
 
         {/* HOW IT WORKS */}
-        <section id="how" className="py-10 border-t border-edge">
-          <h2 className="text-sm font-semibold text-ink uppercase tracking-widest mb-6">
+        <section id="how" className="py-10 border-t border-line">
+          <h2 className="text-sm font-semibold text-hi uppercase tracking-widest mb-6">
             How it works
           </h2>
           <HowItWorks />
         </section>
 
         {/* VERIFY ON-CHAIN */}
-        <section id="contracts" className="py-10 border-t border-edge">
+        <section id="contracts" className="py-10 border-t border-line">
           <ContractAddresses contracts={CONTRACTS} />
         </section>
 
       </main>
 
       {/* FOOTER */}
-      <footer className="border-t border-edge py-5 text-center text-xs text-ink-muted">
+      <footer className="border-t border-line py-5 text-center text-xs text-lo">
         Stellar Hacks: Full Orbit &bull; Testnet only &bull; No real funds
       </footer>
     </div>

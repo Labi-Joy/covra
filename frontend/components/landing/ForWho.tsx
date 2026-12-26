@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { PhoneMockup } from "./PhoneMockup";
 
 const tabs = {
   lenders: {
@@ -14,9 +13,7 @@ const tabs = {
       { title: "Renew every 7 days", body: "Cover windows are 7 days. Re-deposit to keep protection active. No lock-in, no waiting period." },
     ],
     cta: "Start earning protected yield",
-    screen: "cover" as const,
-    premium: "3% annual",
-    retention: "You keep 10%",
+    stats: [{ l: "Annual premium", v: "3%" }, { l: "Your share on payout", v: "10%" }],
   },
   underwriters: {
     label: "For Underwriters",
@@ -24,12 +21,10 @@ const tabs = {
     bullets: [
       { title: "Earn passively", body: "Deposit USDC into the underwriting vault. Premiums from protected lenders flow in continuously at 3% annual." },
       { title: "Absorb losses on default", body: "On a default event, your capital absorbs up to 90% of lender losses. This is the risk you are paid to hold." },
-      { title: "Withdraw when pool is healthy", body: "No lock-up when the market is active. If warning signals appear (high q4w queue, rising default risk) withdrawals are paused." },
+      { title: "Withdraw when pool is healthy", body: "No lock-up when the market is active. If warning signals appear, withdrawals are paused." },
     ],
     cta: "Start underwriting",
-    screen: "underwrite" as const,
-    premium: "3% annual earned",
-    retention: "90% loss absorption",
+    stats: [{ l: "Premium earned", v: "3% annual" }, { l: "Loss absorbed", v: "up to 90%" }],
   },
 };
 
@@ -38,81 +33,112 @@ export function ForWho() {
   const tab = tabs[active];
 
   return (
-    <section className="py-24 max-w-6xl mx-auto px-4">
-      <div className="text-xs font-mono text-brand-cyan uppercase tracking-widest mb-3">Who it&apos;s for</div>
-      <h2 className="text-4xl font-bold tracking-tight text-ink mb-10 max-w-xl leading-tight">
-        One protocol. Two roles.
-      </h2>
+    <section className="py-28 border-t border-line">
+      <div className="max-w-6xl mx-auto px-6">
+        <h2 className="text-6xl font-black tracking-tighter leading-[0.93] text-hi mb-4">
+          One protocol.<br /><span className="text-accent">Two roles.</span>
+        </h2>
+        <p className="text-mid max-w-md mb-10 leading-relaxed">Lenders get protection. Underwriters earn premiums. No overlap.</p>
 
-      {/* Tab switcher */}
-      <div className="flex gap-2 mb-10">
-        {(["lenders", "underwriters"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setActive(t)}
-            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none ${
-              active === t
-                ? "bg-brand-violet text-white shadow-lg shadow-brand-violet/20"
-                : "border border-edge text-ink-secondary hover:text-ink hover:border-brand-violet/40"
-            }`}
-          >
-            {tabs[t].label}
-          </button>
-        ))}
-      </div>
-
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={active}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center"
-        >
-          {/* Text */}
-          <div className="space-y-6">
-            <h3 className="text-2xl font-bold text-ink leading-snug">{tab.headline}</h3>
-            <ul className="space-y-5">
-              {tab.bullets.map((b) => (
-                <li key={b.title} className="flex gap-3">
-                  <div className="w-5 h-5 rounded-full bg-brand-violet/20 border border-brand-violet/40 flex items-center justify-center shrink-0 mt-0.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-brand-violet" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-ink">{b.title}</div>
-                    <div className="text-sm text-ink-secondary mt-0.5">{b.body}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            {/* Key numbers */}
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { l: "Premium", v: tab.premium },
-                { l: active === "lenders" ? "Your share" : "Loss absorbed", v: tab.retention },
-              ].map(({ l, v }) => (
-                <div key={l} className="bg-surface-card border border-edge rounded-xl p-4">
-                  <div className="text-xs text-ink-muted mb-1">{l}</div>
-                  <div className="text-base font-mono font-bold text-ink">{v}</div>
-                </div>
-              ))}
-            </div>
-            <Link
-              href="/app"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-brand-violet to-brand-cyan text-white text-sm font-semibold hover:opacity-90 transition-all focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+        <div className="flex gap-2 mb-10">
+          {(["lenders", "underwriters"] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setActive(t)}
+              className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+                active === t
+                  ? "bg-accent text-white"
+                  : "border border-line text-mid hover:text-hi hover:border-lo"
+              }`}
             >
-              {tab.cta}
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            </Link>
-          </div>
+              {tabs[t].label}
+            </button>
+          ))}
+        </div>
 
-          {/* Phone */}
-          <div className="hidden lg:flex justify-center">
-            <PhoneMockup screen={tab.screen} />
-          </div>
-        </motion.div>
-      </AnimatePresence>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.3 }}
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+              <div className="space-y-6">
+                <h3 className="text-2xl font-bold text-hi leading-snug">{tab.headline}</h3>
+                <ul className="space-y-5">
+                  {tab.bullets.map((b) => (
+                    <li key={b.title} className="flex gap-3">
+                      <div className="w-5 h-5 rounded-full bg-accent-dim border border-accent/30 flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-accent" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-hi">{b.title}</div>
+                        <div className="text-sm text-mid mt-0.5">{b.body}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="grid grid-cols-2 gap-3">
+                  {tab.stats.map(({ l, v }) => (
+                    <div key={l} className="bg-base-2 border border-line rounded-xl p-4">
+                      <div className="text-xs text-lo font-mono uppercase tracking-wider mb-1">{l}</div>
+                      <div className="text-xl font-bold font-mono text-hi">{v}</div>
+                    </div>
+                  ))}
+                </div>
+                <Link
+                  href="/app"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent hover:bg-accent-hi text-white text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {tab.cta}
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </Link>
+              </div>
+
+              {/* Info panel */}
+              <div className="rounded-2xl border border-line bg-base-2 p-8 space-y-6">
+                <div className="text-xs font-mono text-lo uppercase tracking-wider">
+                  {active === "lenders" ? "Lender flow" : "Underwriter flow"}
+                </div>
+                {active === "lenders" ? (
+                  <div className="space-y-3">
+                    {[
+                      { step: "01", label: "Deposit USDC + pay 3% premium" },
+                      { step: "02", label: "b_rate is watched for 7 days" },
+                      { step: "03", label: "If b_rate drops 10+ bps, trigger() is called" },
+                      { step: "04", label: "Claim pro-rata payout instantly" },
+                    ].map(({ step, label }) => (
+                      <div key={step} className="flex items-center gap-3">
+                        <span className="text-xs font-mono text-accent shrink-0">{step}</span>
+                        <span className="text-sm text-mid">{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {[
+                      { step: "01", label: "Deposit USDC into underwriting vault" },
+                      { step: "02", label: "Earn 3% annual premium continuously" },
+                      { step: "03", label: "On default, absorb up to 90% of losses" },
+                      { step: "04", label: "Withdraw when pool signals are clear" },
+                    ].map(({ step, label }) => (
+                      <div key={step} className="flex items-center gap-3">
+                        <span className="text-xs font-mono text-accent shrink-0">{step}</span>
+                        <span className="text-sm text-mid">{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="border-t border-line pt-6 text-xs text-lo font-mono">
+                  Testnet only. No real funds at risk.
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </section>
   );
 }

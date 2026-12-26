@@ -12,10 +12,10 @@ export function ShieldLogo({ size = 24 }: { size?: number }) {
         strokeDasharray="2 1.5"
       />
       {/* center dot */}
-      <circle cx="12" cy="12" r="1.5" fill="#8B5CF6" />
+      <circle cx="12" cy="12" r="1.5" fill="#0D9488" />
       <defs>
         <linearGradient id="shield-grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#8B5CF6" />
+          <stop offset="0%" stopColor="#0D9488" />
           <stop offset="100%" stopColor="#22D3EE" />
         </linearGradient>
       </defs>

@@ -27,7 +27,7 @@ function CopyButton({ address }: { address: string }) {
     <button
       onClick={handleCopy}
       title={copied ? "Copied!" : "Copy address"}
-      className="p-1 rounded text-ink-muted hover:text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none"
+      className="p-1 rounded text-lo hover:text-mid transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
     >
       {copied ? (
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -47,12 +47,12 @@ export function ContractAddresses({ contracts }: ContractAddressesProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="rounded-xl border border-edge bg-surface-card">
+    <div className="rounded-xl border border-line bg-base-2">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-5 py-4 text-left focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none rounded-xl"
+        className="w-full flex items-center justify-between px-5 py-4 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none rounded-xl"
       >
-        <span className="text-xs font-semibold uppercase tracking-widest text-ink-muted">
+        <span className="text-xs font-semibold uppercase tracking-widest text-lo">
           Contract addresses (Testnet)
         </span>
         <svg
@@ -60,7 +60,7 @@ export function ContractAddresses({ contracts }: ContractAddressesProps) {
           height="14"
           viewBox="0 0 14 14"
           fill="none"
-          className="text-ink-muted transition-transform"
+          className="text-lo transition-transform"
           style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
         >
           <path d="M2 5l5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -68,17 +68,17 @@ export function ContractAddresses({ contracts }: ContractAddressesProps) {
       </button>
 
       {open && (
-        <div className="border-t border-edge px-5 pb-5 pt-4">
+        <div className="border-t border-line px-5 pb-5 pt-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {Object.entries(contracts).map(([name, addr]) => (
-              <div key={name} className="flex items-center gap-2 bg-surface-raised border border-edge-subtle rounded-lg px-3 py-2">
-                <span className="text-xs text-ink-secondary font-medium w-24 shrink-0">{name}</span>
+              <div key={name} className="flex items-center gap-2 bg-base-3 border border-line-soft rounded-lg px-3 py-2">
+                <span className="text-xs text-mid font-medium w-24 shrink-0">{name}</span>
                 <a
                   href={`https://stellar.expert/explorer/testnet/contract/${addr}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={addr}
-                  className="font-mono text-xs text-ink-muted hover:text-brand-cyan transition-colors truncate flex-1 focus-visible:ring-2 focus-visible:ring-brand-violet focus-visible:outline-none rounded"
+                  className="font-mono text-xs text-lo hover:text-accent transition-colors truncate flex-1 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none rounded"
                 >
                   {truncate(addr)}
                 </a>
