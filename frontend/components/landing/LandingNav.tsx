@@ -14,15 +14,15 @@ export function LandingNav() {
 
   return (
     <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-      scrolled ? "bg-base/90 backdrop-blur-xl border-b border-line" : ""
+      scrolled ? "bg-teal backdrop-blur-xl border-b border-teal-lo" : ""
     }`}>
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg bg-orange flex items-center justify-center">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="white" fillOpacity="0.9"/>
-              <circle cx="7" cy="7" r="2" fill="white" fillOpacity="0.5"/>
+              <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#1A1A1A" fillOpacity="0.9"/>
+              <circle cx="7" cy="7" r="2" fill="#1A1A1A" fillOpacity="0.5"/>
             </svg>
           </div>
           <span className="font-semibold text-sm text-hi tracking-tight">blend-cover</span>
@@ -37,13 +37,13 @@ export function LandingNav() {
 
         {/* Right */}
         <div className="flex items-center gap-3">
-          <span className="hidden sm:block text-xs font-mono px-2.5 py-1 rounded-md bg-amber-dim text-amber border border-amber/20">
+          <span className="hidden sm:block text-xs font-mono px-2.5 py-1 rounded-md bg-orange-dim text-orange border border-orange/20">
             Testnet
           </span>
           <ThemeToggle />
           <Link
             href="/app"
-            className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hi text-white text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="px-4 py-2 rounded-lg bg-orange hover:bg-orange-hi text-[#1A1A1A] text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
           >
             Launch app
           </Link>

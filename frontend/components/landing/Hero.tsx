@@ -153,7 +153,7 @@ export function Hero() {
             >
               <Link
                 href="/app"
-                className="px-6 py-3.5 rounded-xl bg-accent hover:bg-accent-hi text-white font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="px-6 py-3.5 rounded-xl bg-orange hover:bg-orange-hi text-[#1A1A1A] font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
               >
                 Launch app
               </Link>

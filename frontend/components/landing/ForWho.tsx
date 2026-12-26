@@ -90,7 +90,7 @@ export function ForWho() {
                 </div>
                 <Link
                   href="/app"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent hover:bg-accent-hi text-white text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-orange hover:bg-orange-hi text-[#1A1A1A] text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none"
                 >
                   {tab.cta}
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>

@@ -54,7 +54,7 @@ export function FAQ() {
                   className="shrink-0 w-5 h-5 rounded-full border border-line flex items-center justify-center"
                 >
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <path d="M5 2v6M2 5h6" stroke="#48587A" strokeWidth="1.5" strokeLinecap="round"/>
+                    <path d="M5 2v6M2 5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                   </svg>
                 </motion.div>
               </button>
