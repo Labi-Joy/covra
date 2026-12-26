@@ -4,41 +4,44 @@ import { motion } from "framer-motion";
 
 export function FinalCTA() {
   return (
-    <section className="relative overflow-hidden" style={{ background: "#F97316" }}>
-      {/* Background large arrow */}
-      <div className="absolute right-0 top-1/2 -translate-y-1/2 text-[220px] font-black text-white/[0.06] leading-none select-none pointer-events-none pr-10 hidden lg:block">
-        →
-      </div>
+    <section className="relative overflow-hidden border-t border-line">
+      {/* Orange glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] pointer-events-none"
+        style={{ background: "radial-gradient(ellipse at top, rgba(243,82,27,0.15) 0%, transparent 65%)" }} />
+      {/* Teal glow */}
+      <div className="absolute bottom-0 right-0 w-[400px] h-[400px] pointer-events-none"
+        style={{ background: "radial-gradient(ellipse, rgba(13,113,112,0.12) 0%, transparent 65%)" }} />
 
-      <div className="max-w-6xl mx-auto px-6 py-24 relative z-10">
+      <div className="max-w-6xl mx-auto px-6 py-28 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h2 className="text-6xl sm:text-8xl font-black text-white tracking-tighter leading-[0.92] mb-10">
+          <h2 className="text-6xl sm:text-8xl font-black tracking-tighter leading-[0.92] text-hi mb-10">
             Start<br />protected.
           </h2>
 
           <div className="flex flex-wrap gap-4 items-center mb-12">
             <Link
               href="/app"
-              className="px-8 py-4 rounded-xl bg-[#09090B] hover:bg-zinc-800 text-white font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="px-8 py-4 rounded-xl bg-orange hover:bg-orange-hi text-[#1A1A1A] font-semibold text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
+              style={{ boxShadow: "0 0 32px rgba(243,82,27,0.35)" }}
             >
               Launch app
             </Link>
             <a
               href="https://github.com/Labi-Joy/blend-cover"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-4 rounded-xl border border-white/30 text-white hover:bg-white/10 text-sm font-medium transition-colors"
+              target="_blank" rel="noopener noreferrer"
+              className="px-8 py-4 rounded-xl border border-line glass hover:border-teal/30 text-mid hover:text-hi text-sm font-medium transition-all"
+              style={{ background: "rgba(255,255,255,0.03)" }}
             >
               GitHub
             </a>
           </div>
 
-          <div className="flex flex-wrap gap-6 text-xs font-mono text-white/50 uppercase tracking-widest">
+          <div className="flex flex-wrap gap-6 text-xs font-mono text-lo uppercase tracking-widest">
             {["Stellar Testnet", "No real funds", "Not audited", "Hackathon build"].map(t => (
               <span key={t}>{t}</span>
             ))}

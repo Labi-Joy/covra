@@ -24,7 +24,7 @@ export function LandingFooter() {
               </svg>
             </div>
             <span className="font-semibold text-sm text-hi tracking-tight">blend-cover</span>
-            <span className="text-xs px-2 py-0.5 rounded-full border border-amber/40 text-amber font-mono">Testnet</span>
+            <span className="text-xs px-2 py-0.5 rounded-full border border-orange/30 text-orange font-mono">Testnet</span>
           </div>
           <div className="flex items-center gap-6">
             <a href="https://github.com/Labi-Joy/blend-cover" target="_blank" rel="noopener noreferrer"

@@ -1,33 +1,20 @@
 "use client";
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 
 export function TheProblem() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-
   return (
-    <section className="bg-[#09090B] border-t border-zinc-900">
-      <div className="max-w-6xl mx-auto px-6 py-24" ref={ref}>
+    <section className="bg-[#040F0F] border-t border-[#1E4040]">
+      <div className="max-w-6xl mx-auto px-6 py-24">
 
         <p className="text-xs font-mono text-teal-hi uppercase tracking-widest mb-16">
           22 Feb 2026 · Stellar Mainnet
         </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 32 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="text-[clamp(72px,14vw,152px)] font-black leading-none tracking-tighter text-orange mb-8 select-none">
-            $10M+
-          </div>
-        </motion.div>
+        <div className="text-[clamp(72px,14vw,152px)] font-black leading-none tracking-tighter text-orange mb-8 select-none">
+          $10M+
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        <div
           className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start"
         >
           <div>
@@ -51,7 +38,7 @@ export function TheProblem() {
               { label: "XLM reserve", rate: 0.4756, note: "47.56% of par — lenders lost ~52%" },
               { label: "USDC reserve", rate: 0.9926, note: "99.26% of par — still a real write-down" },
             ].map(({ label, rate, note }, i) => (
-              <div key={label} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+              <div key={label} className="rounded-2xl glass border border-white/8 bg-teal/5 p-6">
                 <div className="flex items-baseline justify-between mb-3">
                   <span className="text-sm text-zinc-400">{label}</span>
                   <span className={`text-2xl font-bold font-mono ${rate < 0.95 ? "text-red-400" : "text-amber-400"}`}>
@@ -71,7 +58,7 @@ export function TheProblem() {
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
