@@ -184,6 +184,14 @@ export function Hero() {
           ))}
         </div>
       </div>
+
+      {/* Background atmosphere */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-1/2 right-0 -translate-y-1/2 w-[800px] h-[800px]"
+          style={{ background: "radial-gradient(ellipse at right, rgba(13,113,112,0.12) 0%, transparent 60%)" }} />
+        <div className="absolute bottom-0 left-1/4 w-[600px] h-[300px]"
+          style={{ background: "radial-gradient(ellipse at bottom, rgba(243,82,27,0.05) 0%, transparent 70%)" }} />
+      </div>
     </section>
   );
 }
