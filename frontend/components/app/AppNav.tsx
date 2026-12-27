@@ -12,7 +12,7 @@ export function AppNav({ walletAddress, onConnect }: AppNavProps) {
   return (
     <header className="fixed top-4 left-4 right-4 z-50">
       <nav className="mx-auto max-w-[1200px] bg-[#FAFAF8]/85 backdrop-blur-xl border border-foreground/10 rounded-2xl shadow-lg">
-        <div className="flex items-center justify-between px-6 h-14">
+        <div className="flex items-center justify-between px-8 h-16">
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
