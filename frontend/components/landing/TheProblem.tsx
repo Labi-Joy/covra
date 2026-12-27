@@ -32,7 +32,7 @@ function Counter({ end, suffix = "", prefix = "" }: { end: number; suffix?: stri
 }
 
 const stats = [
-  { prefix: "$", end: 10, suffix: "M+", label: "Lost by Blend lenders" },
+  { prefix: "$", end: 10, suffix: "M+", label: "Lost to pool write-offs" },
   { prefix: "", end: 47, suffix: "%", label: "XLM reserve write-down" },
   { prefix: "", end: 10, suffix: "bps", label: "Trigger threshold" },
   { prefix: "", end: 3, suffix: "%", label: "Annual cover premium" },
@@ -64,7 +64,7 @@ export function TheProblem() {
           </div>
           <div className="flex flex-col gap-2 max-w-sm">
             <p className="leading-relaxed" style={{ color: "var(--muted-fg)" }}>
-              When borrowers couldn&apos;t repay and the backstop was wiped, Blend permanently
+              When borrowers couldn&apos;t repay and the backstop was wiped, the pool permanently
               wrote down the b_rate. Lenders took the hit instantly — on-chain, immutably.
             </p>
             <p className="text-sm font-mono italic" style={{ color: "var(--lo)" }}>&ldquo;Lenders carried this loss on-chain.&rdquo;</p>

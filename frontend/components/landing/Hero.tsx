@@ -135,8 +135,8 @@ export function Hero() {
           <p className={`text-lg lg:text-xl leading-relaxed max-w-lg transition-all duration-700 delay-200 ${
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`} style={{ color: "var(--muted-fg)" }}>
-            Blend&apos;s b_rate is the trigger. When it drops 10+ basis points,
-            covered lenders are paid automatically — no oracle, no vote, no committee.
+            When the pool's b_rate drops 10+ basis points, covered lenders are paid
+            automatically — no oracle, no vote, no committee.
           </p>
 
           <div className={`flex flex-col sm:flex-row items-start gap-4 transition-all duration-700 delay-300 ${
@@ -170,7 +170,7 @@ export function Hero() {
                 { value: "10bps", label: "trigger threshold", note: "B_RATE DROP" },
                 { value: "7 days", label: "cover window", note: "PER EPOCH" },
                 { value: "∞", label: "anyone triggers", note: "PERMISSIONLESS" },
-                { value: "$10M+", label: "already lost on Blend", note: "FEB 2026" },
+                { value: "$10M+", label: "lost to pool write-offs", note: "FEB 2026" },
               ].map((s) => (
                 <div key={`${s.note}-${rep}`} className="flex items-baseline gap-4">
                   <span className="text-3xl lg:text-4xl font-bold" style={{ color: "var(--foreground)" }}>{s.value}</span>

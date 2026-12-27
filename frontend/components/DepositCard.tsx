@@ -76,7 +76,7 @@ export function DepositCard({ mode, onDeposit, disabled }: DepositCardProps) {
               <span className="text-amber">{formatUsdc(premium)} USDC</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
-              <span>Net to Blend pool</span>
+              <span>Net to pool</span>
               <span className="text-foreground">{formatUsdc(net)} USDC</span>
             </div>
             <div className="border-t border-border pt-2 flex justify-between text-muted-foreground">

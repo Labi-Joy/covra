@@ -94,8 +94,8 @@ export function FinalCTA() {
                   without fear?
                 </h2>
                 <p className="text-xl mb-12 leading-relaxed max-w-xl" style={{ color: "var(--muted-fg)" }}>
-                  Blend pools carry real default risk — b_rate can drop to zero.
-                  Covra is the first on-chain protection layer built directly on Blend&apos;s own mechanics.
+                  Lending pools carry real default risk — b_rate can drop to zero.
+                  Covra is the first on-chain protection layer built directly on the pool&apos;s own mechanics.
                 </p>
                 <div className="flex flex-col sm:flex-row items-start gap-4">
                   <Link href="/app"

@@ -2,17 +2,17 @@ const STEPS = [
   {
     num: "01",
     title: "Deposit USDC",
-    body: "Pay a 3% annual premium upfront for a 7-day cover window. Your USDC earns lending yield in Blend.",
+    body: "Pay a 3% annual premium upfront for a 7-day cover window. Your USDC earns lending yield in the pool.",
   },
   {
     num: "02",
     title: "Pool is watched",
-    body: "The market tracks Blend's b_rate. If it drops by 10+ basis points from the checkpoint, a loss event is triggered.",
+    body: "The market tracks the pool's b_rate. If it drops by 10+ basis points from the checkpoint, a loss event is triggered.",
   },
   {
     num: "03",
     title: "Anyone triggers",
-    body: "No oracle. No vote. Anyone calls trigger() after a default. The proof is Blend's own state.",
+    body: "No oracle. No vote. Anyone calls trigger() after a default. The proof is the pool's own on-chain state.",
   },
   {
     num: "04",

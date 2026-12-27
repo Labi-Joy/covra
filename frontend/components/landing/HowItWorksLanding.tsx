@@ -20,8 +20,8 @@ const steps = [
     n: "II",
     title: "b_rate is watched",
     desc: "The contract records a b_rate checkpoint at deposit time. Any wallet can compare the current b_rate to that checkpoint at any time.",
-    state: `blend.getBRate({
-  pool: "USDC-XLM",
+    state: `pool.getBRate({
+  id: "USDC-XLM",
   block: "current"
 })
 
