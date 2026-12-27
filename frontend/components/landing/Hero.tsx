@@ -111,7 +111,7 @@ export function Hero() {
 
         {/* Headline */}
         <div className="mb-14">
-          <h1 className={`text-[clamp(3rem,11vw,9rem)] font-display leading-[0.9] tracking-tight transition-all duration-1000 ${
+          <h1 className={`text-[clamp(3rem,11vw,9rem)] font-bold leading-[0.9] tracking-tight transition-all duration-1000 ${
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
           }`}>
             <span className="block">If the pool</span>
@@ -143,7 +143,7 @@ export function Hero() {
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`}>
             <Link href="/app"
-              className="inline-flex items-center gap-2 px-8 h-14 bg-foreground hover:bg-foreground/90 text-background text-base font-medium rounded-full transition-all group">
+              className="inline-flex items-center gap-2 px-8 h-14 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-base font-medium rounded-full transition-all group">
               Launch app
               <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none">
                 <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -173,7 +173,7 @@ export function Hero() {
                 { value: "$10M+", label: "already lost on Blend", note: "FEB 2026" },
               ].map((s) => (
                 <div key={`${s.note}-${rep}`} className="flex items-baseline gap-4">
-                  <span className="text-3xl lg:text-4xl font-display" style={{ color: "var(--foreground)" }}>{s.value}</span>
+                  <span className="text-3xl lg:text-4xl font-bold" style={{ color: "var(--foreground)" }}>{s.value}</span>
                   <span className="text-sm" style={{ color: "var(--muted-fg)" }}>
                     {s.label}
                     <span className="block font-mono text-[10px] mt-0.5" style={{ color: "var(--lo)" }}>{s.note}</span>

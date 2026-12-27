@@ -88,7 +88,7 @@ export function FinalCTA() {
           <div className="relative z-10 px-8 lg:px-16 py-16 lg:py-24">
             <div className="flex flex-col lg:flex-row items-center justify-between gap-16">
               <div className="flex-1">
-                <h2 className="text-4xl lg:text-7xl font-display tracking-tight mb-8 leading-[0.95]">
+                <h2 className="text-4xl lg:text-7xl font-bold tracking-tight mb-8 leading-[0.95]">
                   Ready to lend
                   <br />
                   without fear?
@@ -99,7 +99,7 @@ export function FinalCTA() {
                 </p>
                 <div className="flex flex-col sm:flex-row items-start gap-4">
                   <Link href="/app"
-                    className="inline-flex items-center gap-2 px-8 h-14 bg-foreground hover:bg-foreground/90 text-background text-base font-medium rounded-full transition-all group">
+                    className="inline-flex items-center gap-2 px-8 h-14 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-base font-medium rounded-full transition-all group">
                     Launch app
                     <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none">
                       <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>

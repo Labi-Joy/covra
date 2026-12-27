@@ -2,10 +2,10 @@
 
 /* ─── Design tokens ─── */
 @theme inline {
-  /* Fonts — matching Optimus template exactly */
+  /* Fonts */
   --font-sans:    var(--font-instrument), 'Instrument Sans', system-ui, sans-serif;
   --font-mono:    var(--font-jetbrains), 'JetBrains Mono', monospace;
-  --font-display: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
+  --font-display: var(--font-instrument), 'Instrument Sans', system-ui, sans-serif;
 
   /* Semantic colors (map to CSS vars) */
   --color-background:       var(--background);
@@ -74,7 +74,7 @@ body {
 /* ─── Utilities ─── */
 @layer utilities {
   .font-display {
-    font-family: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
+    font-family: var(--font-instrument), 'Instrument Sans', system-ui, sans-serif;
   }
 
   /* Noise grain overlay */

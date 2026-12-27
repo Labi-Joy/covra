@@ -25,7 +25,7 @@ function Counter({ end, suffix = "", prefix = "" }: { end: number; suffix?: stri
     return () => obs.disconnect();
   }, [end]);
   return (
-    <div ref={ref} className="text-5xl lg:text-7xl font-display tracking-tight">
+    <div ref={ref} className="text-5xl lg:text-7xl font-bold tracking-tight">
       {prefix}{n.toLocaleString()}{suffix}
     </div>
   );
@@ -56,7 +56,7 @@ export function TheProblem() {
               <span className="w-8 h-px bg-foreground/30" />
               22 Feb 2026 · Stellar Mainnet
             </span>
-            <h2 className={`text-4xl lg:text-6xl font-display tracking-tight transition-all duration-700 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
+            <h2 className={`text-4xl lg:text-6xl font-bold tracking-tight transition-all duration-700 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
               The loss already
               <br />
               <span style={{ color: "#F3521B" }}>happened.</span>
@@ -90,7 +90,7 @@ export function TheProblem() {
             <div key={label} className="border border-foreground/10 p-6 rounded-none">
               <div className="flex items-baseline justify-between mb-4">
                 <span className="text-sm font-mono" style={{ color: "var(--muted-fg)" }}>{label}</span>
-                <span className="text-2xl font-display" style={{ color: rate < 0.95 ? "#EF4444" : "#F59E0B" }}>{rate.toFixed(4)}</span>
+                <span className="text-2xl font-bold" style={{ color: rate < 0.95 ? "#EF4444" : "#F59E0B" }}>{rate.toFixed(4)}</span>
               </div>
               <div className="h-1 w-full rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
                 <div className="h-full rounded-full transition-all duration-1000"
