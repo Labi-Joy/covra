@@ -74,7 +74,7 @@ body {
 /* ─── Utilities ─── */
 @layer utilities {
   .font-display {
-    font-family: var(--font-display);
+    font-family: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
   }
 
   /* Noise grain overlay */
