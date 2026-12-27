@@ -2,9 +2,9 @@
 
 /* ─── Design tokens ─── */
 @theme inline {
-  /* Fonts */
-  --font-sans:    var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono:    var(--font-geist-mono), monospace;
+  /* Fonts — matching Optimus template */
+  --font-sans:    var(--font-instrument), system-ui, sans-serif;
+  --font-mono:    var(--font-jetbrains), monospace;
   --font-display: var(--font-instrument-serif), Georgia, serif;
 
   /* Semantic colors (map to CSS vars) */
