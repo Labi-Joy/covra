@@ -334,7 +334,7 @@ export default function AppPage() {
   const pvFloat     = Number(pvUsdc) / 10_000_000;
   const coverageRatio = pvFloat > 0 ? uvFloat / pvFloat * 100 : 0;
 
-  const barPct = uvFloat + pvFloat > 0 ? Math.min(uvFloat / (uvFloat + pvFloat) * 100, 100) : 0;
+  const barPct = pvFloat > 0 ? Math.min(uvFloat / pvFloat * 100, 100) : 0;
 
   const primaryContractKeys = ["MARKET", "PVAULT", "UVAULT"] as const;
   const secondaryContractKeys = ["DEMO_POOL", "REGISTRY", "USDC"] as const;
@@ -391,12 +391,23 @@ export default function AppPage() {
               ) : (
                 <>
                   <h2 className="text-3xl lg:text-4xl font-bold text-white mb-3">
-                    {isLoss ? "A loss was recorded." : "Your deposit is protected."}
+                    {isLoss
+                      ? claimable > 0n
+                        ? "A payout is ready for you."
+                        : "A loss was recorded."
+                      : walletAddress && lenderPosition
+                      ? "Your deposit is covered."
+                      : "Pool is healthy."
+                    }
                   </h2>
                   <p className="text-base mb-8" style={{ color: "rgba(255,255,255,0.6)" }}>
                     {isLoss
-                      ? `${data!.lossEvents.length} loss event${data!.lossEvents.length > 1 ? "s" : ""} on record. Covered depositors can claim their payout — up to 90% of the recorded loss, pro-rata.`
-                      : "The pool's exchange rate is at or above the last checkpoint. No losses have been recorded."
+                      ? claimable > 0n
+                        ? `You have ${fmt2(claimable)} USDC to claim. Your share is calculated pro-rata from the recorded loss.`
+                        : `${data!.lossEvents.length} loss event${data!.lossEvents.length > 1 ? "s" : ""} on record. Covered depositors can claim their payout below.`
+                      : walletAddress && lenderPosition
+                      ? "The exchange rate is at or above the last checkpoint. Your funds are earning yield."
+                      : "The exchange rate is at or above the last checkpoint. No losses have been recorded."
                     }
                   </p>
                 </>
@@ -475,7 +486,7 @@ export default function AppPage() {
                       : "text-foreground/50 hover:text-foreground"
                   }`}
                 >
-                  {t === "protect" ? "Protect a deposit" : "Underwrite"}
+                  {t === "protect" ? "Covered deposit" : "Underwrite"}
                 </button>
               ))}
             </div>
@@ -535,6 +546,9 @@ export default function AppPage() {
                     <div className="border-t border-foreground/10 pt-2 flex justify-between">
                       <span className="text-foreground/50">Net to pool</span>
                       <span className="font-semibold">{fmt2(depositAmountRaw - calcPremium(depositAmountRaw))} USDC</span>
+                    </div>
+                    <div className="border-t border-foreground/10 pt-2 text-xs text-foreground/40 leading-relaxed">
+                      On default: payout is your pro-rata share of the loss, capped at 90% of the recorded write-down.
                     </div>
                   </>
                 ) : (
@@ -619,19 +633,13 @@ export default function AppPage() {
                 <div className="flex gap-3 items-start">
                   <div
                     className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-                    style={walletAddress ? { background: "#0D7170" } : { border: "2px solid rgba(0,0,0,0.15)" }}
-                  >
-                    {walletAddress && (
-                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                        <path d="M2 5l2.5 2.5L8 2.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </div>
+                    style={{ border: "2px solid rgba(0,0,0,0.15)" }}
+                  />
                   <div className="flex-1">
-                    <p className={`text-sm font-medium ${walletAddress ? "text-foreground/40 line-through" : "text-foreground"}`}>
+                    <p className="text-sm font-medium text-foreground">
                       Get testnet XLM
                     </p>
-                    <p className="text-xs text-foreground/40 mt-0.5">Free from Stellar Friendbot.</p>
+                    <p className="text-xs text-foreground/40 mt-0.5">Required for gas. Fund your wallet via Friendbot.</p>
                     <a
                       href={walletAddress ? `https://friendbot.stellar.org/?addr=${walletAddress}` : "https://friendbot.stellar.org"}
                       target="_blank"
@@ -639,7 +647,7 @@ export default function AppPage() {
                       className="text-xs font-medium mt-1 inline-block"
                       style={{ color: "#0D7170" }}
                     >
-                      Open →
+                      {walletAddress ? "Fund this wallet →" : "Open Friendbot →"}
                     </a>
                   </div>
                 </div>
@@ -693,7 +701,24 @@ export default function AppPage() {
               )}
             </div>
 
-            {/* Cover / claim card */}
+            {/* Active cover card — connected, has position, nothing to claim yet */}
+            {walletAddress && lenderPosition !== null && claimable === 0n && (
+              <div className="bg-white rounded-3xl p-6 shadow-sm" style={{ border: "1px solid rgba(13,113,112,0.2)" }}>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#2BB3B0" }} />
+                    <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#2BB3B0" }} />
+                  </span>
+                  <span className="text-xs font-mono text-foreground/50">Cover active</span>
+                </div>
+                <h4 className="text-sm font-semibold mb-1">Your deposit is covered</h4>
+                <p className="text-xs text-foreground/50 leading-relaxed">
+                  Your position is live. If the pool's exchange rate drops 10+ basis points from the last checkpoint, a payout will appear here automatically.
+                </p>
+              </div>
+            )}
+
+            {/* Payout card — claimable amount ready */}
             {walletAddress && claimable > 0n && (
               <div className="bg-white rounded-3xl p-6 shadow-sm border-2" style={{ borderColor: "rgba(13,113,112,0.2)" }}>
                 <h4 className="text-sm font-semibold mb-1">Your payout is ready</h4>
@@ -761,8 +786,8 @@ export default function AppPage() {
               />
             </div>
             <div className="flex items-center justify-between text-xs font-mono text-foreground/40 mt-1">
-              <span>Underwriting</span>
-              <span>Protected</span>
+              <span>0% covered</span>
+              <span>100% covered</span>
             </div>
           </div>
 
