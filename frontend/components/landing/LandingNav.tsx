@@ -25,12 +25,12 @@ export function LandingNav() {
     <header className={`fixed z-50 transition-all duration-500 ${
       scrolled ? "top-4 left-4 right-4" : "top-0 left-0 right-0"
     }`}>
-      <nav className={`mx-auto transition-all duration-500 ${
+      <nav className={`mx-auto max-w-[1400px] transition-all duration-500 ${
         scrolled || open
-          ? "bg-[#FAFAF8]/85 backdrop-blur-xl border border-foreground/10 rounded-2xl shadow-lg max-w-[1200px]"
-          : "bg-transparent max-w-[1400px]"
+          ? "bg-[#FAFAF8]/85 backdrop-blur-xl border border-foreground/10 rounded-2xl shadow-lg"
+          : "bg-transparent"
       }`}>
-        <div className={`flex items-center justify-between px-6 lg:px-8 transition-all duration-500 ${
+        <div className={`flex items-center justify-between px-6 lg:px-12 transition-all duration-500 ${
           scrolled ? "h-14" : "h-20"
         }`}>
 
