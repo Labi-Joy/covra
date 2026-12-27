@@ -10,7 +10,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-base text-hi">
+    <main className="relative min-h-screen overflow-x-hidden noise-overlay">
       <LandingNav />
       <Hero />
       <TheProblem />
@@ -20,6 +20,6 @@ export default function LandingPage() {
       <FAQ />
       <FinalCTA />
       <LandingFooter />
-    </div>
+    </main>
   );
 }
