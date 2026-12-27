@@ -19,7 +19,7 @@ import {
   depositToPVault,
   claimPayout,
 } from "@/lib/txbuilder";
-import { pokeMarket, simulateDefault, triggerMarket, processLossEvent } from "@/lib/simulate";
+import { pokeMarket, simulateDefault, triggerMarket, processLossEvent, mintTestUsdc } from "@/lib/simulate";
 import { CONTRACTS } from "@/lib/contracts";
 import { AppNav } from "@/components/app/AppNav";
 import { BRateGauge } from "@/components/BRateGauge";
@@ -199,6 +199,10 @@ export default function AppPage() {
     if (addr) { setWalletAddress(addr); refreshWallet(addr); }
   }
 
+  const [minting, setMinting] = useState(false);
+  const [mintError, setMintError] = useState<string | null>(null);
+  const [mintDone, setMintDone] = useState(false);
+
   const sign = useCallback((xdr: string) => signTx(xdr, "TESTNET"), []);
 
   async function handleUVDeposit(amount: bigint) {
@@ -217,6 +221,22 @@ export default function AppPage() {
     if (!walletAddress) throw new Error("Connect wallet first");
     await claimPayout(walletAddress, sign);
     await refreshWallet(walletAddress);
+  }
+
+  async function handleMintUsdc() {
+    if (!walletAddress) return;
+    setMinting(true);
+    setMintError(null);
+    setMintDone(false);
+    try {
+      await mintTestUsdc(walletAddress, sign);
+      await refreshWallet(walletAddress);
+      setMintDone(true);
+    } catch (e) {
+      setMintError(e instanceof Error ? e.message : "Mint failed");
+    } finally {
+      setMinting(false);
+    }
   }
 
   const status: "active" | "restricted" | "loss" = data
@@ -312,6 +332,57 @@ export default function AppPage() {
           <h2 className="text-2xl font-bold mb-8">
             Choose your role.
           </h2>
+
+          {/* Judge / first-time onboarding banner */}
+          {!walletAddress && (
+            <div className="mb-8 rounded-2xl border border-teal/30 bg-teal/5 p-6">
+              <p className="text-xs uppercase tracking-widest text-teal/70 font-mono mb-4">First time? Setup guide</p>
+              <div className="grid sm:grid-cols-3 gap-4">
+                {[
+                  { n: "01", title: "Install Freighter", body: "Browser wallet for Stellar. Enable testnet mode in Settings → Network → Testnet.", href: "https://freighter.app" },
+                  { n: "02", title: "Get testnet XLM", body: "Fund your wallet with the Stellar Friendbot — click to open in a new tab.", href: `https://friendbot.stellar.org` },
+                  { n: "03", title: "Get test USDC", body: "Connect your wallet first, then click \"Mint test USDC\" to receive 1,000 USDC.", href: null },
+                ].map((step) => (
+                  <div key={step.n} className="flex gap-3 items-start">
+                    <span className="text-xs font-mono text-teal/50 shrink-0 mt-0.5">{step.n}</span>
+                    <div>
+                      <p className="text-sm font-medium text-foreground mb-1">{step.title}</p>
+                      <p className="text-xs text-foreground/50 leading-relaxed">{step.body}</p>
+                      {step.href && (
+                        <a href={step.href} target="_blank" rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-teal mt-2 hover:underline">
+                          Open →
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Faucet card — shown when wallet connected but no USDC */}
+          {walletAddress && usdcBalance === 0n && !mintDone && (
+            <div className="mb-8 rounded-2xl border border-amber/30 bg-amber/5 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-foreground mb-0.5">Your wallet has no test USDC</p>
+                <p className="text-xs text-foreground/50">Mint 1,000 test USDC to try depositing and covering your position.</p>
+                {mintError && <p className="text-xs text-red mt-1 font-mono">{mintError}</p>}
+              </div>
+              <button onClick={handleMintUsdc} disabled={minting}
+                className="shrink-0 px-5 py-2.5 bg-foreground hover:bg-foreground/90 text-background text-sm font-medium rounded-full transition-all disabled:opacity-50">
+                {minting ? "Minting..." : "Mint test USDC"}
+              </button>
+            </div>
+          )}
+          {mintDone && (
+            <div className="mb-8 rounded-2xl border border-teal/30 bg-teal/5 p-4 flex items-center gap-3">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-teal shrink-0">
+                <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <p className="text-sm text-foreground">1,000 test USDC minted — ready to deposit.</p>
+            </div>
+          )}
 
           {/* Tabs */}
           <div className="flex gap-2 mb-8">
