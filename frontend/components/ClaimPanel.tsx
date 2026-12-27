@@ -30,29 +30,23 @@ export function ClaimPanel({ claimable, onClaim, disabled }: ClaimPanelProps) {
   }
 
   return (
-    <div className="rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-900/10 p-5">
-      <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-400 mb-2">
-        Payout available
-      </h3>
+    <div className="rounded-2xl border border-amber/30 bg-amber-dim p-6">
+      <p className="text-xs uppercase tracking-widest text-foreground/40 font-mono mb-3">Payout available</p>
       {done ? (
-        <p className="text-sm text-emerald-600 dark:text-emerald-400">
-          Claimed successfully.
-        </p>
+        <p className="text-sm text-green font-mono">Claimed successfully.</p>
       ) : (
         <>
-          <p className="text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50 mb-4">
+          <p className="text-3xl font-mono font-semibold text-foreground mb-5 tabular-nums">
             {formatUsdc(claimable)} USDC
           </p>
           <button
             onClick={handleClaim}
             disabled={disabled || loading}
-            className="w-full rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-white font-semibold py-3 transition-colors"
+            className="w-full rounded-full bg-amber hover:bg-amber/90 disabled:opacity-50 text-white font-medium py-3 text-sm transition-all"
           >
             {loading ? "Claiming..." : "Claim payout"}
           </button>
-          {error && (
-            <p className="mt-2 text-xs text-red-500 break-all">{error}</p>
-          )}
+          {error && <p className="mt-3 text-xs text-red break-all font-mono">{error}</p>}
         </>
       )}
     </div>
