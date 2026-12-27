@@ -31,7 +31,7 @@ export function LandingNav() {
           : "bg-transparent max-w-[1400px]"
       }`}>
         <div className={`flex items-center justify-between px-6 lg:px-12 transition-all duration-500 ${
-          scrolled ? "h-14" : "h-20"
+          scrolled ? "h-16" : "h-20"
         }`}>
 
           {/* Logo */}
