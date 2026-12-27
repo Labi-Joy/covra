@@ -45,7 +45,7 @@ function AnimatedWave() {
 const links = {
   Protocol: [
     { name: "How it works", href: "#how" },
-    { name: "Why blend-cover", href: "#why" },
+    { name: "Why Covra", href: "#why" },
     { name: "FAQ", href: "#faq" },
   ],
   Developers: [
@@ -75,7 +75,7 @@ export function LandingFooter() {
                     <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#fff" fillOpacity="0.9"/>
                   </svg>
                 </div>
-                <span className="text-xl font-semibold">blend-cover</span>
+                <span className="text-xl font-semibold">covra</span>
               </Link>
               <p className="text-sm leading-relaxed mb-6 max-w-xs" style={{ color: "var(--muted-fg)" }}>
                 On-chain default protection for Blend lenders. If the pool breaks, you&apos;re paid.
@@ -113,7 +113,7 @@ export function LandingFooter() {
 
         <div className="py-8 border-t border-foreground/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm" style={{ color: "var(--muted-fg)" }}>
-            2026 blend-cover · Stellar Hacks: Full Orbit · Testnet only · No real funds · Not audited
+            2026 Covra · Stellar Hacks: Full Orbit · Testnet only · No real funds · Not audited
           </p>
           <div className="flex items-center gap-4 text-sm font-mono" style={{ color: "var(--lo)" }}>
             <span className="flex items-center gap-2">

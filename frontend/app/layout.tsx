@@ -13,7 +13,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "blend-cover — Default protection for Blend lenders",
+  title: "Covra — Default protection for Blend lenders",
   description: "If the Blend pool breaks, you're paid. Automatic settlement. No oracle, no vote, no committee.",
 };
 
