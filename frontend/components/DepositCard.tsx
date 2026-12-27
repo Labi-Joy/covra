@@ -48,7 +48,7 @@ export function DepositCard({ mode, onDeposit, disabled }: DepositCardProps) {
 
   return (
     <div className="rounded-2xl border border-border bg-card p-6">
-      <h3 className="font-display text-xl text-foreground mb-5">
+      <h3 className="text-lg font-semibold text-foreground mb-5">
         {isProtect ? "Deposit for cover" : "Underwrite"}
       </h3>
 

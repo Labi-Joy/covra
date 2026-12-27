@@ -32,7 +32,7 @@ export function HowItWorks() {
           <div className="w-9 h-9 rounded-full border border-teal/30 bg-teal-dim flex items-center justify-center">
             <span className="text-xs font-mono font-bold text-teal">{step.num}</span>
           </div>
-          <h3 className="text-base font-display text-foreground">{step.title}</h3>
+          <h3 className="text-base font-semibold text-foreground">{step.title}</h3>
           <p className="text-sm text-muted-foreground leading-relaxed">{step.body}</p>
         </div>
       ))}
