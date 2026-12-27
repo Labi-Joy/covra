@@ -255,7 +255,7 @@ export default function AppPage() {
                 <span className="w-6 h-px bg-foreground/30" />
                 Live on Stellar Testnet
               </span>
-              <h1 className="text-[clamp(2rem,5vw,3.5rem)] font-display leading-[1] tracking-tight mt-3">
+              <h1 className="text-4xl font-bold leading-tight tracking-tight mt-3">
                 If the pool breaks,<br />
                 <span style={{ color: "#F3521B" }}>you&apos;re paid.</span>
               </h1>
@@ -309,7 +309,7 @@ export default function AppPage() {
         {/* ── DEPOSIT ──────────────────────────────────────── */}
         <section id="deposit" className="py-12 border-t border-border">
           <p className="text-xs uppercase tracking-widest text-foreground/40 font-mono mb-2">Get covered</p>
-          <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-display leading-tight tracking-tight mb-8">
+          <h2 className="text-2xl font-bold mb-8">
             Choose your role.
           </h2>
 
@@ -436,7 +436,7 @@ export default function AppPage() {
         {/* ── HOW IT WORKS ─────────────────────────────────── */}
         <section id="how" className="py-12 border-t border-border">
           <p className="text-xs uppercase tracking-widest text-foreground/40 font-mono mb-2">The protocol</p>
-          <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-display leading-tight tracking-tight mb-8">
+          <h2 className="text-2xl font-bold mb-8">
             Four steps, zero trust.
           </h2>
           <HowItWorks />
@@ -445,7 +445,7 @@ export default function AppPage() {
         {/* ── LOSS EVENTS ──────────────────────────────────── */}
         <section id="events" className="py-12 border-t border-border">
           <p className="text-xs uppercase tracking-widest text-foreground/40 font-mono mb-2">On-chain history</p>
-          <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-display leading-tight tracking-tight mb-8">
+          <h2 className="text-2xl font-bold mb-8">
             Loss events.
             {data && (
               <span className="text-muted-foreground text-2xl ml-3 font-sans font-normal">
@@ -459,7 +459,7 @@ export default function AppPage() {
         {/* ── CONTRACTS ────────────────────────────────────── */}
         <section id="contracts" className="py-12 border-t border-border">
           <p className="text-xs uppercase tracking-widest text-foreground/40 font-mono mb-2">Verify everything</p>
-          <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-display leading-tight tracking-tight mb-8">
+          <h2 className="text-2xl font-bold mb-8">
             Contract addresses.
           </h2>
           <ContractAddresses contracts={CONTRACTS} />
