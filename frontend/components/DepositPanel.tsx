@@ -70,7 +70,7 @@ export function DepositPanel({ mode, onDeposit, disabled }: DepositPanelProps) {
               <span className="tabular-nums">{formatUsdc(premium)} USDC</span>
             </div>
             <div className="flex justify-between font-medium text-zinc-700 dark:text-zinc-300">
-              <span>Supplied to Blend</span>
+              <span>Supplied to pool</span>
               <span className="tabular-nums">{formatUsdc(net)} USDC</span>
             </div>
           </div>

@@ -280,8 +280,8 @@ export default function AppPage() {
                 <span style={{ color: "#F3521B" }}>you&apos;re paid.</span>
               </h1>
               <p className="text-base text-muted-foreground mt-4 max-w-md leading-relaxed">
-                Blend&apos;s b_rate is the trigger. When it drops 10+ basis points,
-                covered lenders are paid automatically — no oracle, no vote, no committee.
+                When the pool&apos;s b_rate drops 10+ basis points, covered lenders
+                are paid automatically — no oracle, no vote, no committee.
               </p>
             </div>
 
@@ -318,7 +318,7 @@ export default function AppPage() {
             </div>
           ) : data ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard label="Current b_rate" value={formatRate(data.bRate)} sub="Blend exchange rate" />
+              <StatCard label="Current b_rate" value={formatRate(data.bRate)} sub="Pool exchange rate" />
               <StatCard label="Checkpoint b_rate" value={formatRate(data.marketState.checkpointRate)} sub="Last poke or trigger" />
               <StatCard label="Underwriting TVL" value={formatUsdc(data.uvault.totalAssets) + " USDC"} sub="Capital at risk" accent accentColor="violet" />
               <StatCard label="Protected TVL" value={protectedTVL + " USDC"} sub="Lender deposits" accent accentColor="mint" />

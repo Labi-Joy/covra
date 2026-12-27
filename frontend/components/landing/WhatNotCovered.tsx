@@ -5,7 +5,7 @@ const items = [
   { title: "Illiquidity or frozen assets", body: "If a pool is paused, restricted, or assets cannot be withdrawn due to utilisation, that is not a default. No payout." },
   { title: "Market depegs", body: "If the price of the underlying asset falls, that is price risk. Covra covers credit risk (write-offs), not market risk." },
   { title: "Frozen or clawed-back assets", body: "Regulatory action, asset issuer freeze, or admin intervention that removes assets is not covered." },
-  { title: "Oracle failure not causing a write-off", body: "If a price feed glitch causes a liquidation but Blend does not write down b_rate, there is no trigger and no payout." },
+  { title: "Oracle failure not causing a write-off", body: "If a price feed glitch causes a liquidation but the pool does not write down b_rate, there is no trigger and no payout." },
   { title: "Losses outside the 7-day cover window", body: "Cover must be active at the time the loss event is triggered. Expired cover gets nothing." },
   { title: "Gradual drift below 10 basis points", body: "The minimum trigger threshold is 10 bps from the last checkpoint. Rounding noise or tiny drift does not trigger." },
 ];
@@ -20,7 +20,7 @@ export function WhatNotCovered() {
             What is <em className="text-amber not-italic">not</em> covered.
           </h2>
           <p className="text-mid text-lg max-w-xl mb-12">
-            Covra covers one specific event: a Blend b_rate write-down of 10+ basis points.
+            Covra covers one specific event: a pool b_rate write-down of 10+ basis points.
             Everything else is out of scope. Read this before depositing.
           </p>
 

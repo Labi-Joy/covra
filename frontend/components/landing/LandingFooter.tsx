@@ -67,7 +67,7 @@ export function LandingFooter() {
             <span style={{ color: "#F3521B" }}>you&apos;re paid.</span>
           </h2>
           <p className="text-base lg:text-lg max-w-lg leading-relaxed" style={{ color: "rgba(255,255,255,0.55)" }}>
-            On-chain default protection for Blend lenders.
+            On-chain default protection for pool lenders.
             No oracle, no vote, no committee.
           </p>
           <Link

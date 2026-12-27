@@ -87,7 +87,7 @@ const features = [
   {
     n: "01",
     title: "Zero oracles",
-    desc: "The trigger is Blend's own b_rate storage slot — read directly on-chain. No external data feed, no price manipulation surface, no trusted third party.",
+    desc: "The trigger is the pool's own b_rate storage slot — read directly on-chain. No external data feed, no price manipulation surface, no trusted third party.",
     visual: "oracle",
   },
   {
@@ -181,7 +181,7 @@ export function BentoGrid() {
           </h2>
           <p className={`mt-6 text-lg max-w-2xl leading-relaxed transition-all duration-700 delay-100 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             style={{ color: "var(--muted-fg)" }}>
-            When a Blend pool is written off, the b_rate drops permanently. Every lender takes the loss instantly — no warning, no recourse, no committee to appeal to. Covra makes the coverage automatic because the trigger already lives on-chain: Blend&apos;s own exchange rate.
+            When a lending pool is written off, the b_rate drops permanently. Every lender takes the loss instantly — no warning, no recourse, no committee to appeal to. Covra makes the coverage automatic because the trigger already lives on-chain: the pool&apos;s own exchange rate.
           </p>
         </div>
         <div>
