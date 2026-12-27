@@ -1,5 +1,5 @@
 "use client";
-import { rpc as SorobanRpc, TransactionBuilder, Networks, Contract, xdr } from "@stellar/stellar-sdk";
+import { rpc as SorobanRpc, TransactionBuilder, Networks, Contract, Address, xdr, nativeToScVal } from "@stellar/stellar-sdk";
 import { CONTRACTS, RPC_URL } from "./contracts";
 
 const server = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
@@ -59,4 +59,13 @@ export async function processLossEvent(
   sign: (xdr: string) => Promise<string>
 ) {
   return call(from, CONTRACTS.MARKET, "process_loss_event", [xdr.ScVal.scvU32(index)], sign);
+}
+
+// Mints 1,000 test USDC to the caller. Only works if caller is the contract admin.
+export async function mintTestUsdc(to: string, sign: (xdr: string) => Promise<string>) {
+  const amount = 1_000n * 10_000_000n; // 1,000 USDC (7 decimals)
+  return call(to, CONTRACTS.USDC, "mint", [
+    Address.fromString(to).toScVal(),
+    nativeToScVal(amount, { type: "i128" }),
+  ], sign);
 }

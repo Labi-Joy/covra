@@ -94,6 +94,19 @@ cargo test
 | **User experience** | Frontend reads chain directly; no indexer, no API keys; Freighter wallet integration |
 | **Market fit** | Real gap: Blend lenders currently have no protection against write-offs |
 
+## Trying the demo (judges)
+
+The app is live at https://blend-cover.vercel.app. To run a full end-to-end flow on testnet:
+
+1. **Install Freighter** — https://freighter.app. In Settings → Network, switch to **Testnet**.
+2. **Fund with XLM** — visit https://friendbot.stellar.org?addr=YOUR_ADDRESS to get testnet XLM.
+3. **Get test USDC** — open the app, connect Freighter, then click **"Mint test USDC"** in the deposit section. This calls the test-token contract and credits 1,000 USDC to your wallet. *(If it fails, the mint is admin-gated; reach out to the team for a manual airdrop.)*
+4. **Deposit** — choose "Protect deposit" or "Underwrite", enter an amount, and confirm in Freighter.
+5. **Trigger a default** — the "Run simulate default" button on the app runs the full 4-step sequence: `poke → simulate_default → trigger → process_loss_event`. Note that `simulate_default` is admin-only on the demo pool, so this step will fail for non-deployer wallets. To see the payout flow, observe the pre-run demo transactions below.
+6. **Claim** — after a loss event is processed, the claim button appears if your address has a claimable balance.
+
+**Trigger keeper note:** `trigger()` and `process_loss_event()` are permissionless — any wallet can call them. In production, a keeper bot would watch the b_rate and call them automatically. For this demo, they are called manually via the UI.
+
 ## Running locally
 
 ```bash
