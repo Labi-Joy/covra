@@ -1,124 +1,141 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
-function AnimatedWave() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const frameRef = useRef(0);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    let time = 0;
-    const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-    const render = () => {
-      const { width, height } = canvas;
-      ctx.clearRect(0, 0, width, height);
-      for (let w = 0; w < 3; w++) {
-        ctx.beginPath();
-        ctx.moveTo(0, height/2);
-        for (let x = 0; x <= width; x += 2) {
-          const y = height/2 + Math.sin((x/width)*Math.PI*3 + time + w*1.2) * (20 - w*5);
-          ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = `rgba(13,113,112,${0.15 - w*0.04})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-      time += 0.015;
-      frameRef.current = requestAnimationFrame(render);
-    };
-    render();
-    return () => { window.removeEventListener("resize", resize); cancelAnimationFrame(frameRef.current); };
-  }, []);
-  return <canvas ref={canvasRef} className="w-full h-full" />;
-}
-
-const links = {
-  Protocol: [
-    { name: "How it works", href: "#how" },
-    { name: "Why Covra", href: "#why" },
-    { name: "FAQ", href: "#faq" },
-  ],
-  Developers: [
-    { name: "GitHub", href: "https://github.com/Labi-Joy/blend-cover" },
-    { name: "Contracts", href: "#contracts" },
-    { name: "Stellar Explorer", href: "#" },
-  ],
-  Legal: [
-    { name: "Testnet disclaimer", href: "#" },
-    { name: "No real funds", href: "#" },
-  ],
-};
+const NAV = [
+  {
+    heading: "Protocol",
+    links: [
+      { label: "How it works",  href: "#how" },
+      { label: "Why Covra",     href: "#why" },
+      { label: "FAQ",           href: "#faq" },
+    ],
+  },
+  {
+    heading: "App",
+    links: [
+      { label: "Dashboard",  href: "/app#dashboard" },
+      { label: "Deposit",    href: "/app#deposit" },
+      { label: "Launch app", href: "/app" },
+    ],
+  },
+  {
+    heading: "Developers",
+    links: [
+      { label: "GitHub",           href: "https://github.com/Labi-Joy/blend-cover", external: true },
+      { label: "Contracts",        href: "#contracts" },
+      { label: "Stellar Explorer", href: "#" },
+    ],
+  },
+  {
+    heading: "Legal",
+    links: [
+      { label: "Testnet disclaimer", href: "#" },
+      { label: "No real funds",      href: "#" },
+    ],
+  },
+];
 
 export function LandingFooter() {
   return (
-    <footer className="relative border-t border-foreground/10">
-      <div className="absolute top-0 left-0 right-0 h-32 opacity-30 pointer-events-none overflow-hidden">
-        <AnimatedWave />
+    <footer className="relative overflow-hidden" style={{ background: "#083F3F" }}>
+
+      {/* Giant decorative wordmark */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+      >
+        <span
+          className="font-bold leading-none whitespace-nowrap select-none"
+          style={{
+            fontSize: "clamp(96px, 22vw, 340px)",
+            color: "rgba(255,255,255,0.04)",
+          }}
+        >
+          covra
+        </span>
       </div>
+
       <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="py-16 lg:py-24">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-12">
-            <div className="col-span-2">
-              <Link href="/" className="inline-flex items-center gap-2 mb-6">
-                <Logo size={28} />
-                <span className="text-xl font-bold">covra</span>
-              </Link>
-              <p className="text-sm leading-relaxed mb-6 max-w-xs" style={{ color: "var(--muted-fg)" }}>
-                On-chain default protection for Blend lenders. If the pool breaks, you&apos;re paid.
-                No oracle, no vote, no committee.
-              </p>
-              <div className="flex items-center gap-2 text-xs font-mono" style={{ color: "var(--lo)" }}>
-                <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
-                Live on Stellar Testnet
-              </div>
-            </div>
 
-            {Object.entries(links).map(([title, items]) => (
-              <div key={title}>
-                <h4 className="text-sm font-medium mb-6">{title}</h4>
-                <ul className="space-y-4">
-                  {items.map((item) => (
-                    <li key={item.name}>
-                      <a href={item.href}
-                        className="text-sm inline-flex items-center gap-1 group transition-colors"
-                        style={{ color: "var(--muted-fg)" }}
-                        target={item.href.startsWith("http") ? "_blank" : undefined}
-                        rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}>
-                        {item.name}
-                        {item.href.startsWith("http") && (
-                          <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                        )}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="py-8 border-t border-foreground/10 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-sm" style={{ color: "var(--muted-fg)" }}>
-            2026 Covra · Stellar Hacks: Full Orbit · Testnet only · No real funds · Not audited
+        {/* ── Top ── */}
+        <div className="py-20 lg:py-28 flex flex-col items-center text-center gap-6">
+          <h2 className="text-4xl lg:text-6xl font-bold tracking-tight leading-[0.95]" style={{ color: "#fff" }}>
+            If the pool breaks,{" "}
+            <span style={{ color: "#F3521B" }}>you&apos;re paid.</span>
+          </h2>
+          <p className="text-base lg:text-lg max-w-lg leading-relaxed" style={{ color: "rgba(255,255,255,0.55)" }}>
+            On-chain default protection for Blend lenders.
+            No oracle, no vote, no committee.
           </p>
-          <div className="flex items-center gap-4 text-sm font-mono" style={{ color: "var(--lo)" }}>
-            <span className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green" />
-              Testnet operational
-            </span>
-          </div>
+          <Link
+            href="/app"
+            className="inline-flex items-center gap-2 px-8 h-13 text-base font-medium rounded-full transition-all hover:opacity-90"
+            style={{ background: "#F3521B", color: "#1A1A1A" }}
+          >
+            Launch app →
+          </Link>
         </div>
+
+        {/* ── Top divider ── */}
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.13)" }} />
+
+        {/* ── Link columns ── */}
+        <div className="py-12 lg:py-16 grid grid-cols-2 md:grid-cols-4 gap-10 lg:gap-12">
+          {NAV.map(({ heading, links }) => (
+            <div key={heading}>
+              <h4 className="text-sm font-semibold mb-5 tracking-wide" style={{ color: "#fff" }}>
+                {heading}
+              </h4>
+              <ul className="space-y-3">
+                {links.map(({ label, href, external }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      className="inline-flex items-center gap-1 text-sm transition-colors group"
+                      style={{ color: "#B7CFCF" }}
+                      onMouseEnter={e => (e.currentTarget.style.color = "#fff")}
+                      onMouseLeave={e => (e.currentTarget.style.color = "#B7CFCF")}
+                      target={external ? "_blank" : undefined}
+                      rel={external ? "noopener noreferrer" : undefined}
+                    >
+                      {label}
+                      {external && (
+                        <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-0.5 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        {/* ── Bottom divider ── */}
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.13)" }} />
+
+        {/* ── Bottom bar ── */}
+        <div className="py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+          {/* Logo + wordmark */}
+          <Link href="/" className="inline-flex items-center gap-2">
+            <Logo size={26} dark />
+            <span className="text-lg font-bold" style={{ color: "#fff" }}>covra</span>
+          </Link>
+
+          {/* Copyright */}
+          <p className="text-sm order-last md:order-none" style={{ color: "rgba(255,255,255,0.4)" }}>
+            © 2026 Covra · Testnet only · Not audited
+          </p>
+
+          {/* Live status */}
+          <span className="inline-flex items-center gap-2 text-sm font-mono" style={{ color: "rgba(255,255,255,0.4)" }}>
+            <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
+            Live on Stellar Testnet
+          </span>
+        </div>
+
       </div>
     </footer>
   );
