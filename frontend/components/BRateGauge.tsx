@@ -180,7 +180,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
           textAnchor="middle"
           fill="var(--lo)"
           fontSize="10"
-          fontFamily="var(--font-geist-sans), sans-serif"
+          fontFamily="var(--font-instrument), 'Instrument Sans', system-ui, sans-serif"
           letterSpacing="0.1em"
           style={{ textTransform: "uppercase" }}
         >

@@ -20,7 +20,7 @@ export function AppNav({ walletAddress, onConnect }: AppNavProps) {
                 <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#fff" fillOpacity="0.9"/>
               </svg>
             </div>
-            <span className="font-display text-xl tracking-tight">blend-cover</span>
+            <span className="font-semibold text-xl tracking-tight">blend-cover</span>
           </Link>
 
           {/* Center links */}
