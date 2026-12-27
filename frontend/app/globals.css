@@ -1,134 +1,131 @@
 @import "tailwindcss";
 
-/* ─── Design tokens — 60/30/10 color system ─── */
+/* ─── Design tokens ─── */
 @theme inline {
-  /* 60% — white surfaces */
-  --color-base:       var(--t-base);
-  --color-base-1:     var(--t-base-1);
-  --color-base-2:     var(--t-base-2);
-  --color-base-3:     var(--t-base-3);
-  --color-base-4:     var(--t-base-4);
+  /* Fonts */
+  --font-sans:    var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono:    var(--font-geist-mono), monospace;
+  --font-display: var(--font-instrument-serif), Georgia, serif;
 
-  /* 30% — teal structural */
-  --color-teal:       #0D7170;
-  --color-teal-hi:    #0F8A88;
-  --color-teal-lo:    #094F4E;
-  --color-teal-dim:   var(--t-teal-dim);
-  --color-teal-text:  var(--t-teal-text);
+  /* Semantic colors (map to CSS vars) */
+  --color-background:       var(--background);
+  --color-foreground:       var(--foreground);
+  --color-muted-foreground: var(--muted-fg);
+  --color-border:           var(--border);
+  --color-card:             var(--card);
 
-  /* borders */
-  --color-line:       var(--t-line);
-  --color-line-soft:  var(--t-line-soft);
+  /* blend-cover brand accents */
+  --color-teal:        #0D7170;
+  --color-teal-hi:     #0F8A88;
+  --color-teal-lo:     #094F4E;
+  --color-teal-dim:    rgba(13,113,112,0.10);
+  --color-teal-text:   #0D7170;
+  --color-orange:      #F3521B;
+  --color-orange-hi:   #F97316;
+  --color-orange-dim:  rgba(243,82,27,0.10);
+  --color-green:       #10B981;
+  --color-red:         #EF4444;
 
-  /* text */
-  --color-hi:         var(--t-hi);
-  --color-mid:        var(--t-mid);
-  --color-lo:         var(--t-lo);
-
-  /* accent kept for compatibility — maps to teal */
-  --color-accent:     #0D7170;
-  --color-accent-hi:  #0F8A88;
-  --color-accent-dim: var(--t-teal-dim);
-
-  /* 10% — orange action */
-  --color-orange:     #F3521B;
-  --color-orange-hi:  #F97316;
-  --color-orange-dim: var(--t-orange-dim);
-
-  /* semantic */
-  --color-green:      #10B981;
-  --color-green-dim:  var(--t-green-dim);
-  --color-amber:      #F59E0B;
-  --color-amber-dim:  var(--t-amber-dim);
-  --color-red:        #EF4444;
-  --color-red-dim:    var(--t-red-dim);
-
-  /* fonts */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Legacy compat (used in app/ pages) */
+  --color-base:    var(--background);
+  --color-hi:      var(--foreground);
+  --color-mid:     var(--muted-fg);
+  --color-lo:      var(--lo);
+  --color-line:    var(--border);
 }
 
-/* ─── Light theme ─── */
+/* ─── Light theme (Optimus warm white palette) ─── */
 :root {
-  color-scheme: light;
-  --t-base:       #FFFFFF;
-  --t-base-1:     #F8FAFA;
-  --t-base-2:     #F0F6F6;
-  --t-base-3:     #E6F0F0;
-  --t-base-4:     #D6E8E8;
-  --t-line:       #E5E7EB;
-  --t-line-soft:  #F0F4F4;
-  --t-hi:         #083F3F;
-  --t-mid:        #374151;
-  --t-lo:         #6B7280;
-  --t-teal-text:  #0D7170;
-  --t-teal-dim:   #E6F4F4;
-  --t-orange-dim: #FEF0EB;
-  --t-green-dim:  #ECFDF5;
-  --t-amber-dim:  #FFFBEB;
-  --t-red-dim:    #FEF2F2;
-  --dot-color:    rgba(13,113,112,0.05);
-}
-
-/* ─── Dark theme ─── */
-.dark {
-  color-scheme: dark;
-  --t-base:       #071818;
-  --t-base-1:     #0A2020;
-  --t-base-2:     #0E2828;
-  --t-base-3:     #133232;
-  --t-base-4:     #1A3E3E;
-  --t-line:       #1E4040;
-  --t-line-soft:  #133232;
-  --t-hi:         #E8F8F8;
-  --t-mid:        #9FC4C4;
-  --t-lo:         #507070;
-  --t-teal-text:  #2BB3B0;
-  --t-teal-dim:   rgba(13,113,112,0.15);
-  --t-orange-dim: rgba(243,82,27,0.12);
-  --t-green-dim:  rgba(16,185,129,0.1);
-  --t-amber-dim:  rgba(245,158,11,0.1);
-  --t-red-dim:    rgba(239,68,68,0.1);
-  --dot-color:    rgba(13,113,112,0.06);
-}
-
-/* ─── Inverted section — always dark regardless of theme ─── */
-.section-invert {
-  background-color: #030E0E;
-  border-color: #1E4040;
-}
-.dark .section-invert {
-  background-color: #040F0F;
-}
-
-/* Glass morphism card — use with bg-base-2 */
-.glass {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  --background:  #FAFAF8;
+  --foreground:  #111110;
+  --muted-fg:    #6B6B65;
+  --lo:          #9B9B94;
+  --border:      #E5E4E0;
+  --card:        #FFFFFF;
+  --dot-color:   rgba(13,113,112,0.05);
 }
 
 /* ─── Base styles ─── */
 html {
   scroll-behavior: smooth;
-  background-color: var(--t-base);
-  color: var(--t-hi);
 }
 
 body {
-  min-height: 100vh;
+  background-color: var(--background);
+  color: var(--foreground);
   background-image: radial-gradient(circle at 1px 1px, var(--dot-color) 1px, transparent 0);
   background-size: 32px 32px;
   background-attachment: fixed;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* ─── Animations ─── */
+/* ─── Utilities ─── */
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Noise grain overlay */
+  .noise-overlay {
+    position: relative;
+  }
+  .noise-overlay::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Sketch border */
+  .border-sketch {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--background), var(--background)) padding-box,
+      linear-gradient(135deg, var(--foreground) 25%, transparent 25%, transparent 50%, var(--foreground) 50%, var(--foreground) 75%, transparent 75%) border-box;
+    background-size: 100% 100%, 8px 8px;
+  }
+
+  /* Marquee */
+  .marquee {
+    animation: marquee 32s linear infinite;
+  }
+  .marquee-reverse {
+    animation: marquee-reverse 28s linear infinite;
+  }
+
+  /* Glass */
+  .glass {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  /* Animate char in */
+  .animate-char-in {
+    animation: char-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    opacity: 0;
+    filter: blur(40px);
+    transform: translateY(100%);
+  }
+}
+
+/* ─── Keyframes ─── */
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
-
-.animate-marquee { animation: marquee 32s linear infinite; }
+@keyframes marquee-reverse {
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
+}
+@keyframes char-in {
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+@keyframes progress-bar {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
