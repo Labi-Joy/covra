@@ -82,12 +82,13 @@ export async function fetchUVaultState(): Promise<VaultState> {
   };
 }
 
-export async function fetchPVaultState(): Promise<VaultState & { totalBTokens: bigint }> {
+export async function fetchPVaultState(): Promise<VaultState & { totalBTokens: bigint; nextLossIndex: number }> {
   const state = await simCall(CONTRACTS.PVAULT, "get_share_state");
   return {
     totalShares: BigInt(state.total_shares),
     totalAssets: BigInt(state.total_assets ?? 0),
     totalBTokens: BigInt(state.total_b_tokens ?? 0),
+    nextLossIndex: Number(state.next_loss_index ?? 0),
   };
 }
 

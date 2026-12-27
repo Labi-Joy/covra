@@ -121,14 +121,13 @@ function SimulateDefaultButton({
     setStepStatuses({ poke: "idle", default: "idle", trigger: "idle", process: "idle" });
     setStepErrors({ poke: null, default: null, trigger: null, process: null });
 
-    const steps: [SimStep, () => Promise<unknown>][] = [
+    const preSteps: [SimStep, () => Promise<unknown>][] = [
       ["poke", () => pokeMarket(walletAddress, sign)],
       ["default", () => simulateDefault(walletAddress, sign)],
       ["trigger", () => triggerMarket(walletAddress, sign)],
-      ["process", () => processLossEvent(walletAddress, 0, sign)],
     ];
 
-    for (const [key, fn] of steps) {
+    for (const [key, fn] of preSteps) {
       setStep(key, "loading");
       try {
         await fn();
@@ -138,6 +137,18 @@ function SimulateDefaultButton({
         setRunning(false);
         return;
       }
+    }
+
+    // Fetch the pvault's next_loss_index after trigger so we pass the right index
+    setStep("process", "loading");
+    try {
+      const pvState = await fetchPVaultState();
+      await processLossEvent(walletAddress, pvState.nextLossIndex, sign);
+      setStep("process", "success");
+    } catch (e) {
+      setStep("process", "error", e instanceof Error ? e.message : "Failed");
+      setRunning(false);
+      return;
     }
 
     setRunning(false);
@@ -252,10 +263,17 @@ export default function AppPage() {
   }, [refresh, refreshWallet]);
 
   async function handleConnect() {
+    setConnectError(null);
     const addr = await connectWallet();
-    if (addr) { setWalletAddress(addr); refreshWallet(addr); }
+    if (addr) {
+      setWalletAddress(addr);
+      refreshWallet(addr);
+    } else {
+      setConnectError("Freighter not found. Install it at freighter.app and switch to Testnet.");
+    }
   }
 
+  const [connectError, setConnectError] = useState<string | null>(null);
   const [minting, setMinting] = useState(false);
   const [mintError, setMintError] = useState<string | null>(null);
   const [mintDone, setMintDone] = useState(false);
@@ -585,6 +603,14 @@ export default function AppPage() {
               }
             </button>
 
+            {connectError && (
+              <p className="mt-3 text-xs font-mono text-center break-words" style={{ color: "#EF4444" }}>
+                {connectError}{" "}
+                <a href="https://freighter.app" target="_blank" rel="noopener noreferrer" className="underline">
+                  freighter.app
+                </a>
+              </p>
+            )}
             {depositError && (
               <p className="mt-3 text-xs font-mono text-red text-center break-all">{depositError}</p>
             )}
