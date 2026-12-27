@@ -24,7 +24,7 @@ const NAV = [
   {
     heading: "Developers",
     links: [
-      { label: "GitHub",           href: "https://github.com/Labi-Joy/blend-cover", external: true },
+      { label: "GitHub",           href: "https://github.com/Labi-Joy/covra", external: true },
       { label: "Contracts",        href: "#contracts" },
       { label: "Stellar Explorer", href: "https://stellar.expert/explorer/testnet/contract/CCMEROS5GSKJUUAGKE63PFAP6WIPV3KDVCV4IJQR6U7USBVNQ3S34ZLY", external: true },
     ],

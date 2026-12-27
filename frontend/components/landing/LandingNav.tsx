@@ -56,7 +56,7 @@ export function LandingNav() {
 
           {/* Desktop CTA */}
           <div className="hidden md:flex items-center gap-5">
-            <a href="https://github.com/Labi-Joy/blend-cover" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/Labi-Joy/covra" target="_blank" rel="noopener noreferrer"
               className="text-sm text-foreground/60 hover:text-foreground transition-colors">
               GitHub
             </a>

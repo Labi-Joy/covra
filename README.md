@@ -2,7 +2,7 @@
 
 Default protection for Blend lenders on Stellar. When a Blend pool suffers a write-off and the b_rate drops, lenders with active cover receive a payout automatically. No oracle. No vote. No committee. The trigger is Blend's own exchange rate.
 
-**Live demo:** https://blend-cover.vercel.app
+**Live demo:** https://covra.vercel.app
 
 ## The problem
 
@@ -96,7 +96,7 @@ cargo test
 
 ## Trying the demo (judges)
 
-The app is live at https://blend-cover.vercel.app. To run a full end-to-end flow on testnet:
+The app is live at https://covra.vercel.app. To run a full end-to-end flow on testnet:
 
 1. **Install Freighter** — https://freighter.app. In Settings → Network, switch to **Testnet**.
 2. **Fund with XLM** — visit https://friendbot.stellar.org?addr=YOUR_ADDRESS to get testnet XLM.

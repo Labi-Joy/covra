@@ -105,7 +105,7 @@ export function FinalCTA() {
                       <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                   </Link>
-                  <a href="https://github.com/Labi-Joy/blend-cover" target="_blank" rel="noopener noreferrer"
+                  <a href="https://github.com/Labi-Joy/covra" target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center h-14 px-8 text-base border border-foreground/20 hover:bg-foreground/5 rounded-full transition-all"
                     style={{ color: "var(--muted-fg)" }}>
                     View contracts
