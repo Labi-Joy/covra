@@ -10,9 +10,9 @@ interface BRateGaugeProps {
 }
 
 const COLOR_MAP = {
-  active: "#2DD4BF",
+  active: "#0D7170",
   restricted: "#F59E0B",
-  loss: "#F87171",
+  loss: "#EF4444",
 };
 
 const CIRCUMFERENCE = 2 * Math.PI * 110; // ~691.15
@@ -73,7 +73,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
           cx="140"
           cy="140"
           r="110"
-          stroke="var(--t-line)"
+          stroke="var(--border)"
           strokeWidth="10"
           fill="none"
         />
@@ -125,14 +125,14 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
             y1={inner.y}
             x2={outer.x}
             y2={outer.y}
-            stroke="rgba(255,255,255,0.6)"
+            stroke="rgba(17,17,16,0.4)"
             strokeWidth="2"
             strokeLinecap="round"
           />
         )}
 
         {/* Inner ring decoration */}
-        <circle cx="140" cy="140" r="90" stroke="var(--t-line-soft)" strokeWidth="1" fill="none" strokeDasharray="3 6" />
+        <circle cx="140" cy="140" r="90" stroke="var(--border)" strokeWidth="1" fill="none" strokeDasharray="3 6" />
 
         {/* Center content */}
         {loading ? (
@@ -140,7 +140,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
             x="140"
             y="135"
             textAnchor="middle"
-            fill="var(--t-lo)"
+            fill="var(--lo)"
             fontSize="28"
             fontFamily="var(--font-geist-mono), monospace"
             fontWeight="600"
@@ -153,7 +153,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
               x="140"
               y="130"
               textAnchor="middle"
-              fill="var(--t-hi)"
+              fill="var(--foreground)"
               fontSize="36"
               fontFamily="var(--font-geist-mono), monospace"
               fontWeight="600"
@@ -164,7 +164,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
               x="140"
               y="155"
               textAnchor="middle"
-              fill="var(--t-lo)"
+              fill="var(--lo)"
               fontSize="12"
               fontFamily="var(--font-geist-mono), monospace"
             >
@@ -178,7 +178,7 @@ export function BRateGauge({ bRate, checkpointRate, status, loading }: BRateGaug
           x="140"
           y="176"
           textAnchor="middle"
-          fill="var(--t-lo)"
+          fill="var(--lo)"
           fontSize="10"
           fontFamily="var(--font-geist-sans), sans-serif"
           letterSpacing="0.1em"

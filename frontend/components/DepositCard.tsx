@@ -47,12 +47,12 @@ export function DepositCard({ mode, onDeposit, disabled }: DepositCardProps) {
   }
 
   return (
-    <div className="rounded-xl border border-line bg-base-2 p-5">
-      <h3 className="text-sm font-semibold text-hi mb-4">
+    <div className="rounded-2xl border border-border bg-card p-6">
+      <h3 className="font-display text-xl text-foreground mb-5">
         {isProtect ? "Deposit for cover" : "Underwrite"}
       </h3>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="relative">
           <input
             type="number"
@@ -62,45 +62,41 @@ export function DepositCard({ mode, onDeposit, disabled }: DepositCardProps) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={disabled || loading}
-            className="w-full rounded-lg border border-line bg-base-3 px-4 py-3 pr-16 text-lg font-mono text-hi placeholder:text-lo focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus:border-accent/50 disabled:opacity-50 transition-colors"
+            className="w-full rounded-xl border border-border bg-background px-5 py-4 pr-20 text-xl font-mono text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-teal/50 focus:ring-1 focus:ring-teal/30 disabled:opacity-50 transition-colors"
           />
-          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-mono text-mid">
+          <span className="absolute right-5 top-1/2 -translate-y-1/2 text-sm font-mono text-foreground/40">
             USDC
           </span>
         </div>
 
         {isProtect && amountRaw > 0n && (
-          <div className="rounded-lg border border-line-soft bg-base-3 p-3 space-y-2 text-xs font-mono">
-            <div className="flex justify-between text-mid">
+          <div className="rounded-xl border border-border bg-background p-4 space-y-2 text-sm font-mono">
+            <div className="flex justify-between text-muted-foreground">
               <span>7-day premium (3% annual)</span>
               <span className="text-amber">{formatUsdc(premium)} USDC</span>
             </div>
-            <div className="flex justify-between text-mid">
+            <div className="flex justify-between text-muted-foreground">
               <span>Net to Blend pool</span>
-              <span className="text-hi">{formatUsdc(net)} USDC</span>
+              <span className="text-foreground">{formatUsdc(net)} USDC</span>
             </div>
-            <div className="border-t border-line-soft pt-2 flex justify-between text-mid">
+            <div className="border-t border-border pt-2 flex justify-between text-muted-foreground">
               <span>Cover window</span>
-              <span className="text-green">7 days</span>
-            </div>
-            <div className="flex justify-between text-mid">
-              <span>Cover starts</span>
-              <span className="text-hi">On deposit confirmation</span>
+              <span className="text-teal">7 days</span>
             </div>
           </div>
         )}
 
         {!isProtect && amountRaw > 0n && (
-          <div className="rounded-lg border border-line-soft bg-base-3 p-3 space-y-2 text-xs font-mono">
-            <div className="flex justify-between text-mid">
-              <span>Estimated annual premium earned</span>
-              <span className="text-green">~3% of pool premium share</span>
+          <div className="rounded-xl border border-border bg-background p-4 space-y-2 text-sm font-mono">
+            <div className="flex justify-between text-muted-foreground">
+              <span>Est. annual premium earned</span>
+              <span className="text-teal">~3% of pool premium share</span>
             </div>
-            <div className="flex justify-between text-mid">
+            <div className="flex justify-between text-muted-foreground">
               <span>Capital at risk on default</span>
               <span className="text-red">Up to 90% of lender loss</span>
             </div>
-            <div className="flex justify-between text-mid">
+            <div className="flex justify-between text-muted-foreground">
               <span>Withdrawal restriction</span>
               <span className="text-amber">Only when pool is healthy</span>
             </div>
@@ -110,7 +106,7 @@ export function DepositCard({ mode, onDeposit, disabled }: DepositCardProps) {
         <button
           type="submit"
           disabled={disabled || loading || !amountRaw}
-          className="w-full rounded-lg bg-gradient-to-r bg-accent hover:bg-accent-hi disabled:bg-base-3 disabled:to-surface-raised disabled:text-lo text-white font-semibold py-3 transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none flex items-center justify-center gap-2"
+          className="w-full rounded-full bg-foreground hover:bg-foreground/90 disabled:opacity-40 text-background font-medium py-3.5 text-sm transition-all flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
@@ -125,40 +121,33 @@ export function DepositCard({ mode, onDeposit, disabled }: DepositCardProps) {
       </form>
 
       {txHash && (
-        <div className="mt-3 flex items-center gap-2 text-xs text-green">
+        <div className="mt-4 flex items-center gap-2 text-sm text-teal font-mono">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M2 7l3.5 3.5L12 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Transaction submitted successfully.
+          Transaction submitted.
         </div>
       )}
-      {error && (
-        <p className="mt-3 text-xs text-red break-all">{error}</p>
-      )}
+      {error && <p className="mt-4 text-sm text-red break-all font-mono">{error}</p>}
 
       {isProtect && (
-        <div className="mt-4">
+        <div className="mt-5">
           <button
             type="button"
             onClick={() => setExclusionsOpen((v) => !v)}
-            className="flex items-center gap-1 text-xs text-lo hover:text-mid transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none rounded"
+            className="flex items-center gap-1.5 text-xs text-foreground/40 hover:text-foreground/60 transition-colors"
           >
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              fill="none"
-              style={{ transform: exclusionsOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s" }}
-            >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+              style={{ transform: exclusionsOpen ? "rotate(90deg)" : "none", transition: "transform 0.2s" }}>
               <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             What is NOT covered
           </button>
           {exclusionsOpen && (
-            <ul className="mt-2 space-y-1 pl-3 border-l border-line-soft">
+            <ul className="mt-3 space-y-1.5 pl-4 border-l border-border">
               {NOT_COVERED.map((item) => (
-                <li key={item} className="text-xs text-lo flex gap-2">
-                  <span className="text-red shrink-0 mt-0.5">x</span>
+                <li key={item} className="text-xs text-foreground/40 flex gap-2">
+                  <span className="text-red shrink-0">×</span>
                   {item}
                 </li>
               ))}

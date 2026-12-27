@@ -26,12 +26,25 @@
   --color-green:       #10B981;
   --color-red:         #EF4444;
 
-  /* Legacy compat (used in app/ pages) */
-  --color-base:    var(--background);
-  --color-hi:      var(--foreground);
-  --color-mid:     var(--muted-fg);
-  --color-lo:      var(--lo);
-  --color-line:    var(--border);
+  /* Legacy compat + app tokens */
+  --color-base:        var(--background);
+  --color-base-2:      #FFFFFF;
+  --color-base-3:      #F5F4F1;
+  --color-hi:          var(--foreground);
+  --color-mid:         var(--muted-fg);
+  --color-lo:          var(--lo);
+  --color-line:        var(--border);
+  --color-line-soft:   rgba(229,228,224,0.5);
+  --color-edge:        rgba(229,228,224,0.8);
+  --color-edge-subtle: rgba(229,228,224,0.4);
+  --color-accent:      #0D7170;
+  --color-accent-hi:   #0F8A88;
+  --color-accent-lo:   #094F4E;
+  --color-accent-dim:  rgba(13,113,112,0.10);
+  --color-amber:       #F59E0B;
+  --color-amber-dim:   rgba(245,158,11,0.10);
+  --color-red-dim:     rgba(239,68,68,0.10);
+  --color-green-dim:   rgba(16,185,129,0.10);
 }
 
 /* ─── Light theme (Optimus warm white palette) ─── */
