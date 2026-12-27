@@ -28,19 +28,45 @@ export function FAQ() {
               questions.
             </h2>
           </div>
-          <div className="space-y-0">
-            {faqs.map((faq, i) => (
-              <div key={i} className="border-b border-foreground/10">
-                <button className="w-full flex items-center justify-between py-6 text-left gap-6 group"
-                  onClick={() => setOpen(open === i ? null : i)}>
-                  <span className="text-base font-medium group-hover:translate-x-1 transition-transform duration-300">{faq.q}</span>
-                  <span className="text-xl shrink-0 transition-transform duration-300" style={{ transform: open === i ? "rotate(45deg)" : "none" }}>+</span>
-                </button>
-                <div className={`overflow-hidden transition-all duration-300 ${open === i ? "max-h-48 pb-6" : "max-h-0"}`}>
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--muted-fg)" }}>{faq.a}</p>
+
+          <div>
+            {faqs.map((faq, i) => {
+              const isOpen = open === i;
+              return (
+                <div key={i} className="border-b border-foreground/10">
+                  <button
+                    type="button"
+                    className="w-full flex items-center justify-between gap-6 py-4 text-left"
+                    onClick={() => setOpen(isOpen ? null : i)}
+                  >
+                    <span
+                      className="text-xl font-medium leading-snug transition-colors duration-200"
+                      style={{ color: isOpen ? "#0D7170" : "#111110" }}
+                    >
+                      {faq.q}
+                    </span>
+                    <span
+                      className="shrink-0 text-xl leading-none transition-transform duration-300"
+                      style={{
+                        color: isOpen ? "#0D7170" : "#111110",
+                        transform: isOpen ? "rotate(45deg)" : "none",
+                        display: "inline-block",
+                      }}
+                    >
+                      +
+                    </span>
+                  </button>
+                  <div
+                    className="overflow-hidden transition-all duration-300"
+                    style={{ maxHeight: isOpen ? "12rem" : 0 }}
+                  >
+                    <p className="pb-4 text-sm leading-relaxed" style={{ color: "var(--muted-fg)" }}>
+                      {faq.a}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
