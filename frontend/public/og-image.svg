@@ -1,0 +1,31 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#FAFAF8"/>
+  <!-- dot grid -->
+  <defs>
+    <pattern id="dots" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="rgba(13,113,112,0.07)"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+  <!-- logo mark scaled to 120px -->
+  <g transform="translate(80,80) scale(0.6)">
+    <path d="M28 28h144v68H96v76H28z" fill="#0D7170"/>
+    <rect x="112" y="112" width="64" height="64" rx="8" fill="#F3521B"
+          transform="rotate(12 144 144)"/>
+  </g>
+  <!-- wordmark -->
+  <text x="156" y="136" font-family="'Instrument Sans', system-ui, sans-serif"
+        font-size="52" font-weight="700" fill="#111110" letter-spacing="-1">covra</text>
+  <!-- headline -->
+  <text x="80" y="300" font-family="'Instrument Sans', system-ui, sans-serif"
+        font-size="72" font-weight="700" fill="#111110" letter-spacing="-2">If the pool breaks,</text>
+  <text x="80" y="390" font-family="'Instrument Sans', system-ui, sans-serif"
+        font-size="72" font-weight="700" fill="#F3521B" letter-spacing="-2">you're paid.</text>
+  <!-- sub -->
+  <text x="80" y="470" font-family="'Instrument Sans', system-ui, sans-serif"
+        font-size="28" fill="#6B6B65">No oracle. No vote. No committee.</text>
+  <!-- teal accent bar -->
+  <rect x="80" y="540" width="120" height="4" rx="2" fill="#0D7170"/>
+  <text x="216" y="554" font-family="'JetBrains Mono', monospace"
+        font-size="18" fill="#6B6B65">Stellar Testnet · Blend default protection</text>
+</svg>

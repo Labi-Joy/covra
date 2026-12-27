@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 function AnimatedWave() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -70,12 +71,8 @@ export function LandingFooter() {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-12">
             <div className="col-span-2">
               <Link href="/" className="inline-flex items-center gap-2 mb-6">
-                <div className="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style={{ background: "#F3521B" }}>
-                  <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
-                    <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#fff" fillOpacity="0.9"/>
-                  </svg>
-                </div>
-                <span className="text-xl font-semibold">covra</span>
+                <Logo size={28} />
+                <span className="text-xl font-bold">covra</span>
               </Link>
               <p className="text-sm leading-relaxed mb-6 max-w-xs" style={{ color: "var(--muted-fg)" }}>
                 On-chain default protection for Blend lenders. If the pool breaks, you&apos;re paid.

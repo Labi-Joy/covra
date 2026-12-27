@@ -13,8 +13,27 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://covra.app"),
   title: "Covra — Default protection for Blend lenders",
   description: "If the Blend pool breaks, you're paid. Automatic settlement. No oracle, no vote, no committee.",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  openGraph: {
+    title: "Covra — Default protection for Blend lenders",
+    description: "If the Blend pool breaks, you're paid. No oracle, no vote, no committee.",
+    images: [{ url: "/og-image.svg", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Covra — Default protection for Blend lenders",
+    description: "If the Blend pool breaks, you're paid. No oracle, no vote, no committee.",
+    images: ["/og-image.svg"],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
