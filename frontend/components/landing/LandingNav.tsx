@@ -42,7 +42,7 @@ export function LandingNav() {
               </svg>
             </div>
             <span className={`font-semibold tracking-tight transition-all duration-500 ${scrolled ? "text-xl" : "text-2xl"}`}>
-              blend-cover
+              covra
             </span>
           </Link>
 

@@ -172,7 +172,7 @@ export function BentoGrid() {
         <div className="mb-16 lg:mb-24">
           <span className="inline-flex items-center gap-3 text-sm font-mono mb-6" style={{ color: "var(--muted-fg)" }}>
             <span className="w-8 h-px bg-foreground/30" />
-            Why blend-cover
+            Why Covra
           </span>
           <h2 className={`text-4xl lg:text-6xl font-bold tracking-tight transition-all duration-700 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
             Everything automatic.

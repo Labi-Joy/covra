@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "blend-cover app",
+  title: "Covra — App",
   description: "Default protection for Blend lenders on Stellar",
 };
 

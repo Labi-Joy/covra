@@ -1,4 +1,4 @@
-# blend-cover
+# Covra
 
 Default protection for Blend lenders on Stellar. When a Blend pool suffers a write-off and the b_rate drops, lenders with active cover receive a payout automatically. No oracle. No vote. No committee. The trigger is Blend's own exchange rate.
 
@@ -8,7 +8,7 @@ Default protection for Blend lenders on Stellar. When a Blend pool suffers a wri
 
 Blend lenders earn yield but carry silent default risk. If borrowers can't repay and the backstop is wiped out, Blend permanently writes down the `b_rate` -- the exchange rate from b-tokens to underlying. That loss hits every lender's balance with no warning and no recourse.
 
-## How blend-cover works
+## How Covra works
 
 **Three actors:**
 
@@ -86,7 +86,7 @@ cargo test
 
 ## Judging criteria
 
-| Criterion | How blend-cover addresses it |
+| Criterion | How Covra addresses it |
 |---|---|
 | **Stellar ecosystem fit** | Built entirely on Soroban; reads Blend v2's own `b_rate` as the trigger signal |
 | **Technical execution** | 5 contracts deployed and wired on Testnet; full demo flow with on-chain tx hashes |
@@ -100,7 +100,7 @@ cargo test
 # Contracts
 cargo test
 
-# Deploy (requires stellar CLI and blend-cover-deployer key)
+# Deploy (requires stellar CLI and covra-deployer key)
 ./scripts/deploy.sh
 
 # Frontend
