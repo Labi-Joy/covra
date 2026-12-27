@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 
 interface AppNavProps {
   walletAddress: string | null;
@@ -15,12 +16,8 @@ export function AppNav({ walletAddress, onConnect }: AppNavProps) {
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-6 h-6 rounded-md bg-orange flex items-center justify-center shrink-0">
-              <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-                <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#fff" fillOpacity="0.9"/>
-              </svg>
-            </div>
-            <span className="font-semibold text-xl tracking-tight">covra</span>
+            <Logo size={28} />
+            <span className="font-bold text-xl tracking-tight">covra</span>
           </Link>
 
           {/* Center links */}

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 const links = [
   { name: "How it works", href: "#how" },
@@ -36,12 +37,8 @@ export function LandingNav() {
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-6 h-6 rounded-md bg-orange flex items-center justify-center shrink-0">
-              <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-                <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#fff" fillOpacity="0.9"/>
-              </svg>
-            </div>
-            <span className={`font-semibold tracking-tight transition-all duration-500 ${scrolled ? "text-xl" : "text-2xl"}`}>
+            <Logo size={scrolled ? 28 : 32} />
+            <span className={`font-bold tracking-tight transition-all duration-500 ${scrolled ? "text-xl" : "text-2xl"}`}>
               covra
             </span>
           </Link>
