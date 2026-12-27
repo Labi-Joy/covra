@@ -161,7 +161,7 @@ function SimulateDefaultButton({
         onClick={onConnect}
         className="rounded-2xl border border-red/30 bg-red/5 text-red text-sm font-medium px-6 py-3 hover:bg-red/10 transition-all"
       >
-        Connect wallet to simulate a loss
+        Connect a wallet to simulate a loss
       </button>
     );
   }
@@ -269,7 +269,7 @@ export default function AppPage() {
       setWalletAddress(addr);
       refreshWallet(addr);
     } else {
-      setConnectError("Freighter not found. Install it at freighter.app and switch to Testnet.");
+      setConnectError("Wallet connection failed or cancelled. Make sure your wallet extension is installed and switched to Testnet.");
     }
   }
 
@@ -592,7 +592,7 @@ export default function AppPage() {
               style={{ background: "#F3521B", color: "#1A1A1A" }}
             >
               {!walletAddress
-                ? "Connect Freighter to continue"
+                ? "Connect wallet to continue"
                 : depositLoading
                 ? "Submitting..."
                 : depositAmountRaw === 0n
@@ -605,10 +605,7 @@ export default function AppPage() {
 
             {connectError && (
               <p className="mt-3 text-xs font-mono text-center break-words" style={{ color: "#EF4444" }}>
-                {connectError}{" "}
-                <a href="https://freighter.app" target="_blank" rel="noopener noreferrer" className="underline">
-                  freighter.app
-                </a>
+                {connectError}
               </p>
             )}
             {depositError && (
@@ -643,15 +640,9 @@ export default function AppPage() {
                   </div>
                   <div className="flex-1">
                     <p className={`text-sm font-medium ${walletAddress ? "text-foreground/40 line-through" : "text-foreground"}`}>
-                      Install Freighter
+                      Connect a wallet
                     </p>
-                    <p className="text-xs text-foreground/40 mt-0.5">Browser wallet — enable Testnet in settings.</p>
-                    {!walletAddress && (
-                      <a href="https://freighter.app" target="_blank" rel="noopener noreferrer"
-                        className="text-xs font-medium mt-1 inline-block" style={{ color: "#0D7170" }}>
-                        Open →
-                      </a>
-                    )}
+                    <p className="text-xs text-foreground/40 mt-0.5">Freighter, xBull, Lobstr, Rabet, and more.</p>
                   </div>
                 </div>
 
