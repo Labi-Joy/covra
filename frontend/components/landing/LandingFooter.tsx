@@ -1,86 +1,126 @@
 "use client";
-import { useState } from "react";
-import { CONTRACTS } from "@/lib/contracts";
+
+import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+
+function AnimatedWave() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const frameRef = useRef(0);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    let time = 0;
+    const resize = () => {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    const render = () => {
+      const { width, height } = canvas;
+      ctx.clearRect(0, 0, width, height);
+      for (let w = 0; w < 3; w++) {
+        ctx.beginPath();
+        ctx.moveTo(0, height/2);
+        for (let x = 0; x <= width; x += 2) {
+          const y = height/2 + Math.sin((x/width)*Math.PI*3 + time + w*1.2) * (20 - w*5);
+          ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(13,113,112,${0.15 - w*0.04})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      time += 0.015;
+      frameRef.current = requestAnimationFrame(render);
+    };
+    render();
+    return () => { window.removeEventListener("resize", resize); cancelAnimationFrame(frameRef.current); };
+  }, []);
+  return <canvas ref={canvasRef} className="w-full h-full" />;
+}
+
+const links = {
+  Protocol: [
+    { name: "How it works", href: "#how" },
+    { name: "Why blend-cover", href: "#why" },
+    { name: "FAQ", href: "#faq" },
+  ],
+  Developers: [
+    { name: "GitHub", href: "https://github.com/Labi-Joy/blend-cover" },
+    { name: "Contracts", href: "#contracts" },
+    { name: "Stellar Explorer", href: "#" },
+  ],
+  Legal: [
+    { name: "Testnet disclaimer", href: "#" },
+    { name: "No real funds", href: "#" },
+  ],
+};
 
 export function LandingFooter() {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-
-  async function copy(key: string, addr: string) {
-    await navigator.clipboard.writeText(addr);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
-  }
-
   return (
-    <footer id="contracts" className="border-t border-line bg-base-1">
-      <div className="max-w-6xl mx-auto px-6 py-12 space-y-10">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-orange flex items-center justify-center">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="white" fillOpacity="0.9"/>
-                <circle cx="7" cy="7" r="2" fill="white" fillOpacity="0.5"/>
-              </svg>
-            </div>
-            <span className="font-semibold text-sm text-hi tracking-tight">blend-cover</span>
-            <span className="text-xs px-2 py-0.5 rounded-full border border-orange/30 text-orange font-mono">Testnet</span>
-          </div>
-          <div className="flex items-center gap-6">
-            <a href="https://github.com/Labi-Joy/blend-cover" target="_blank" rel="noopener noreferrer"
-              className="text-xs text-lo hover:text-hi transition-colors font-mono">GitHub</a>
-            <a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noopener noreferrer"
-              className="text-xs text-lo hover:text-hi transition-colors font-mono">Stellar Explorer</a>
-            <a href="/app" className="text-xs text-lo hover:text-hi transition-colors font-mono">App</a>
-          </div>
-        </div>
-
-        <div>
-          <button
-            onClick={() => setOpen(!open)}
-            className="flex items-center gap-2 text-xs font-mono text-mid hover:text-hi transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none rounded"
-            aria-expanded={open}
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-              style={{ transform: open ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s" }}>
-              <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            Verify on-chain
-          </button>
-
-          {open && (
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {Object.entries(CONTRACTS).map(([name, addr]) => (
-                <div key={name} className="flex items-center gap-2 bg-base-2 border border-line rounded-xl px-3 py-2">
-                  <span className="text-xs text-lo w-20 shrink-0">{name}</span>
-                  <a
-                    href={`https://stellar.expert/explorer/testnet/contract/${addr}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-xs text-mid hover:text-accent transition-colors truncate flex-1"
-                    title={addr}
-                  >
-                    {addr.slice(0, 8)}...{addr.slice(-8)}
-                  </a>
-                  <button
-                    onClick={() => copy(name, addr)}
-                    className="text-lo hover:text-hi transition-colors shrink-0 focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-none rounded"
-                    title="Copy address"
-                  >
-                    {copiedKey === name ? (
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="#10B981" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    ) : (
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="4" y="1" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M1 5v7a1.5 1.5 0 001.5 1.5H8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                    )}
-                  </button>
+    <footer className="relative border-t border-foreground/10">
+      <div className="absolute top-0 left-0 right-0 h-32 opacity-30 pointer-events-none overflow-hidden">
+        <AnimatedWave />
+      </div>
+      <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12">
+        <div className="py-16 lg:py-24">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-12">
+            <div className="col-span-2">
+              <Link href="/" className="inline-flex items-center gap-2 mb-6">
+                <div className="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style={{ background: "#F3521B" }}>
+                  <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
+                    <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#fff" fillOpacity="0.9"/>
+                  </svg>
                 </div>
-              ))}
+                <span className="text-xl font-display">blend-cover</span>
+              </Link>
+              <p className="text-sm leading-relaxed mb-6 max-w-xs" style={{ color: "var(--muted-fg)" }}>
+                On-chain default protection for Blend lenders. If the pool breaks, you&apos;re paid.
+                No oracle, no vote, no committee.
+              </p>
+              <div className="flex items-center gap-2 text-xs font-mono" style={{ color: "var(--lo)" }}>
+                <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
+                Live on Stellar Testnet
+              </div>
             </div>
-          )}
+
+            {Object.entries(links).map(([title, items]) => (
+              <div key={title}>
+                <h4 className="text-sm font-medium mb-6">{title}</h4>
+                <ul className="space-y-4">
+                  {items.map((item) => (
+                    <li key={item.name}>
+                      <a href={item.href}
+                        className="text-sm inline-flex items-center gap-1 group transition-colors"
+                        style={{ color: "var(--muted-fg)" }}
+                        target={item.href.startsWith("http") ? "_blank" : undefined}
+                        rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}>
+                        {item.name}
+                        {item.href.startsWith("http") && (
+                          <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="border-t border-line pt-6 text-xs text-lo font-mono text-center">
-          Stellar Hacks: Full Orbit &bull; Testnet only &bull; No real funds &bull; Not audited
+        <div className="py-8 border-t border-foreground/10 flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-sm" style={{ color: "var(--muted-fg)" }}>
+            2026 blend-cover · Stellar Hacks: Full Orbit · Testnet only · No real funds · Not audited
+          </p>
+          <div className="flex items-center gap-4 text-sm font-mono" style={{ color: "var(--lo)" }}>
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-green" />
+              Testnet operational
+            </span>
+          </div>
         </div>
       </div>
     </footer>
