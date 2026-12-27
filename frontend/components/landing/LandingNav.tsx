@@ -61,7 +61,7 @@ export function LandingNav() {
               GitHub
             </a>
             <Link href="/app"
-              className="px-5 py-2 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-sm font-medium rounded-full transition-all">
+              className="px-5 py-2 bg-teal hover:bg-teal-hi text-background text-sm font-medium rounded-full transition-all">
               Launch app
             </Link>
           </div>
@@ -93,7 +93,7 @@ export function LandingNav() {
             open ? "opacity-100" : "opacity-0"
           }`} style={{ transitionDelay: open ? "300ms" : "0ms" }}>
             <Link href="/app" onClick={() => setOpen(false)}
-              className="flex-1 bg-orange text-[#1A1A1A] rounded-full h-14 text-base font-medium flex items-center justify-center">
+              className="flex-1 bg-teal text-background rounded-full h-14 text-base font-medium flex items-center justify-center">
               Launch app
             </Link>
           </div>

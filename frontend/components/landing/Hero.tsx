@@ -143,15 +143,15 @@ export function Hero() {
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`}>
             <Link href="/app"
-              className="inline-flex items-center gap-2 px-8 h-14 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-base font-medium rounded-full transition-all group">
+              className="inline-flex items-center gap-2 px-8 h-14 bg-teal hover:bg-teal-hi text-background text-base font-medium rounded-full transition-all group">
               Launch app
               <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none">
                 <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </Link>
             <a href="#how"
-              className="inline-flex items-center h-14 px-8 text-base border border-foreground/20 hover:bg-foreground/5 rounded-full transition-all"
-              style={{ color: "var(--muted-fg)" }}>
+              className="inline-flex items-center h-14 px-8 text-base border border-foreground/40 rounded-full transition-all hover:border-foreground/70 hover:text-foreground"
+              style={{ color: "var(--foreground)", background: "rgba(250,250,248,0.75)", backdropFilter: "blur(8px)" }}>
               How it works
             </a>
           </div>
