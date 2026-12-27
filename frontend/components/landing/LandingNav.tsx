@@ -41,7 +41,7 @@ export function LandingNav() {
                 <path d="M7 1L1 3.5v4c0 3.2 2.5 6 6 7 3.5-1 6-3.8 6-7v-4L7 1z" fill="#fff" fillOpacity="0.9"/>
               </svg>
             </div>
-            <span className={`font-display tracking-tight transition-all duration-500 ${scrolled ? "text-xl" : "text-2xl"}`}>
+            <span className={`font-semibold tracking-tight transition-all duration-500 ${scrolled ? "text-xl" : "text-2xl"}`}>
               blend-cover
             </span>
           </Link>
@@ -64,7 +64,7 @@ export function LandingNav() {
               GitHub
             </a>
             <Link href="/app"
-              className="px-5 py-2 bg-foreground hover:bg-foreground/90 text-background text-sm font-medium rounded-full transition-all">
+              className="px-5 py-2 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-sm font-medium rounded-full transition-all">
               Launch app
             </Link>
           </div>
@@ -84,7 +84,7 @@ export function LandingNav() {
           <div className="flex-1 flex flex-col justify-center gap-8">
             {links.map((l, i) => (
               <a key={l.name} href={l.href} onClick={() => setOpen(false)}
-                className={`text-5xl font-display text-foreground hover:text-muted-foreground transition-all duration-500 ${
+                className={`text-5xl font-bold text-foreground hover:text-muted-foreground transition-all duration-500 ${
                   open ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
                 }`}
                 style={{ transitionDelay: open ? `${i * 75}ms` : "0ms" }}>
@@ -96,7 +96,7 @@ export function LandingNav() {
             open ? "opacity-100" : "opacity-0"
           }`} style={{ transitionDelay: open ? "300ms" : "0ms" }}>
             <Link href="/app" onClick={() => setOpen(false)}
-              className="flex-1 bg-foreground text-background rounded-full h-14 text-base font-medium flex items-center justify-center">
+              className="flex-1 bg-orange text-[#1A1A1A] rounded-full h-14 text-base font-medium flex items-center justify-center">
               Launch app
             </Link>
           </div>

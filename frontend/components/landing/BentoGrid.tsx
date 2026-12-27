@@ -37,7 +37,7 @@ function OracleVisual() {
 function PremiumVisual() {
   return (
     <svg viewBox="0 0 200 160" className="w-full h-full">
-      <text x="100" y="75" textAnchor="middle" fontSize="44" fontFamily="Georgia, serif" fontWeight="400" fill="currentColor">3%</text>
+      <text x="100" y="75" textAnchor="middle" fontSize="44" style={{ fontFamily: "var(--font-instrument), 'Instrument Sans', system-ui, sans-serif", fontWeight: "700" }} fill="currentColor">3%</text>
       <text x="100" y="98" textAnchor="middle" fontSize="10" fontFamily="monospace" fill="currentColor" opacity="0.5">ANNUAL FLAT RATE</text>
       {[0,1,2].map((i) => (
         <rect key={i} x={68 + i * 22} y="118" width="16" height="6" rx="3" fill="currentColor" opacity="0.3">
@@ -139,7 +139,7 @@ function FeatureRow({ f, i }: { f: typeof features[0]; i: number }) {
         </div>
         <div className="flex-1 grid lg:grid-cols-2 gap-8 items-center">
           <div>
-            <h3 className="text-3xl lg:text-4xl font-display mb-5 group-hover:translate-x-2 transition-transform duration-500">
+            <h3 className="text-3xl lg:text-4xl font-bold mb-5 group-hover:translate-x-2 transition-transform duration-500">
               {f.title}
             </h3>
             <p className="text-lg leading-relaxed" style={{ color: "var(--muted-fg)" }}>
@@ -147,7 +147,7 @@ function FeatureRow({ f, i }: { f: typeof features[0]; i: number }) {
             </p>
           </div>
           <div className="flex justify-center lg:justify-end">
-            <div className="w-52 h-44" style={{ color: "var(--foreground)" }}>
+            <div className="w-52 h-44" style={{ color: "#0D7170" }}>
               <Visual type={f.visual} />
             </div>
           </div>
@@ -174,10 +174,10 @@ export function BentoGrid() {
             <span className="w-8 h-px bg-foreground/30" />
             Why blend-cover
           </span>
-          <h2 className={`text-4xl lg:text-6xl font-display tracking-tight transition-all duration-700 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
+          <h2 className={`text-4xl lg:text-6xl font-bold tracking-tight transition-all duration-700 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
             Everything automatic.
             <br />
-            <span style={{ color: "var(--muted-fg)" }}>Nothing to trust.</span>
+            <span style={{ color: "#0D7170" }}>Nothing to trust.</span>
           </h2>
         </div>
         <div>

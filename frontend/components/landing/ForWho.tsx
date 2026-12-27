@@ -42,10 +42,10 @@ export function ForWho() {
             <span className="w-8 h-px bg-foreground/30" />
             Who it&apos;s for
           </span>
-          <h2 className="text-4xl lg:text-6xl font-display tracking-tight mb-6">
+          <h2 className="text-4xl lg:text-6xl font-bold tracking-tight mb-6">
             One protocol.
             <br />
-            <span style={{ color: "var(--muted-fg)" }}>Two roles.</span>
+            <span style={{ color: "#0D7170" }}>Two roles.</span>
           </h2>
         </div>
 
@@ -54,7 +54,7 @@ export function ForWho() {
             <button key={k} onClick={() => setActive(k)}
               className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all border ${
                 active === k
-                  ? "bg-foreground text-background border-foreground"
+                  ? "bg-teal text-background border-teal"
                   : "border-foreground/20 hover:border-foreground/40 text-foreground/60 hover:text-foreground"
               }`}>
               {roles[k].tab}
@@ -64,7 +64,7 @@ export function ForWho() {
 
         <div className="grid lg:grid-cols-2 gap-16 lg:gap-24 items-start">
           <div>
-            <h3 className="text-2xl lg:text-3xl font-display mb-10 leading-snug">{r.headline}</h3>
+            <h3 className="text-2xl lg:text-3xl font-bold mb-10 leading-snug">{r.headline}</h3>
             <ul className="space-y-8 mb-10">
               {r.points.map((p) => (
                 <li key={p.t} className="flex gap-5">
@@ -80,12 +80,12 @@ export function ForWho() {
               {r.stats.map(([l, v]) => (
                 <div key={l} className="border border-foreground/10 p-5">
                   <div className="text-xs font-mono uppercase tracking-wider mb-2" style={{ color: "var(--lo)" }}>{l}</div>
-                  <div className="text-xl font-display">{v}</div>
+                  <div className="text-xl font-bold">{v}</div>
                 </div>
               ))}
             </div>
             <Link href="/app"
-              className="inline-flex items-center px-7 py-3.5 bg-foreground hover:bg-foreground/90 text-background text-sm font-medium rounded-full transition-all">
+              className="inline-flex items-center px-7 py-3.5 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-sm font-medium rounded-full transition-all">
               {r.cta}
             </Link>
           </div>

@@ -62,7 +62,7 @@ export function HowItWorksLanding() {
   return (
     <section id="how" ref={ref}
       className="relative py-24 lg:py-32 overflow-hidden"
-      style={{ background: "#111110", color: "#FAFAF8" }}>
+      style={{ background: "#083F3F", color: "#FAFAF8" }}>
 
       {/* diagonal lines */}
       <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{
@@ -75,10 +75,10 @@ export function HowItWorksLanding() {
             <span className="w-8 h-px" style={{ background: "rgba(250,250,248,0.2)" }} />
             Process
           </span>
-          <h2 className={`text-4xl lg:text-6xl font-display tracking-tight transition-all duration-700 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
+          <h2 className={`text-4xl lg:text-6xl font-bold tracking-tight transition-all duration-700 ${vis ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
             Three steps.
             <br />
-            <span style={{ color: "rgba(250,250,248,0.4)" }}>No committee.</span>
+            <span style={{ color: "rgba(250,250,248,0.5)" }}>No committee.</span>
           </h2>
         </div>
 
@@ -92,9 +92,9 @@ export function HowItWorksLanding() {
                 }`}
                 style={{ borderColor: "rgba(250,250,248,0.1)" }}>
                 <div className="flex items-start gap-6">
-                  <span className="font-display text-3xl" style={{ color: "rgba(250,250,248,0.25)" }}>{s.n}</span>
+                  <span className="font-bold text-3xl" style={{ color: "rgba(250,250,248,0.25)" }}>{s.n}</span>
                   <div className="flex-1">
-                    <h3 className="text-2xl lg:text-3xl font-display mb-3 group-hover:translate-x-2 transition-transform duration-300">
+                    <h3 className="text-2xl lg:text-3xl font-bold mb-3 group-hover:translate-x-2 transition-transform duration-300">
                       {s.title}
                     </h3>
                     <p className="leading-relaxed" style={{ color: "rgba(250,250,248,0.5)" }}>{s.desc}</p>

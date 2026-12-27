@@ -22,7 +22,7 @@ export function FAQ() {
               <span className="w-8 h-px bg-foreground/30" />
               FAQ
             </span>
-            <h2 className="text-4xl lg:text-6xl font-display tracking-tight">
+            <h2 className="text-4xl lg:text-6xl font-bold tracking-tight">
               Common
               <br />
               questions.
