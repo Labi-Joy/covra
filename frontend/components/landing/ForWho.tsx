@@ -85,7 +85,7 @@ export function ForWho() {
               ))}
             </div>
             <Link href="/app"
-              className="inline-flex items-center px-7 py-3.5 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-sm font-medium rounded-full transition-all">
+              className="inline-flex items-center px-7 py-3.5 bg-teal hover:bg-teal-hi text-background text-sm font-medium rounded-full transition-all">
               {r.cta}
             </Link>
           </div>

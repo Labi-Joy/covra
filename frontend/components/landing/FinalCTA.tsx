@@ -99,7 +99,7 @@ export function FinalCTA() {
                 </p>
                 <div className="flex flex-col sm:flex-row items-start gap-4">
                   <Link href="/app"
-                    className="inline-flex items-center gap-2 px-8 h-14 bg-orange hover:bg-orange-hi text-[#1A1A1A] text-base font-medium rounded-full transition-all group">
+                    className="inline-flex items-center gap-2 px-8 h-14 bg-teal hover:bg-teal-hi text-background text-base font-medium rounded-full transition-all group">
                     Launch app
                     <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none">
                       <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
