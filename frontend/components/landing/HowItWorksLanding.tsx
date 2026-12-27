@@ -117,9 +117,9 @@ export function HowItWorksLanding() {
             <div className="border overflow-hidden" style={{ borderColor: "rgba(250,250,248,0.1)" }}>
               <div className="px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "rgba(250,250,248,0.1)" }}>
                 <div className="flex gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ background: "rgba(250,250,248,0.15)" }} />
-                  <div className="w-3 h-3 rounded-full" style={{ background: "rgba(250,250,248,0.15)" }} />
-                  <div className="w-3 h-3 rounded-full" style={{ background: "rgba(250,250,248,0.15)" }} />
+                  <div className="w-3 h-3 rounded-full" style={{ background: "#FF5F57" }} />
+                  <div className="w-3 h-3 rounded-full" style={{ background: "#FEBC2E" }} />
+                  <div className="w-3 h-3 rounded-full" style={{ background: "#28C840" }} />
                 </div>
                 <span className="text-xs font-mono" style={{ color: "rgba(250,250,248,0.3)" }}>cover-protocol.ts</span>
               </div>
