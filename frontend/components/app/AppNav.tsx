@@ -48,7 +48,7 @@ export function AppNav({ walletAddress, onConnect }: AppNavProps) {
             >
               {walletAddress
                 ? `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}`
-                : "Connect Freighter"}
+                : "Connect wallet"}
             </button>
           </div>
         </div>

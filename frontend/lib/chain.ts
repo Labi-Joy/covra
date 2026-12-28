@@ -82,12 +82,13 @@ export async function fetchUVaultState(): Promise<VaultState> {
   };
 }
 
-export async function fetchPVaultState(): Promise<VaultState & { totalBTokens: bigint }> {
+export async function fetchPVaultState(): Promise<VaultState & { totalBTokens: bigint; nextLossIndex: number }> {
   const state = await simCall(CONTRACTS.PVAULT, "get_share_state");
   return {
     totalShares: BigInt(state.total_shares),
     totalAssets: BigInt(state.total_assets ?? 0),
     totalBTokens: BigInt(state.total_b_tokens ?? 0),
+    nextLossIndex: Number(state.next_loss_index ?? 0),
   };
 }
 
@@ -101,7 +102,16 @@ export async function fetchUsdcBalance(address: string): Promise<bigint> {
   return BigInt(bal ?? 0);
 }
 
-export async function fetchLenderPosition(address: string) {
+export interface LenderPosition {
+  shares: bigint;
+  coverStart: bigint;
+  coverExpiry: bigint;
+  lastLossIndexClaimed: number;
+  premiumPaid: bigint;
+  claimable: bigint;
+}
+
+export async function fetchLenderPosition(address: string): Promise<LenderPosition | null> {
   try {
     const { Address } = await import("@stellar/stellar-sdk");
     const pos = await simCall(
@@ -109,7 +119,15 @@ export async function fetchLenderPosition(address: string) {
       "get_lender_position",
       [Address.fromString(address).toScVal()]
     );
-    return pos;
+    if (!pos || BigInt(pos.shares ?? 0) === 0n) return null;
+    return {
+      shares: BigInt(pos.shares ?? 0),
+      coverStart: BigInt(pos.cover_start ?? 0),
+      coverExpiry: BigInt(pos.cover_expiry ?? 0),
+      lastLossIndexClaimed: Number(pos.last_loss_index_claimed ?? 0),
+      premiumPaid: BigInt(pos.premium_paid ?? 0),
+      claimable: BigInt(pos.claimable ?? 0),
+    };
   } catch {
     return null;
   }

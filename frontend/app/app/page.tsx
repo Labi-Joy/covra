@@ -11,6 +11,7 @@ import {
   MarketState,
   LossEvent,
   VaultState,
+  LenderPosition,
 } from "@/lib/chain";
 import { getWalletAddress, connectWallet, signTx } from "@/lib/wallet";
 import {
@@ -33,11 +34,11 @@ interface ChainData {
 type SimStep = "poke" | "default" | "trigger" | "process";
 type StepStatus = "idle" | "loading" | "success" | "error";
 
-const SIM_STEPS: { key: SimStep; label: string }[] = [
-  { key: "poke", label: "Poke checkpoint" },
-  { key: "default", label: "Simulate default" },
-  { key: "trigger", label: "Trigger market" },
-  { key: "process", label: "Process loss" },
+const SIM_STEPS: { key: SimStep; label: string; note?: string; adminOnly?: boolean }[] = [
+  { key: "poke",    label: "Poke checkpoint",  note: "Anyone can call — sets b_rate reference point" },
+  { key: "default", label: "Simulate default", note: "Admin only on demo pool — drops b_rate by 50%", adminOnly: true },
+  { key: "trigger", label: "Trigger market",   note: "Anyone can call — detects the drop, records loss event" },
+  { key: "process", label: "Process loss",     note: "Anyone can call — settles payouts from underwriting vault" },
 ];
 
 function fmt2(raw: bigint): string {
@@ -121,14 +122,13 @@ function SimulateDefaultButton({
     setStepStatuses({ poke: "idle", default: "idle", trigger: "idle", process: "idle" });
     setStepErrors({ poke: null, default: null, trigger: null, process: null });
 
-    const steps: [SimStep, () => Promise<unknown>][] = [
+    const preSteps: [SimStep, () => Promise<unknown>][] = [
       ["poke", () => pokeMarket(walletAddress, sign)],
       ["default", () => simulateDefault(walletAddress, sign)],
       ["trigger", () => triggerMarket(walletAddress, sign)],
-      ["process", () => processLossEvent(walletAddress, 0, sign)],
     ];
 
-    for (const [key, fn] of steps) {
+    for (const [key, fn] of preSteps) {
       setStep(key, "loading");
       try {
         await fn();
@@ -138,6 +138,18 @@ function SimulateDefaultButton({
         setRunning(false);
         return;
       }
+    }
+
+    // Fetch the pvault's next_loss_index after trigger so we pass the right index
+    setStep("process", "loading");
+    try {
+      const pvState = await fetchPVaultState();
+      await processLossEvent(walletAddress, pvState.nextLossIndex, sign);
+      setStep("process", "success");
+    } catch (e) {
+      setStep("process", "error", e instanceof Error ? e.message : "Failed");
+      setRunning(false);
+      return;
     }
 
     setRunning(false);
@@ -150,56 +162,102 @@ function SimulateDefaultButton({
         onClick={onConnect}
         className="rounded-2xl border border-red/30 bg-red/5 text-red text-sm font-medium px-6 py-3 hover:bg-red/10 transition-all"
       >
-        Connect wallet to simulate a loss
+        Connect a wallet to simulate a loss
       </button>
     );
   }
 
   const allDone = Object.values(stepStatuses).every((s) => s === "success");
+  const anyError = Object.values(stepStatuses).some((s) => s === "error");
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      {/* Admin-only notice */}
+      <div className="rounded-xl px-4 py-3 text-xs font-mono leading-relaxed" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)", color: "#b45309" }}>
+        <span className="font-semibold">Step 2 is admin-only.</span> The demo pool&apos;s <code>simulate_default</code> can only be called by the deployer wallet. Steps 1, 3, and 4 are public — any wallet can call them. If you&apos;re a judge, the full flow has already been run on testnet — see the transaction hashes in the README.
+      </div>
+
       <button
         onClick={runFlow}
         disabled={running || allDone}
-        className="rounded-2xl border border-red/30 bg-red/5 text-red text-sm font-medium px-6 py-3 hover:bg-red/10 disabled:opacity-50 transition-all"
+        className="rounded-2xl border text-sm font-medium px-6 py-3 transition-all disabled:opacity-50"
+        style={allDone
+          ? { background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.3)", color: "#10B981" }
+          : { background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444" }
+        }
       >
-        {running ? "Running..." : allDone ? "Sequence complete" : "Simulate a loss"}
+        {running ? "Running..." : allDone ? "Sequence complete" : "Run demo sequence"}
       </button>
-      <div className="flex gap-3 flex-wrap">
+
+      <div className="space-y-2">
         {SIM_STEPS.map((step, i) => {
           const st = stepStatuses[step.key];
+          const err = stepErrors[step.key];
           return (
-            <div key={step.key} className="flex items-center gap-1.5 text-xs">
-              <div className={`w-5 h-5 rounded-full border flex items-center justify-center font-mono font-bold transition-colors ${
-                st === "success" ? "border-green bg-green-dim text-green"
-                : st === "error" ? "border-red bg-red-dim text-red"
-                : st === "loading" ? "border-teal bg-accent-dim text-teal"
-                : "border-foreground/20 text-foreground/40"
-              }`}>
-                {st === "success" ? (
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                ) : st === "error" ? "x"
-                : st === "loading" ? (
-                  <svg className="animate-spin" width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 6" />
-                  </svg>
-                ) : String(i + 1)}
+            <div key={step.key} className="rounded-xl px-4 py-3 transition-all" style={{
+              background: st === "success" ? "rgba(16,185,129,0.06)"
+                : st === "error" ? "rgba(239,68,68,0.06)"
+                : st === "loading" ? "rgba(13,113,112,0.06)"
+                : "rgba(0,0,0,0.03)",
+              border: `1px solid ${
+                st === "success" ? "rgba(16,185,129,0.2)"
+                : st === "error" ? "rgba(239,68,68,0.2)"
+                : st === "loading" ? "rgba(13,113,112,0.2)"
+                : "rgba(0,0,0,0.08)"
+              }`,
+            }}>
+              <div className="flex items-center gap-3">
+                <div className={`w-6 h-6 rounded-full border flex items-center justify-center font-mono text-xs font-bold shrink-0 transition-colors ${
+                  st === "success" ? "border-green bg-green-dim text-green"
+                  : st === "error" ? "border-red bg-red-dim text-red"
+                  : st === "loading" ? "border-teal bg-accent-dim text-teal"
+                  : "border-foreground/20 text-foreground/40"
+                }`}>
+                  {st === "success" ? (
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                      <path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  ) : st === "error" ? (
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                      <path d="M2 2l6 6M8 2L2 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                    </svg>
+                  ) : st === "loading" ? (
+                    <svg className="animate-spin" width="10" height="10" viewBox="0 0 10 10" fill="none">
+                      <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 6"/>
+                    </svg>
+                  ) : String(i + 1)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-sm font-medium ${
+                      st === "success" ? "text-green" : st === "error" ? "text-red" : st === "loading" ? "text-teal" : "text-foreground/60"
+                    }`}>{step.label}</span>
+                    {step.adminOnly && (
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: "rgba(245,158,11,0.12)", color: "#b45309" }}>admin only</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-foreground/40 mt-0.5">{step.note}</p>
+                </div>
               </div>
-              <span className={
-                st === "error" ? "text-red" : st === "success" ? "text-green" : "text-foreground/40"
-              }>{step.label}</span>
-              {stepErrors[step.key] && (
-                <span className="text-red truncate max-w-32" title={stepErrors[step.key] ?? ""}>
-                  : {stepErrors[step.key]}
-                </span>
+              {err && (
+                <div className="mt-2 rounded-lg p-3 text-xs font-mono break-all leading-relaxed" style={{ background: "rgba(239,68,68,0.06)", color: "#EF4444" }}>
+                  {err}
+                  {step.adminOnly && (
+                    <span className="block mt-1 text-foreground/40 font-sans not-italic">Expected: this step requires the deployer wallet. Steps 1, 3, 4 are permissionless.</span>
+                  )}
+                </div>
               )}
             </div>
           );
         })}
       </div>
+
+      {anyError && (
+        <p className="text-xs text-foreground/40 font-mono">
+          Tip: steps 1, 3, 4 are permissionless. Step 2 fails unless you are the contract deployer.
+        </p>
+      )}
+    </div>
     </div>
   );
 }
@@ -217,7 +275,7 @@ export default function AppPage() {
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositTxHash, setDepositTxHash] = useState<string | null>(null);
   const [depositError, setDepositError] = useState<string | null>(null);
-  const [lenderPosition, setLenderPosition] = useState<unknown>(null);
+  const [lenderPosition, setLenderPosition] = useState<LenderPosition | null>(null);
   const [showAllContracts, setShowAllContracts] = useState(false);
   const [chainError, setChainError] = useState<string | null>(null);
 
@@ -241,7 +299,7 @@ export default function AppPage() {
     ]);
     setUsdcBalance(bal);
     setLenderPosition(pos);
-    setClaimable(pos?.claimable ? BigInt(pos.claimable) : 0n);
+    setClaimable(pos?.claimable ?? 0n);
   }, []);
 
   useEffect(() => {
@@ -252,10 +310,17 @@ export default function AppPage() {
   }, [refresh, refreshWallet]);
 
   async function handleConnect() {
+    setConnectError(null);
     const addr = await connectWallet();
-    if (addr) { setWalletAddress(addr); refreshWallet(addr); }
+    if (addr) {
+      setWalletAddress(addr);
+      refreshWallet(addr);
+    } else {
+      setConnectError("Wallet connection failed or cancelled. Make sure your wallet extension is installed and switched to Testnet.");
+    }
   }
 
+  const [connectError, setConnectError] = useState<string | null>(null);
   const [minting, setMinting] = useState(false);
   const [mintError, setMintError] = useState<string | null>(null);
   const [mintDone, setMintDone] = useState(false);
@@ -334,7 +399,7 @@ export default function AppPage() {
   const pvFloat     = Number(pvUsdc) / 10_000_000;
   const coverageRatio = pvFloat > 0 ? uvFloat / pvFloat * 100 : 0;
 
-  const barPct = uvFloat + pvFloat > 0 ? Math.min(uvFloat / (uvFloat + pvFloat) * 100, 100) : 0;
+  const barPct = pvFloat > 0 ? Math.min(uvFloat / pvFloat * 100, 100) : 0;
 
   const primaryContractKeys = ["MARKET", "PVAULT", "UVAULT"] as const;
   const secondaryContractKeys = ["DEMO_POOL", "REGISTRY", "USDC"] as const;
@@ -391,12 +456,23 @@ export default function AppPage() {
               ) : (
                 <>
                   <h2 className="text-3xl lg:text-4xl font-bold text-white mb-3">
-                    {isLoss ? "A loss was recorded." : "Your deposit is protected."}
+                    {isLoss
+                      ? claimable > 0n
+                        ? "A payout is ready for you."
+                        : "A loss was recorded."
+                      : walletAddress && lenderPosition
+                      ? "Your deposit is covered."
+                      : "Pool is healthy."
+                    }
                   </h2>
                   <p className="text-base mb-8" style={{ color: "rgba(255,255,255,0.6)" }}>
                     {isLoss
-                      ? `${data!.lossEvents.length} loss event${data!.lossEvents.length > 1 ? "s" : ""} on record. Covered depositors can claim their payout — up to 90% of the recorded loss, pro-rata.`
-                      : "The pool's exchange rate is at or above the last checkpoint. No losses have been recorded."
+                      ? claimable > 0n
+                        ? `You have ${fmt2(claimable)} USDC to claim. Your share is calculated pro-rata from the recorded loss.`
+                        : `${data!.lossEvents.length} loss event${data!.lossEvents.length > 1 ? "s" : ""} on record. Covered depositors can claim their payout below.`
+                      : walletAddress && lenderPosition
+                      ? "The exchange rate is at or above the last checkpoint. Your funds are earning yield."
+                      : "The exchange rate is at or above the last checkpoint. No losses have been recorded."
                     }
                   </p>
                 </>
@@ -475,7 +551,7 @@ export default function AppPage() {
                       : "text-foreground/50 hover:text-foreground"
                   }`}
                 >
-                  {t === "protect" ? "Protect a deposit" : "Underwrite"}
+                  {t === "protect" ? "Covered deposit" : "Underwrite"}
                 </button>
               ))}
             </div>
@@ -536,16 +612,23 @@ export default function AppPage() {
                       <span className="text-foreground/50">Net to pool</span>
                       <span className="font-semibold">{fmt2(depositAmountRaw - calcPremium(depositAmountRaw))} USDC</span>
                     </div>
+                    <div className="border-t border-foreground/10 pt-2 text-xs text-foreground/40 leading-relaxed">
+                      On default: payout is your pro-rata share of the loss, capped at 90% of the recorded write-down.
+                    </div>
                   </>
                 ) : (
                   <>
                     <div className="flex justify-between">
-                      <span className="text-foreground/50">Est. annual yield</span>
-                      <span className="text-teal">~3% of your share</span>
+                      <span className="text-foreground/50">Returns</span>
+                      <span className="text-teal">Lender premiums accumulate in vault</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-foreground/50">Max loss on default</span>
                       <span className="text-red">up to 90% of lender loss</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-foreground/50">Premium rate</span>
+                      <span className="text-foreground/60">3% / yr (paid by lenders)</span>
                     </div>
                   </>
                 )}
@@ -560,7 +643,7 @@ export default function AppPage() {
               style={{ background: "#F3521B", color: "#1A1A1A" }}
             >
               {!walletAddress
-                ? "Connect Freighter to continue"
+                ? "Connect wallet to continue"
                 : depositLoading
                 ? "Submitting..."
                 : depositAmountRaw === 0n
@@ -571,6 +654,11 @@ export default function AppPage() {
               }
             </button>
 
+            {connectError && (
+              <p className="mt-3 text-xs font-mono text-center break-words" style={{ color: "#EF4444" }}>
+                {connectError}
+              </p>
+            )}
             {depositError && (
               <p className="mt-3 text-xs font-mono text-red text-center break-all">{depositError}</p>
             )}
@@ -603,15 +691,9 @@ export default function AppPage() {
                   </div>
                   <div className="flex-1">
                     <p className={`text-sm font-medium ${walletAddress ? "text-foreground/40 line-through" : "text-foreground"}`}>
-                      Install Freighter
+                      Connect a wallet
                     </p>
-                    <p className="text-xs text-foreground/40 mt-0.5">Browser wallet — enable Testnet in settings.</p>
-                    {!walletAddress && (
-                      <a href="https://freighter.app" target="_blank" rel="noopener noreferrer"
-                        className="text-xs font-medium mt-1 inline-block" style={{ color: "#0D7170" }}>
-                        Open →
-                      </a>
-                    )}
+                    <p className="text-xs text-foreground/40 mt-0.5">Freighter, xBull, Lobstr, Rabet, and more.</p>
                   </div>
                 </div>
 
@@ -619,19 +701,13 @@ export default function AppPage() {
                 <div className="flex gap-3 items-start">
                   <div
                     className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-                    style={walletAddress ? { background: "#0D7170" } : { border: "2px solid rgba(0,0,0,0.15)" }}
-                  >
-                    {walletAddress && (
-                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                        <path d="M2 5l2.5 2.5L8 2.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </div>
+                    style={{ border: "2px solid rgba(0,0,0,0.15)" }}
+                  />
                   <div className="flex-1">
-                    <p className={`text-sm font-medium ${walletAddress ? "text-foreground/40 line-through" : "text-foreground"}`}>
+                    <p className="text-sm font-medium text-foreground">
                       Get testnet XLM
                     </p>
-                    <p className="text-xs text-foreground/40 mt-0.5">Free from Stellar Friendbot.</p>
+                    <p className="text-xs text-foreground/40 mt-0.5">Required for gas. Fund your wallet via Friendbot.</p>
                     <a
                       href={walletAddress ? `https://friendbot.stellar.org/?addr=${walletAddress}` : "https://friendbot.stellar.org"}
                       target="_blank"
@@ -639,7 +715,7 @@ export default function AppPage() {
                       className="text-xs font-medium mt-1 inline-block"
                       style={{ color: "#0D7170" }}
                     >
-                      Open →
+                      {walletAddress ? "Fund this wallet →" : "Open Friendbot →"}
                     </a>
                   </div>
                 </div>
@@ -672,7 +748,14 @@ export default function AppPage() {
                       </button>
                     )}
                     {mintError && (
-                      <p className="text-xs font-mono mt-1" style={{ color: "#EF4444" }}>{mintError}</p>
+                      <div className="mt-1 space-y-0.5">
+                        <p className="text-xs font-mono" style={{ color: "#EF4444" }}>
+                          Mint is admin-gated — only the contract deployer can call this.
+                        </p>
+                        <p className="text-xs font-mono opacity-60" style={{ color: "#EF4444" }}>
+                          Contact the team for a manual USDC transfer.
+                        </p>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -693,7 +776,53 @@ export default function AppPage() {
               )}
             </div>
 
-            {/* Cover / claim card */}
+            {/* Active cover card — connected, has position, nothing to claim yet */}
+            {walletAddress && lenderPosition !== null && claimable === 0n && (() => {
+              const expiryTs = Number(lenderPosition.coverExpiry);
+              const daysLeft = Math.max(0, Math.ceil((expiryTs - Date.now() / 1000) / 86400));
+              const expiryLabel = new Date(expiryTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+              const lenderBTokens = data && data.pvault.totalShares > 0n
+                ? lenderPosition.shares * data.pvault.totalBTokens / data.pvault.totalShares
+                : 0n;
+              const coveredUsdc = data && lenderBTokens > 0n
+                ? lenderBTokens * data.bRate / 1_000_000_000_000n
+                : 0n;
+              return (
+                <div className="bg-white rounded-3xl p-6 shadow-sm" style={{ border: "1px solid rgba(13,113,112,0.2)" }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#2BB3B0" }} />
+                      <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#2BB3B0" }} />
+                    </span>
+                    <span className="text-xs font-mono text-foreground/50">Cover active</span>
+                  </div>
+                  <h4 className="text-sm font-semibold mb-3">Your deposit is covered</h4>
+                  <div className="space-y-2 mb-3">
+                    {coveredUsdc > 0n && (
+                      <div className="flex justify-between text-xs font-mono">
+                        <span className="text-foreground/40">Amount covered</span>
+                        <span className="text-foreground/70">{fmt2(coveredUsdc)} USDC</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-xs font-mono">
+                      <span className="text-foreground/40">Premium paid</span>
+                      <span className="text-foreground/70">{fmt2(lenderPosition.premiumPaid)} USDC</span>
+                    </div>
+                    <div className="flex justify-between text-xs font-mono">
+                      <span className="text-foreground/40">Cover expires</span>
+                      <span className={daysLeft <= 1 ? "font-semibold" : "text-foreground/70"} style={daysLeft <= 1 ? { color: "#F3521B" } : {}}>
+                        {expiryLabel} ({daysLeft}d left)
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-foreground/50 leading-relaxed">
+                    If the pool&apos;s exchange rate drops 10+ basis points from the last checkpoint, a payout will appear here automatically.
+                  </p>
+                </div>
+              );
+            })()}
+
+            {/* Payout card — claimable amount ready */}
             {walletAddress && claimable > 0n && (
               <div className="bg-white rounded-3xl p-6 shadow-sm border-2" style={{ borderColor: "rgba(13,113,112,0.2)" }}>
                 <h4 className="text-sm font-semibold mb-1">Your payout is ready</h4>
@@ -761,8 +890,8 @@ export default function AppPage() {
               />
             </div>
             <div className="flex items-center justify-between text-xs font-mono text-foreground/40 mt-1">
-              <span>Underwriting</span>
-              <span>Protected</span>
+              <span>0% covered</span>
+              <span>100% covered</span>
             </div>
           </div>
 
