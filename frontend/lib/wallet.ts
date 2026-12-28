@@ -4,38 +4,16 @@ import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { VarialModule } from "@creit.tech/stellar-wallets-kit/modules/varial";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
-import { requestAccess, getAddress as freighterGetAddress, signTransaction as freighterSign } from "@stellar/varial-sdk";
 
-type StellarWin = {
-  stellar?: { platform?: string };
-  freighter?: Record<string, unknown>;
-  varial?: Record<string, unknown>;
-};
-
-// Use varial-sdk directly for all calls -- the old freighter-api postMessage path
-// no longer triggers Varia's approval popup in newer extension versions.
+// Patch VarialModule detection: also recognise window.stellar.provider = "varial"
+// for the desktop extension (the base isAvailable() only checks window.freighter).
 class PatchedVarialModule extends VarialModule {
   override async isAvailable(): Promise<boolean> {
     if (typeof window === "undefined") return false;
-    const win = window as unknown as StellarWin;
-    if (win.stellar?.platform === "mobile") return false;
-    return true;
-  }
-
-  override async getAddress(): Promise<{ address: string }> {
-    const { address, error } = await requestAccess();
-    if (error) throw error;
-    if (!address) throw new Error("No address returned from Varia");
-    return { address };
-  }
-
-  override async signTransaction(xdr: string, opts?: { networkPassphrase?: string; address?: string }): Promise<{ signedTxXdr: string }> {
-    const { signedTxXdr, error } = await freighterSign(xdr, {
-      networkPassphrase: opts?.networkPassphrase,
-      address: opts?.address,
-    });
-    if (error) throw error;
-    return { signedTxXdr: signedTxXdr! };
+    const provider = (window as unknown as { stellar?: { provider?: string; platform?: string } }).stellar;
+    if (provider?.provider === "varial" && provider?.platform !== "mobile") return true;
+    if (provider?.provider === "freighter" && provider?.platform !== "mobile") return true;
+    return super.isAvailable();
   }
 }
 

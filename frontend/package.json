@@ -13,7 +13,6 @@
     "@preact/signals": "^2.12.0",
     "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.5.0",
-    "@stellar/varial-sdk": "^7.0.0",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
