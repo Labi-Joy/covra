@@ -8,67 +8,80 @@ const faqs = [
   { q: "What if underwriters run out of capital?", a: "Payouts are capped at the underwriting vault balance. Covered lenders receive a pro-rata share of whatever capital is available, not a fixed amount." },
   { q: "Why can't I buy cover after a loss is coming?", a: "b_rate is public. If a drop is imminent, the pool would be gamed immediately. Cover is only valid if purchased before a loss event." },
   { q: "Is this live on mainnet?", a: "No. Covra is a Stellar testnet prototype built for the Stellar Hacks: Full Orbit hackathon. No real funds are at risk." },
-  { q: "How is the 3% premium set?", a: "It's hardcoded in the contract for the hackathon. A production version would likely use a dynamic rate based on pool utilization and loss history." },
+  { q: "How is the 3% premium set?", a: "It is hardcoded in the contract for the hackathon. A production version would likely use a dynamic rate based on pool utilization and loss history." },
 ];
 
+const left = faqs.slice(0, 3);
+const right = faqs.slice(3);
+
+function FaqItem({ faq, i, offset = 0 }: { faq: typeof faqs[0]; i: number; offset?: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-b border-foreground/10">
+      <button
+        type="button"
+        className="w-full flex items-center justify-between gap-6 py-5 text-left"
+        onClick={() => setOpen(!open)}
+      >
+        <span className="text-base font-medium leading-snug transition-colors duration-200" style={{ color: open ? "#0D7170" : "var(--foreground)" }}>
+          {faq.q}
+        </span>
+        <span
+          className="shrink-0 w-5 h-5 rounded-full border flex items-center justify-center text-xs transition-all duration-300"
+          style={{
+            borderColor: open ? "#0D7170" : "var(--border)",
+            color: open ? "#0D7170" : "var(--muted-fg)",
+            transform: open ? "rotate(45deg)" : "none",
+          }}
+        >
+          +
+        </span>
+      </button>
+      <div
+        className="overflow-hidden transition-all duration-300"
+        style={{ maxHeight: open ? "12rem" : 0 }}
+      >
+        <p className="pb-5 text-sm leading-relaxed" style={{ color: "var(--muted-fg)" }}>
+          {faq.a}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function FAQ() {
-  const [open, setOpen] = useState<number | null>(null);
   return (
     <section id="faq" className="py-24 lg:py-32 border-t border-foreground/10">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="grid lg:grid-cols-2 gap-16 lg:gap-24">
+
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-16">
           <div>
             <span className="inline-flex items-center gap-3 text-sm font-mono mb-6" style={{ color: "var(--muted-fg)" }}>
               <span className="w-8 h-px bg-foreground/30" />
               FAQ
             </span>
-            <h2 className="text-4xl lg:text-6xl font-bold tracking-tight">
+            <h2 className="text-4xl lg:text-6xl font-bold tracking-tight leading-[0.95]">
               Common
               <br />
               questions.
             </h2>
           </div>
+          <p className="text-base max-w-sm leading-relaxed lg:text-right" style={{ color: "var(--muted-fg)" }}>
+            Everything you need to know about how Covra works, what it covers, and what it does not.
+          </p>
+        </div>
 
+        {/* Two-column accordion grid */}
+        <div className="grid lg:grid-cols-2 gap-x-16 lg:gap-x-24">
           <div>
-            {faqs.map((faq, i) => {
-              const isOpen = open === i;
-              return (
-                <div key={i} className="border-b border-foreground/10">
-                  <button
-                    type="button"
-                    className="w-full flex items-center justify-between gap-6 py-4 text-left"
-                    onClick={() => setOpen(isOpen ? null : i)}
-                  >
-                    <span
-                      className="text-xl font-medium leading-snug transition-colors duration-200"
-                      style={{ color: isOpen ? "#0D7170" : "#111110" }}
-                    >
-                      {faq.q}
-                    </span>
-                    <span
-                      className="shrink-0 text-xl leading-none transition-transform duration-300"
-                      style={{
-                        color: isOpen ? "#0D7170" : "#111110",
-                        transform: isOpen ? "rotate(45deg)" : "none",
-                        display: "inline-block",
-                      }}
-                    >
-                      +
-                    </span>
-                  </button>
-                  <div
-                    className="overflow-hidden transition-all duration-300"
-                    style={{ maxHeight: isOpen ? "12rem" : 0 }}
-                  >
-                    <p className="pb-4 text-sm leading-relaxed" style={{ color: "var(--muted-fg)" }}>
-                      {faq.a}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+            {left.map((faq, i) => <FaqItem key={i} faq={faq} i={i} />)}
+          </div>
+          <div>
+            {right.map((faq, i) => <FaqItem key={i + 3} faq={faq} i={i} offset={3} />)}
           </div>
         </div>
+
       </div>
     </section>
   );

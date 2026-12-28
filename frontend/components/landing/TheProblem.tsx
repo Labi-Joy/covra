@@ -62,12 +62,19 @@ export function TheProblem() {
               <span style={{ color: "#F3521B" }}>happened.</span>
             </h2>
           </div>
-          <div className="flex flex-col gap-2 max-w-sm">
+          <div className="flex flex-col gap-6 max-w-sm">
             <p className="leading-relaxed" style={{ color: "var(--muted-fg)" }}>
               When borrowers couldn&apos;t repay and the backstop was wiped, the pool permanently
-              wrote down the b_rate. Lenders took the hit instantly — on-chain, immutably.
+              wrote down the b_rate. Lenders took the hit instantly, on-chain, immutably.
             </p>
-            <p className="text-sm font-mono italic" style={{ color: "var(--lo)" }}>&ldquo;Lenders carried this loss on-chain.&rdquo;</p>
+            <div className="border-l-2 pl-5" style={{ borderColor: "#F3521B" }}>
+              <p className="text-sm font-mono" style={{ color: "var(--lo)" }}>
+                &ldquo;Lenders carried this loss on-chain.&rdquo;
+              </p>
+              <p className="text-xs font-mono mt-2" style={{ color: "var(--lo)", opacity: 0.6 }}>
+                Stellar Mainnet · Feb 2026 · verifiable on-chain
+              </p>
+            </div>
           </div>
         </div>
 
