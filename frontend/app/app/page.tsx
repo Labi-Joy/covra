@@ -41,6 +41,16 @@ const SIM_STEPS: { key: SimStep; label: string; note?: string; adminOnly?: boole
   { key: "process", label: "Process loss",     note: "Anyone can call — settles payouts from underwriting vault" },
 ];
 
+const DEMO_TXS = [
+  { label: "Underwriter deposits 10,000 USDC", hash: "4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6" },
+  { label: "Lender deposits 1,000 USDC (pays premium)", hash: "4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea" },
+  { label: "Market poked, checkpoint set", hash: "400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a" },
+  { label: "simulate_default drops b_rate by 50%", hash: "c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b" },
+  { label: "trigger() records loss event #0", hash: "f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4" },
+  { label: "process_loss_event: UV absorbs ~4,497 USDC", hash: "e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf" },
+  { label: "Lender claims 44.97 USDC payout", hash: "9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec" },
+];
+
 function fmt2(raw: bigint): string {
   return (Number(raw) / 10_000_000).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -448,6 +458,8 @@ export default function AppPage() {
   const uvFloat     = Number(uvUsdc) / 10_000_000;
   const pvFloat     = Number(pvUsdc) / 10_000_000;
   const coverageRatio = pvFloat > 0 ? uvFloat / pvFloat * 100 : 0;
+  const coverageMult  = pvFloat > 0 ? uvFloat / pvFloat : 0;
+  const estUvApy      = uvFloat > 0 && pvFloat > 0 ? (pvFloat * 0.03 / uvFloat) * 100 : null;
 
   const barPct = pvFloat > 0 ? Math.min(uvFloat / pvFloat * 100, 100) : 0;
 
@@ -668,17 +680,22 @@ export default function AppPage() {
                   </>
                 ) : (
                   <>
-                    <div className="flex justify-between">
-                      <span className="text-foreground/50">Returns</span>
-                      <span className="text-teal">Lender premiums accumulate in vault</span>
-                    </div>
+                    {estUvApy !== null && (
+                      <div className="flex justify-between">
+                        <span className="text-foreground/50">Est. current APY</span>
+                        <span className="text-teal">{estUvApy.toFixed(2)}%</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <span className="text-foreground/50">Max loss on default</span>
                       <span className="text-red">up to 90% of lender loss</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-foreground/50">Premium rate</span>
-                      <span className="text-foreground/60">3% / yr (paid by lenders)</span>
+                      <span className="text-foreground/50">Premium source</span>
+                      <span className="text-foreground/60">3% / yr from covered lenders</span>
+                    </div>
+                    <div className="border-t border-foreground/10 pt-2 text-xs text-foreground/40 leading-relaxed">
+                      APY = (covered deposits × 3%) ÷ underwriting capital. Changes as pool balances shift.
                     </div>
                   </>
                 )}
@@ -855,7 +872,7 @@ export default function AppPage() {
         <section className="bg-white rounded-3xl p-8 shadow-sm">
           <h3 className="text-xl font-bold mb-8">Pool at a glance</h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
             {/* Underwriting capital */}
             <div
               className="rounded-2xl p-6"
@@ -864,11 +881,20 @@ export default function AppPage() {
               <p className="text-xs font-mono uppercase tracking-wider mb-2" style={{ color: "rgba(13,113,112,0.7)" }}>
                 Underwriting capital
               </p>
-              <div className="text-3xl font-bold font-mono">
-                {loading ? "—" : fmt2(uvUsdc)}
-                <span className="text-base font-normal text-foreground/40 ml-1">USDC</span>
-              </div>
-              <p className="text-sm text-foreground/50 mt-1">Funds available to cover losses</p>
+              {loading ? (
+                <div className="space-y-2 mt-1">
+                  <div className="h-8 w-32 rounded-lg animate-pulse" style={{ background: "rgba(13,113,112,0.1)" }} />
+                  <div className="h-4 w-40 rounded animate-pulse" style={{ background: "rgba(13,113,112,0.07)" }} />
+                </div>
+              ) : (
+                <>
+                  <div className="text-3xl font-bold font-mono">
+                    {fmt2(uvUsdc)}
+                    <span className="text-base font-normal text-foreground/40 ml-1">USDC</span>
+                  </div>
+                  <p className="text-sm text-foreground/50 mt-1">Capital at risk to cover losses</p>
+                </>
+              )}
             </div>
 
             {/* Protected deposits */}
@@ -879,11 +905,43 @@ export default function AppPage() {
               <p className="text-xs font-mono uppercase tracking-wider mb-2 text-foreground/40">
                 Protected deposits
               </p>
-              <div className="text-3xl font-bold font-mono">
-                {loading ? "—" : fmt2(pvUsdc)}
-                <span className="text-base font-normal text-foreground/40 ml-1">USDC</span>
-              </div>
-              <p className="text-sm text-foreground/50 mt-1">Total value currently covered</p>
+              {loading ? (
+                <div className="space-y-2 mt-1">
+                  <div className="h-8 w-32 rounded-lg animate-pulse" style={{ background: "rgba(0,0,0,0.07)" }} />
+                  <div className="h-4 w-40 rounded animate-pulse" style={{ background: "rgba(0,0,0,0.05)" }} />
+                </div>
+              ) : (
+                <>
+                  <div className="text-3xl font-bold font-mono">
+                    {fmt2(pvUsdc)}
+                    <span className="text-base font-normal text-foreground/40 ml-1">USDC</span>
+                  </div>
+                  <p className="text-sm text-foreground/50 mt-1">Total value currently covered</p>
+                </>
+              )}
+            </div>
+
+            {/* Est. underwriter APY */}
+            <div
+              className="rounded-2xl p-6"
+              style={{ background: "rgba(243,82,27,0.04)", border: "1px solid rgba(243,82,27,0.15)" }}
+            >
+              <p className="text-xs font-mono uppercase tracking-wider mb-2" style={{ color: "rgba(243,82,27,0.7)" }}>
+                Underwriter APY
+              </p>
+              {loading ? (
+                <div className="space-y-2 mt-1">
+                  <div className="h-8 w-24 rounded-lg animate-pulse" style={{ background: "rgba(243,82,27,0.08)" }} />
+                  <div className="h-4 w-40 rounded animate-pulse" style={{ background: "rgba(243,82,27,0.05)" }} />
+                </div>
+              ) : (
+                <>
+                  <div className="text-3xl font-bold font-mono" style={{ color: "#F3521B" }}>
+                    {estUvApy !== null ? `${estUvApy.toFixed(2)}%` : "—"}
+                  </div>
+                  <p className="text-sm text-foreground/50 mt-1">From lender premiums (est.)</p>
+                </>
+              )}
             </div>
           </div>
 
@@ -904,27 +962,27 @@ export default function AppPage() {
             </div>
           </div>
 
-          <p className={`mt-3 text-sm font-medium ${
-            coverageRatio >= 100
-              ? ""
-              : coverageRatio > 0
-              ? ""
-              : "text-foreground/40"
-          }`}
-          style={
-            coverageRatio >= 100
-              ? { color: "#0D7170" }
-              : coverageRatio > 0
-              ? { color: "#d97706" }
-              : {}
-          }>
-            {coverageRatio >= 100
-              ? `Coverage ratio: ${coverageRatio.toFixed(0)}% — pool is well-collateralised`
-              : coverageRatio > 0
-              ? `Coverage ratio: ${coverageRatio.toFixed(0)}% — underwriting capital is below protected value`
-              : "No data yet"
-            }
-          </p>
+          <div className="mt-3 flex items-start gap-2">
+            <p className="text-sm font-medium" style={
+              coverageRatio >= 100 ? { color: "#0D7170" }
+              : coverageRatio > 0 ? { color: "#d97706" }
+              : { color: "rgba(0,0,0,0.3)" }
+            }>
+              {coverageRatio >= 100
+                ? coverageMult >= 2
+                  ? `${coverageMult.toFixed(0)}x overcollateralized — pool is fully backed`
+                  : `${coverageRatio.toFixed(0)}% covered — pool is well-collateralised`
+                : coverageRatio > 0
+                ? `${coverageRatio.toFixed(0)}% covered — underwriting capital is below protected value`
+                : loading ? "" : "No data yet"
+              }
+            </p>
+            {!loading && coverageMult >= 2 && pvFloat > 0 && (
+              <span className="text-xs text-foreground/40 mt-0.5">
+                ({fmt2(uvUsdc)} backing {fmt2(pvUsdc)} USDC of deposits)
+              </span>
+            )}
+          </div>
         </section>
 
         {/* ── 4. ACTIVITY AND PROOF ────────────────────────── */}
@@ -1025,14 +1083,14 @@ export default function AppPage() {
 
         {/* ── 5. DEMO ──────────────────────────────────────── */}
         <section id="demo" className="bg-white rounded-3xl p-8 shadow-sm">
-          <div className="grid lg:grid-cols-[1fr_auto] gap-8 items-start">
+          <div className="grid lg:grid-cols-[1fr_auto] gap-8 items-start mb-8">
             <div>
               <p className="text-xs font-mono uppercase tracking-wider mb-2 text-foreground/40">Testnet</p>
               <h3 className="text-2xl font-bold mb-3">Try the demo</h3>
               <p className="text-base text-foreground/60 mb-6">
                 Deposit, then simulate a pool write-off, then claim your payout. All on testnet — no real funds.
               </p>
-              <p className="text-xs font-mono text-foreground/30 mt-4">
+              <p className="text-xs font-mono text-foreground/30">
                 simulate_default is admin-only on the demo pool. The trigger and process steps are public — any wallet can call them.
               </p>
             </div>
@@ -1043,6 +1101,35 @@ export default function AppPage() {
                 onDone={refresh}
                 sign={sign}
               />
+            </div>
+          </div>
+
+          {/* On-chain proof */}
+          <div className="border-t border-foreground/8 pt-7">
+            <p className="text-xs font-mono uppercase tracking-wider mb-4 text-foreground/40">On-chain proof</p>
+            <p className="text-sm text-foreground/50 mb-4">
+              The full 7-step flow was run on Testnet. Every transaction is verifiable on Stellar Expert.
+            </p>
+            <div className="space-y-2">
+              {DEMO_TXS.map((tx, i) => (
+                <div
+                  key={tx.hash}
+                  className="rounded-xl px-4 py-3 flex items-center gap-3"
+                  style={{ background: "rgba(0,0,0,0.025)", border: "1px solid rgba(0,0,0,0.07)" }}
+                >
+                  <span className="text-xs font-mono text-foreground/30 w-4 shrink-0">{i + 1}</span>
+                  <span className="text-xs text-foreground/60 flex-1">{tx.label}</span>
+                  <a
+                    href={`https://stellar.expert/explorer/testnet/tx/${tx.hash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-mono shrink-0 transition-colors hover:underline"
+                    style={{ color: "#0D7170" }}
+                  >
+                    {tx.hash.slice(0, 8)}…{tx.hash.slice(-6)} →
+                  </a>
+                </div>
+              ))}
             </div>
           </div>
         </section>
