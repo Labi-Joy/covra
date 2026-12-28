@@ -494,6 +494,7 @@ export default function AppPage() {
         </div>
 
         <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 lg:px-12 py-24">
+          <div className="lg:max-w-[54%]">
 
           {/* Chain error */}
           {chainError && (
@@ -504,7 +505,7 @@ export default function AppPage() {
           )}
 
           {/* Eyebrow */}
-          <div className="mb-10">
+          <div className="mb-8">
             <span className="inline-flex items-center gap-3 text-sm font-mono text-foreground/50">
               <span className="w-8 h-px bg-foreground/30" />
               <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isLoss ? "bg-red" : "bg-green"}`} />
@@ -513,7 +514,7 @@ export default function AppPage() {
           </div>
 
           {/* Headline */}
-          <div className="mb-14">
+          <div className="mb-6">
             {loading ? (
               <div className="space-y-4">
                 <div className="h-16 w-80 rounded animate-pulse" style={{ background: "rgba(0,0,0,0.06)" }} />
@@ -543,89 +544,85 @@ export default function AppPage() {
             )}
           </div>
 
-          {/* Subtitle + live stats row */}
-          <div className="mb-14">
-            <p className="text-base lg:text-lg text-foreground/45 leading-relaxed mb-8 max-w-lg">
-              {isLoss
-                ? "A pool write-off was detected. Covered lenders are eligible for a proportional payout from underwriting capital."
-                : "Credit default swap coverage for Blend v2 lenders. Deposits insured, payouts automated on Stellar."}
-            </p>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              {[
-                { label: "Protected deposits", value: loading ? "—" : `${fmt2(pvUsdc)} USDC` },
-                { label: "Underwriting capital", value: loading ? "—" : `${fmt2(uvUsdc)} USDC` },
-                { label: "Loss events", value: loading ? "—" : String(data?.marketState.lossCount ?? 0) },
-              ].map((s, i) => (
-                <span key={s.label} className="inline-flex items-center gap-2 text-xs font-mono">
-                  {i > 0 && <span className="text-foreground/15">·</span>}
-                  <span className="text-foreground/35">{s.label}</span>
-                  <span className="font-semibold text-foreground/65">{s.value}</span>
-                </span>
-              ))}
-            </div>
+          {/* Subtitle */}
+          <p className="text-base lg:text-lg text-foreground/45 leading-relaxed mb-6 max-w-lg">
+            {isLoss
+              ? "A pool write-off was detected. Covered lenders are eligible for a proportional payout from underwriting capital."
+              : "Credit default swap coverage for Blend v2 lenders. Deposits insured, payouts automated on Stellar."}
+          </p>
+
+          {/* Live stats row */}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-8">
+            {[
+              { label: "Protected deposits", value: loading ? "—" : `${fmt2(pvUsdc)} USDC` },
+              { label: "Underwriting capital", value: loading ? "—" : `${fmt2(uvUsdc)} USDC` },
+              { label: "Loss events", value: loading ? "—" : String(data?.marketState.lossCount ?? 0) },
+            ].map((s, i) => (
+              <span key={s.label} className="inline-flex items-center gap-2 text-xs font-mono">
+                {i > 0 && <span className="text-foreground/15">·</span>}
+                <span className="text-foreground/35">{s.label}</span>
+                <span className="font-semibold text-foreground/65">{s.value}</span>
+              </span>
+            ))}
           </div>
 
-
-          {/* b_rate + actions */}
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-24 items-end">
-            {/* Left: rate display */}
-            <div>
-              <span className="text-xs font-mono text-foreground/40 block mb-2">Pool exchange rate</span>
-              <div className="text-5xl lg:text-6xl font-bold font-mono mb-2">
+          {/* b_rate row — compact inline display */}
+          <div className="flex items-center gap-5 py-5 border-t border-b border-foreground/8 mb-8">
+            <div className="shrink-0">
+              <span className="text-xs font-mono text-foreground/35 block mb-1">b_rate</span>
+              <span className="text-2xl lg:text-3xl font-bold font-mono tracking-tight">
                 {loading ? <span className="opacity-20">—</span> : fmtRate(data?.bRate ?? 0n)}
-              </div>
-              <div className="flex items-center gap-3 mb-2">
-                {!loading && (
-                  <span className="text-xs font-mono px-2 py-0.5 rounded-full" style={{
-                    background: rateChangeBps < 0 ? "rgba(239,68,68,0.1)" : "rgba(13,113,112,0.1)",
-                    color: rateChangeBps < 0 ? "#EF4444" : "#0D7170",
-                  }}>
-                    {rateChangeBps > 0 ? "+" : ""}{rateChangeBps} bps
-                  </span>
-                )}
-                <span className="text-xs font-mono text-foreground/30">
-                  checkpoint: {fmtRate(data?.marketState.checkpointRate ?? 0n)}
-                </span>
-              </div>
-              {!loading && data && (
-                <div className="mt-4">
-                  <RateSparkline checkpointRate={data.marketState.checkpointRate} bRate={data.bRate} />
-                </div>
-              )}
+              </span>
             </div>
+            {!loading && (
+              <span className="text-xs font-mono px-2 py-0.5 rounded-full shrink-0" style={{
+                background: rateChangeBps < 0 ? "rgba(239,68,68,0.1)" : "rgba(13,113,112,0.1)",
+                color: rateChangeBps < 0 ? "#EF4444" : "#0D7170",
+              }}>
+                {rateChangeBps > 0 ? "+" : ""}{rateChangeBps} bps
+              </span>
+            )}
+            {!loading && data && (
+              <div className="flex-1 min-w-0">
+                <RateSparkline checkpointRate={data.marketState.checkpointRate} bRate={data.bRate} />
+              </div>
+            )}
+            <span className="text-xs font-mono text-foreground/30 shrink-0">
+              ckpt: {fmtRate(data?.marketState.checkpointRate ?? 0n)}
+            </span>
+          </div>
 
-            {/* Right: CTAs + payout if claimable */}
-            <div className="space-y-6">
-              {claimable > 0n && (
-                <div className="border border-teal/20 p-6" style={{ background: "rgba(13,113,112,0.04)" }}>
-                  <p className="text-sm font-mono text-foreground/50 mb-1">Your payout</p>
-                  <p className="text-4xl font-bold font-mono mb-4" style={{ color: "#0D7170" }}>{fmt2(claimable)} USDC</p>
-                  <button onClick={handleClaim}
-                    className="inline-flex items-center gap-2 px-8 h-12 rounded-full text-sm font-medium transition-all hover:opacity-90"
-                    style={{ background: "#F3521B", color: "#1A1A1A" }}>
-                    Claim payout →
-                  </button>
-                </div>
-              )}
-              <div className="flex flex-wrap gap-4">
-                <a href="#deposit"
-                  className="inline-flex items-center gap-2 px-8 h-14 rounded-full text-base font-medium transition-all hover:opacity-90 group"
-                  style={{ background: "#0D7170", color: "#FAFAF8" }}>
-                  {isLoss ? "Deposit for next epoch" : "Get covered"}
-                  <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none">
-                    <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </a>
-                <a href="#demo"
-                  className="inline-flex items-center h-14 px-8 rounded-full text-base border border-foreground/20 transition-all hover:border-foreground/40"
-                  style={{ color: "var(--foreground)", background: "rgba(250,250,248,0.6)", backdropFilter: "blur(8px)" }}>
-                  {isLoss ? "What happened?" : "Try the demo"}
-                </a>
-              </div>
-              {connectError && (
-                <p className="text-xs font-mono text-red">{connectError}</p>
-              )}
+          {/* Payout card if claimable */}
+          {claimable > 0n && (
+            <div className="border border-teal/20 p-6 mb-8" style={{ background: "rgba(13,113,112,0.04)" }}>
+              <p className="text-sm font-mono text-foreground/50 mb-1">Your payout</p>
+              <p className="text-4xl font-bold font-mono mb-4" style={{ color: "#0D7170" }}>{fmt2(claimable)} USDC</p>
+              <button onClick={handleClaim}
+                className="inline-flex items-center gap-2 px-8 h-12 rounded-full text-sm font-medium transition-all hover:opacity-90"
+                style={{ background: "#F3521B", color: "#1A1A1A" }}>
+                Claim payout →
+              </button>
             </div>
+          )}
+
+          {/* CTAs */}
+          <div className="flex flex-wrap gap-4">
+            <a href="#deposit"
+              className="inline-flex items-center gap-2 px-8 h-14 rounded-full text-base font-medium transition-all hover:opacity-90 group"
+              style={{ background: "#0D7170", color: "#FAFAF8" }}>
+              {isLoss ? "Deposit for next epoch" : "Get covered"}
+              <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </a>
+            <a href="#demo"
+              className="inline-flex items-center h-14 px-8 rounded-full text-base border border-foreground/20 transition-all hover:border-foreground/40"
+              style={{ color: "var(--foreground)", background: "rgba(250,250,248,0.6)", backdropFilter: "blur(8px)" }}>
+              {isLoss ? "What happened?" : "Try the demo"}
+            </a>
+          </div>
+          {connectError && <p className="mt-4 text-xs font-mono text-red">{connectError}</p>}
+
           </div>
         </div>
       </section>
@@ -752,9 +749,35 @@ export default function AppPage() {
               {depositTxHash && <p className="mt-4 text-sm font-mono" style={{ color: "#0D7170" }}>Transaction submitted successfully.</p>}
             </ScrollFade>
 
-            {/* Right: setup + cover status */}
+            {/* Right: what you get + setup + cover status */}
             <ScrollFade delay={160}>
               <div className="space-y-8">
+
+                {/* What you get */}
+                <div className="border border-foreground/10 p-6">
+                  <p className="text-xs font-mono uppercase tracking-wider text-foreground/40 mb-5">
+                    {tab === "protect" ? "What you get" : "How it works"}
+                  </p>
+                  <ul className="space-y-3">
+                    {(tab === "protect" ? [
+                      { text: "7-day rolling cover window", accent: "#0D7170" },
+                      { text: "On-chain payout — no claim form, no committee", accent: "#0D7170" },
+                      { text: "Pro-rata on any b_rate write-down of 10+ bps", accent: "#0D7170" },
+                      { text: "Exit any time outside an active loss event", accent: "#0D7170" },
+                    ] : [
+                      { text: "Earn 3% annual premium from covered lenders", accent: "#F3521B" },
+                      { text: "Capital absorbs up to 90% of lender loss on default", accent: "#F3521B" },
+                      { text: "Withdraw when pool signals are clear", accent: "#F3521B" },
+                      { text: "APY rises as more lenders deposit for cover", accent: "#F3521B" },
+                    ]).map((f) => (
+                      <li key={f.text} className="flex items-start gap-3 text-sm">
+                        <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: f.accent }} />
+                        <span className="text-foreground/55 leading-relaxed">{f.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
                 {/* Setup checklist */}
                 <div>
                   <p className="text-xs font-mono uppercase tracking-wider text-foreground/40 mb-6">Setup</p>
@@ -866,6 +889,7 @@ export default function AppPage() {
                 unit: "USDC",
                 note: "Capital at risk to cover losses",
                 color: "#0D7170",
+                accent: "#0D7170",
               },
               {
                 label: "Protected deposits",
@@ -873,6 +897,7 @@ export default function AppPage() {
                 unit: "USDC",
                 note: "Total value currently covered",
                 color: "var(--foreground)",
+                accent: "rgba(0,0,0,0.15)",
               },
               {
                 label: "Underwriter APY",
@@ -880,10 +905,12 @@ export default function AppPage() {
                 unit: "",
                 note: "From lender premiums (est.)",
                 color: "#F3521B",
+                accent: "#F3521B",
               },
             ].map((s, i) => (
               <ScrollFade key={s.label} delay={i * 100}
-                className={`py-10 ${i > 0 ? "sm:border-l border-t sm:border-t-0 border-foreground/10 sm:pl-10" : ""}`}>
+                className={`pt-6 pb-10 ${i > 0 ? "sm:border-l border-t sm:border-t-0 border-foreground/10 sm:pl-10" : ""}`}>
+                <div className="w-8 h-0.5 mb-5 rounded-full" style={{ background: s.accent }} />
                 <p className="text-xs font-mono uppercase tracking-wider text-foreground/40 mb-4">{s.label}</p>
                 {loading ? (
                   <div className="space-y-2">
