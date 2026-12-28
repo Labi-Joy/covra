@@ -4,6 +4,7 @@ import { TrustStrip } from "@/components/landing/TrustStrip";
 import { TheProblem } from "@/components/landing/TheProblem";
 import { BentoGrid } from "@/components/landing/BentoGrid";
 import { HowItWorksLanding } from "@/components/landing/HowItWorksLanding";
+import { VideoSection } from "@/components/landing/VideoSection";
 import { ForWho } from "@/components/landing/ForWho";
 import { WhatNotCovered } from "@/components/landing/WhatNotCovered";
 import { FAQ } from "@/components/landing/FAQ";
@@ -19,6 +20,7 @@ export default function LandingPage() {
       <TheProblem />
       <BentoGrid />
       <HowItWorksLanding />
+      <VideoSection />
       <ForWho />
       <WhatNotCovered />
       <FAQ />
