@@ -32,7 +32,7 @@ export function VideoSection() {
           {playing ? (
             <iframe
               className="absolute inset-0 w-full h-full"
-              src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0&playsinline=1`}
+              src={`https://www.youtube.com/embed/${VIDEO_ID}?autoplay=1&rel=0&playsinline=1`}
               title="Covra — How It Works"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
@@ -74,7 +74,7 @@ export function VideoSection() {
                 className="absolute bottom-4 right-4 px-2 py-1 rounded font-mono text-xs"
                 style={{ background: "rgba(0,0,0,0.6)", color: "rgba(242,224,188,0.7)" }}
               >
-                2:15
+                2:14
               </div>
             </button>
           )}
