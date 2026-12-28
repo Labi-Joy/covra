@@ -204,18 +204,6 @@ The frontend reads all state directly from chain via Stellar RPC. No backend, no
 
 ---
 
-## Judging Criteria
-
-| Criterion | Covra |
-|---|---|
-| **Stellar ecosystem fit** | Built entirely on Soroban; reads Blend v2's own `b_rate` as the trigger signal; no external data needed |
-| **Technical execution** | 6 contracts deployed and wired on Testnet; full 7-step demo flow with every tx hash verifiable on Stellar Expert |
-| **Innovation** | No oracle, no governance, no committee -- the proof of default is the protocol's own state transition; consume-once trigger prevents replay |
-| **User experience** | Frontend reads chain directly with no indexer or API keys; Freighter wallet integration; real-time b_rate monitoring with warning signals |
-| **Market fit** | A real gap: the Feb 2026 Mainnet incident showed Blend lenders carry live default risk with no protection available anywhere |
-
----
-
 <div align="center">
 
 *Covra is a Stellar Testnet prototype built for the Stellar Hacks: Full Orbit hackathon.*
