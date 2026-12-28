@@ -2,7 +2,20 @@
 
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
+import { VarialModule } from "@creit.tech/stellar-wallets-kit/modules/varial";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
+
+// Patch VarialModule detection: also recognise window.stellar.provider = "varial"
+// for the desktop extension (the base isAvailable() only checks window.freighter).
+class PatchedVarialModule extends VarialModule {
+  override async isAvailable(): Promise<boolean> {
+    if (typeof window === "undefined") return false;
+    const provider = (window as unknown as { stellar?: { provider?: string; platform?: string } }).stellar;
+    if (provider?.provider === "varial" && provider?.platform !== "mobile") return true;
+    if (provider?.provider === "freighter" && provider?.platform !== "mobile") return true;
+    return super.isAvailable();
+  }
+}
 
 const COVRA_THEME = {
   "background": "#0D2E2E",
@@ -28,8 +41,12 @@ let initialized = false;
 
 function ensureInit() {
   if (!initialized && typeof window !== "undefined") {
+    const modules = defaultModules({
+      filterBy: (m) => m.productId !== "varial",
+    });
+    modules.unshift(new PatchedVarialModule());
     StellarWalletsKit.init({
-      modules: defaultModules(),
+      modules,
       network: Networks.TESTNET,
       theme: COVRA_THEME,
     });
