@@ -4,6 +4,26 @@ import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
 
+const COVRA_THEME = {
+  "background": "#0D2E2E",
+  "background-secondary": "#083F3F",
+  "foreground-strong": "#F2E0BC",
+  "foreground": "#F2E0BC",
+  "foreground-secondary": "rgba(242,224,188,0.65)",
+  "primary": "#F3521B",
+  "primary-foreground": "#F2E0BC",
+  "transparent": "rgba(0,0,0,0)",
+  "lighter": "#0D7170",
+  "light": "#0D7170",
+  "light-gray": "rgba(242,224,188,0.15)",
+  "gray": "rgba(242,224,188,0.35)",
+  "danger": "#EF4444",
+  "border": "rgba(242,224,188,0.12)",
+  "shadow": "0 24px 48px -8px rgba(0,0,0,0.6), 0 8px 16px -4px rgba(0,0,0,0.4)",
+  "border-radius": "1.25rem",
+  "font-family": "ui-sans-serif, system-ui, sans-serif",
+};
+
 let initialized = false;
 
 function ensureInit() {
@@ -11,6 +31,7 @@ function ensureInit() {
     StellarWalletsKit.init({
       modules: defaultModules(),
       network: Networks.TESTNET,
+      theme: COVRA_THEME,
     });
     initialized = true;
   }
