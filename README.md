@@ -121,7 +121,7 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 
 **Step 1 -- Set up Freighter wallet**
 - Install Freighter: https://freighter.app
-- In Settings > Network, switch to **Testnet**
+- Open Freighter, go to **Settings > Network Settings**, switch to **Testnet**
 
 **Step 2 -- Fund your wallet**
 - Get testnet XLM from Friendbot: `https://friendbot.stellar.org?addr=YOUR_ADDRESS`
