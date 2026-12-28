@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 
@@ -9,15 +10,33 @@ interface AppNavProps {
 }
 
 export function AppNav({ walletAddress, onConnect }: AppNavProps) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", fn, { passive: true });
+    return () => window.removeEventListener("scroll", fn);
+  }, []);
+
   return (
-    <header className="fixed top-4 left-4 right-4 z-50">
-      <nav className="mx-auto max-w-[1200px] bg-[#FAFAF8]/85 backdrop-blur-xl border border-foreground/10 rounded-2xl shadow-lg">
-        <div className="flex items-center justify-between px-8 h-16">
+    <header className={`fixed z-50 transition-all duration-500 ${
+      scrolled ? "top-4 left-4 right-4" : "top-0 left-0 right-0"
+    }`}>
+      <nav className={`mx-auto transition-all duration-500 ${
+        scrolled
+          ? "bg-[#FAFAF8]/85 backdrop-blur-xl border border-foreground/10 rounded-2xl shadow-lg max-w-[1200px]"
+          : "bg-transparent max-w-[1400px]"
+      }`}>
+        <div className={`flex items-center justify-between px-6 lg:px-12 transition-all duration-500 ${
+          scrolled ? "h-16" : "h-20"
+        }`}>
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <Logo size={28} />
-            <span className="font-bold text-xl tracking-tight">covra</span>
+            <Logo size={scrolled ? 28 : 32} />
+            <span className={`font-bold tracking-tight transition-all duration-500 ${scrolled ? "text-xl" : "text-2xl"}`}>
+              covra
+            </span>
           </Link>
 
           {/* Center links */}
@@ -25,11 +44,10 @@ export function AppNav({ walletAddress, onConnect }: AppNavProps) {
             {[
               { label: "Dashboard", href: "#hero" },
               { label: "Deposit", href: "#deposit" },
-              { label: "How it works", href: "#how" },
-              { label: "Contracts", href: "#contracts" },
+              { label: "Demo", href: "#demo" },
             ].map((l) => (
               <a key={l.label} href={l.href}
-                className="text-sm text-foreground/60 hover:text-foreground transition-colors relative group">
+                className="text-sm text-foreground/50 hover:text-foreground transition-colors relative group">
                 {l.label}
                 <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-foreground transition-all duration-300 group-hover:w-full" />
               </a>
@@ -37,14 +55,14 @@ export function AppNav({ walletAddress, onConnect }: AppNavProps) {
           </div>
 
           {/* Right: testnet + wallet */}
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-foreground/40 px-2.5 py-1 border border-foreground/10 rounded-full">
+          <div className="flex items-center gap-4">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-foreground/40">
               <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
               Testnet
             </span>
             <button
               onClick={onConnect}
-              className="text-sm font-mono px-4 py-1.5 rounded-full border border-foreground/20 hover:border-teal/50 hover:text-teal text-foreground/60 transition-all"
+              className="text-sm font-medium px-5 py-2 rounded-full border border-foreground/20 hover:border-teal/60 hover:text-teal text-foreground/60 transition-all"
             >
               {walletAddress
                 ? `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}`
