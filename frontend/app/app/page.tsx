@@ -11,6 +11,7 @@ import {
   MarketState,
   LossEvent,
   VaultState,
+  LenderPosition,
 } from "@/lib/chain";
 import { getWalletAddress, connectWallet, signTx } from "@/lib/wallet";
 import {
@@ -33,11 +34,11 @@ interface ChainData {
 type SimStep = "poke" | "default" | "trigger" | "process";
 type StepStatus = "idle" | "loading" | "success" | "error";
 
-const SIM_STEPS: { key: SimStep; label: string }[] = [
-  { key: "poke", label: "Poke checkpoint" },
-  { key: "default", label: "Simulate default" },
-  { key: "trigger", label: "Trigger market" },
-  { key: "process", label: "Process loss" },
+const SIM_STEPS: { key: SimStep; label: string; note?: string; adminOnly?: boolean }[] = [
+  { key: "poke",    label: "Poke checkpoint",  note: "Anyone can call — sets b_rate reference point" },
+  { key: "default", label: "Simulate default", note: "Admin only on demo pool — drops b_rate by 50%", adminOnly: true },
+  { key: "trigger", label: "Trigger market",   note: "Anyone can call — detects the drop, records loss event" },
+  { key: "process", label: "Process loss",     note: "Anyone can call — settles payouts from underwriting vault" },
 ];
 
 function fmt2(raw: bigint): string {
@@ -167,50 +168,96 @@ function SimulateDefaultButton({
   }
 
   const allDone = Object.values(stepStatuses).every((s) => s === "success");
+  const anyError = Object.values(stepStatuses).some((s) => s === "error");
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      {/* Admin-only notice */}
+      <div className="rounded-xl px-4 py-3 text-xs font-mono leading-relaxed" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)", color: "#b45309" }}>
+        <span className="font-semibold">Step 2 is admin-only.</span> The demo pool&apos;s <code>simulate_default</code> can only be called by the deployer wallet. Steps 1, 3, and 4 are public — any wallet can call them. If you&apos;re a judge, the full flow has already been run on testnet — see the transaction hashes in the README.
+      </div>
+
       <button
         onClick={runFlow}
         disabled={running || allDone}
-        className="rounded-2xl border border-red/30 bg-red/5 text-red text-sm font-medium px-6 py-3 hover:bg-red/10 disabled:opacity-50 transition-all"
+        className="rounded-2xl border text-sm font-medium px-6 py-3 transition-all disabled:opacity-50"
+        style={allDone
+          ? { background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.3)", color: "#10B981" }
+          : { background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.25)", color: "#EF4444" }
+        }
       >
-        {running ? "Running..." : allDone ? "Sequence complete" : "Simulate a loss"}
+        {running ? "Running..." : allDone ? "Sequence complete" : "Run demo sequence"}
       </button>
-      <div className="flex gap-3 flex-wrap">
+
+      <div className="space-y-2">
         {SIM_STEPS.map((step, i) => {
           const st = stepStatuses[step.key];
+          const err = stepErrors[step.key];
           return (
-            <div key={step.key} className="flex items-center gap-1.5 text-xs">
-              <div className={`w-5 h-5 rounded-full border flex items-center justify-center font-mono font-bold transition-colors ${
-                st === "success" ? "border-green bg-green-dim text-green"
-                : st === "error" ? "border-red bg-red-dim text-red"
-                : st === "loading" ? "border-teal bg-accent-dim text-teal"
-                : "border-foreground/20 text-foreground/40"
-              }`}>
-                {st === "success" ? (
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                ) : st === "error" ? "x"
-                : st === "loading" ? (
-                  <svg className="animate-spin" width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 6" />
-                  </svg>
-                ) : String(i + 1)}
+            <div key={step.key} className="rounded-xl px-4 py-3 transition-all" style={{
+              background: st === "success" ? "rgba(16,185,129,0.06)"
+                : st === "error" ? "rgba(239,68,68,0.06)"
+                : st === "loading" ? "rgba(13,113,112,0.06)"
+                : "rgba(0,0,0,0.03)",
+              border: `1px solid ${
+                st === "success" ? "rgba(16,185,129,0.2)"
+                : st === "error" ? "rgba(239,68,68,0.2)"
+                : st === "loading" ? "rgba(13,113,112,0.2)"
+                : "rgba(0,0,0,0.08)"
+              }`,
+            }}>
+              <div className="flex items-center gap-3">
+                <div className={`w-6 h-6 rounded-full border flex items-center justify-center font-mono text-xs font-bold shrink-0 transition-colors ${
+                  st === "success" ? "border-green bg-green-dim text-green"
+                  : st === "error" ? "border-red bg-red-dim text-red"
+                  : st === "loading" ? "border-teal bg-accent-dim text-teal"
+                  : "border-foreground/20 text-foreground/40"
+                }`}>
+                  {st === "success" ? (
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                      <path d="M2 5l2.5 2.5L8 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  ) : st === "error" ? (
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                      <path d="M2 2l6 6M8 2L2 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                    </svg>
+                  ) : st === "loading" ? (
+                    <svg className="animate-spin" width="10" height="10" viewBox="0 0 10 10" fill="none">
+                      <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 6"/>
+                    </svg>
+                  ) : String(i + 1)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-sm font-medium ${
+                      st === "success" ? "text-green" : st === "error" ? "text-red" : st === "loading" ? "text-teal" : "text-foreground/60"
+                    }`}>{step.label}</span>
+                    {step.adminOnly && (
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: "rgba(245,158,11,0.12)", color: "#b45309" }}>admin only</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-foreground/40 mt-0.5">{step.note}</p>
+                </div>
               </div>
-              <span className={
-                st === "error" ? "text-red" : st === "success" ? "text-green" : "text-foreground/40"
-              }>{step.label}</span>
-              {stepErrors[step.key] && (
-                <span className="text-red truncate max-w-32" title={stepErrors[step.key] ?? ""}>
-                  : {stepErrors[step.key]}
-                </span>
+              {err && (
+                <div className="mt-2 rounded-lg p-3 text-xs font-mono break-all leading-relaxed" style={{ background: "rgba(239,68,68,0.06)", color: "#EF4444" }}>
+                  {err}
+                  {step.adminOnly && (
+                    <span className="block mt-1 text-foreground/40 font-sans not-italic">Expected: this step requires the deployer wallet. Steps 1, 3, 4 are permissionless.</span>
+                  )}
+                </div>
               )}
             </div>
           );
         })}
       </div>
+
+      {anyError && (
+        <p className="text-xs text-foreground/40 font-mono">
+          Tip: steps 1, 3, 4 are permissionless. Step 2 fails unless you are the contract deployer.
+        </p>
+      )}
+    </div>
     </div>
   );
 }
@@ -228,7 +275,7 @@ export default function AppPage() {
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositTxHash, setDepositTxHash] = useState<string | null>(null);
   const [depositError, setDepositError] = useState<string | null>(null);
-  const [lenderPosition, setLenderPosition] = useState<unknown>(null);
+  const [lenderPosition, setLenderPosition] = useState<LenderPosition | null>(null);
   const [showAllContracts, setShowAllContracts] = useState(false);
   const [chainError, setChainError] = useState<string | null>(null);
 
@@ -252,7 +299,7 @@ export default function AppPage() {
     ]);
     setUsdcBalance(bal);
     setLenderPosition(pos);
-    setClaimable(pos?.claimable ? BigInt(pos.claimable) : 0n);
+    setClaimable(pos?.claimable ?? 0n);
   }, []);
 
   useEffect(() => {
@@ -572,12 +619,16 @@ export default function AppPage() {
                 ) : (
                   <>
                     <div className="flex justify-between">
-                      <span className="text-foreground/50">Est. annual yield</span>
-                      <span className="text-teal">~3% of your share</span>
+                      <span className="text-foreground/50">Returns</span>
+                      <span className="text-teal">Lender premiums accumulate in vault</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-foreground/50">Max loss on default</span>
                       <span className="text-red">up to 90% of lender loss</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-foreground/50">Premium rate</span>
+                      <span className="text-foreground/60">3% / yr (paid by lenders)</span>
                     </div>
                   </>
                 )}
@@ -697,7 +748,14 @@ export default function AppPage() {
                       </button>
                     )}
                     {mintError && (
-                      <p className="text-xs font-mono mt-1" style={{ color: "#EF4444" }}>{mintError}</p>
+                      <div className="mt-1 space-y-0.5">
+                        <p className="text-xs font-mono" style={{ color: "#EF4444" }}>
+                          Mint is admin-gated — only the contract deployer can call this.
+                        </p>
+                        <p className="text-xs font-mono opacity-60" style={{ color: "#EF4444" }}>
+                          Contact the team for a manual USDC transfer.
+                        </p>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -719,21 +777,50 @@ export default function AppPage() {
             </div>
 
             {/* Active cover card — connected, has position, nothing to claim yet */}
-            {walletAddress && lenderPosition !== null && claimable === 0n && (
-              <div className="bg-white rounded-3xl p-6 shadow-sm" style={{ border: "1px solid rgba(13,113,112,0.2)" }}>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#2BB3B0" }} />
-                    <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#2BB3B0" }} />
-                  </span>
-                  <span className="text-xs font-mono text-foreground/50">Cover active</span>
+            {walletAddress && lenderPosition !== null && claimable === 0n && (() => {
+              const expiryTs = Number(lenderPosition.coverExpiry);
+              const daysLeft = Math.max(0, Math.ceil((expiryTs - Date.now() / 1000) / 86400));
+              const expiryLabel = new Date(expiryTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+              const lenderBTokens = data && data.pvault.totalShares > 0n
+                ? lenderPosition.shares * data.pvault.totalBTokens / data.pvault.totalShares
+                : 0n;
+              const coveredUsdc = data && lenderBTokens > 0n
+                ? lenderBTokens * data.bRate / 1_000_000_000_000n
+                : 0n;
+              return (
+                <div className="bg-white rounded-3xl p-6 shadow-sm" style={{ border: "1px solid rgba(13,113,112,0.2)" }}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#2BB3B0" }} />
+                      <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#2BB3B0" }} />
+                    </span>
+                    <span className="text-xs font-mono text-foreground/50">Cover active</span>
+                  </div>
+                  <h4 className="text-sm font-semibold mb-3">Your deposit is covered</h4>
+                  <div className="space-y-2 mb-3">
+                    {coveredUsdc > 0n && (
+                      <div className="flex justify-between text-xs font-mono">
+                        <span className="text-foreground/40">Amount covered</span>
+                        <span className="text-foreground/70">{fmt2(coveredUsdc)} USDC</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-xs font-mono">
+                      <span className="text-foreground/40">Premium paid</span>
+                      <span className="text-foreground/70">{fmt2(lenderPosition.premiumPaid)} USDC</span>
+                    </div>
+                    <div className="flex justify-between text-xs font-mono">
+                      <span className="text-foreground/40">Cover expires</span>
+                      <span className={daysLeft <= 1 ? "font-semibold" : "text-foreground/70"} style={daysLeft <= 1 ? { color: "#F3521B" } : {}}>
+                        {expiryLabel} ({daysLeft}d left)
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-foreground/50 leading-relaxed">
+                    If the pool&apos;s exchange rate drops 10+ basis points from the last checkpoint, a payout will appear here automatically.
+                  </p>
                 </div>
-                <h4 className="text-sm font-semibold mb-1">Your deposit is covered</h4>
-                <p className="text-xs text-foreground/50 leading-relaxed">
-                  Your position is live. If the pool's exchange rate drops 10+ basis points from the last checkpoint, a payout will appear here automatically.
-                </p>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Payout card — claimable amount ready */}
             {walletAddress && claimable > 0n && (
