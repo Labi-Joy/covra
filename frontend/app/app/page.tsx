@@ -565,6 +565,7 @@ export default function AppPage() {
             </div>
           </div>
 
+
           {/* b_rate + actions */}
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-24 items-end">
             {/* Left: rate display */}
