@@ -39,7 +39,7 @@ NARRATION = [
     # 8 — Get Started
     "To try it on testnet: connect a Stellar wallet — Varial, xBull, or Lobstr. Get free XLM from Friendbot and mint 1000 test USDC. Choose your role and deposit. If a loss event fires, one click to claim. The full demo runs in under 5 minutes.",
     # 9 — CTA
-    "Covra. Credit default swaps for Blend v2 lenders. Permissionless, automated, on-chain. Live on Stellar testnet now. app dot covra dot xyz.",
+    "Covra. Credit default swaps for Blend v2 lenders. Permissionless, automated, on-chain. Live on Stellar testnet now. blend dash cover dot vercel dot app.",
 ]
 
 
