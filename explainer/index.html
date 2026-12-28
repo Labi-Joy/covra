@@ -606,6 +606,7 @@ function showScene(n) {
     s.classList.toggle('active', i === n);
   });
   current = n;
+  speakScene(n);
 
   // Scene-specific logic
   if (n === 2) animateBrateDown();
@@ -708,6 +709,84 @@ function animateParticles() {
   document.getElementById('s4').addEventListener('transitionend', () => cancelAnimationFrame(raf), {once:true});
 }
 
+// ── Voiceover ──
+const NARRATION = [
+  // Scene 1 — The Problem
+  "When you lend USDC on Blend, you're exposed. Borrowers default. The pool writes down. And the entire loss falls on you. Until now, lenders had no hedge.",
+  // Scene 2 — How Blend Works
+  "Here's how Blend works. You deposit USDC, and the pool mints bTokens representing your share. As borrowers repay with interest, b_rate rises, and your bTokens gain value. But the reverse is also true.",
+  // Scene 3 — The Risk
+  "Watch this. When borrowers default, b_rate drops below the last checkpoint. At minus 1800 basis points, lenders take the full hit. No protection. No safety net. The loss is yours.",
+  // Scene 4 — Covra
+  "Covra changes that. It's a credit default swap built on Stellar, watching every Blend pool. The moment b_rate drops ten or more basis points from checkpoint, it fires automatically. No claim form. No committee. On-chain.",
+  // Scene 5 — Two Roles
+  "There are two ways in. As a lender, you pay a 3% annual premium — prorated to 7 days — and your position is fully covered. As an underwriter, you back that cover and earn those premiums as yield. The more lenders deposit, the higher your APY.",
+  // Scene 6 — Loss Event
+  "Here's what happens on a default. The Protected Vault holds covered lender deposits. The Market Contract monitors b_rate around the clock. When a drop triggers, it pulls capital from the Underwriting Vault and pays covered lenders automatically. Pro-rata. One transaction.",
+  // Scene 7 — The Numbers
+  "The trigger is 10 basis points — precise enough to catch real defaults, too tight for rounding noise. Lenders pay 3% annual, prorated to a 7-day cover window. And on default, covered lenders receive up to 90% of their share of the write-down.",
+  // Scene 8 — Get Started
+  "To try it on testnet: connect a Stellar wallet — Varial, xBull, or Lobstr. Get free XLM from Friendbot and mint 1000 test USDC. Choose your role and deposit. If a loss event fires, one click to claim. The full demo runs in under 5 minutes.",
+  // Scene 9 — CTA
+  "Covra. Credit default swaps for Blend v2 lenders. Permissionless, automated, on-chain. Live on Stellar testnet now. app dot covra dot xyz.",
+];
+
+let voiceOn = true;
+let voices = [];
+
+function pickVoice() {
+  const all = speechSynthesis.getVoices();
+  // Prefer female English voices — Google UK English Female first, then any female, then fallback
+  return (
+    all.find(v => v.name === 'Google UK English Female') ||
+    all.find(v => v.name === 'Microsoft Zira - English (United States)') ||
+    all.find(v => /female/i.test(v.name) && /en[-_]/i.test(v.lang)) ||
+    all.find(v => /female/i.test(v.name)) ||
+    all.find(v => /en[-_]/i.test(v.lang)) ||
+    all[0] ||
+    null
+  );
+}
+
+function speakScene(n) {
+  if (!voiceOn || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(NARRATION[n]);
+  utt.rate  = 1.05;
+  utt.pitch = 1.0;
+  utt.volume = 1;
+  const v = pickVoice();
+  if (v) utt.voice = v;
+  speechSynthesis.speak(utt);
+}
+
+// Voices load async on some browsers
+if ('speechSynthesis' in window) {
+  speechSynthesis.onvoiceschanged = () => { voices = speechSynthesis.getVoices(); };
+}
+
+// ── Mute toggle button ──
+const muteBtn = document.createElement('button');
+muteBtn.id = 'mute-btn';
+muteBtn.textContent = '♪ Voice on';
+muteBtn.style.cssText = `
+  position:fixed;top:20px;right:24px;z-index:200;
+  background:rgba(13,113,112,.25);border:1px solid rgba(13,113,112,.5);
+  color:rgba(242,224,188,.7);font-family:'Space Mono',monospace;font-size:11px;
+  letter-spacing:.08em;padding:7px 14px;cursor:pointer;
+  transition:background .2s;outline:none;
+`;
+muteBtn.onmouseover = () => muteBtn.style.background = 'rgba(13,113,112,.45)';
+muteBtn.onmouseleave = () => muteBtn.style.background = voiceOn ? 'rgba(13,113,112,.25)' : 'rgba(0,0,0,.2)';
+muteBtn.onclick = () => {
+  voiceOn = !voiceOn;
+  muteBtn.textContent = voiceOn ? '♪ Voice on' : '♪ Voice off';
+  muteBtn.style.background = voiceOn ? 'rgba(13,113,112,.25)' : 'rgba(0,0,0,.2)';
+  muteBtn.style.borderColor = voiceOn ? 'rgba(13,113,112,.5)' : 'rgba(242,224,188,.15)';
+  if (!voiceOn) speechSynthesis.cancel();
+};
+document.body.appendChild(muteBtn);
+
 // ── Keyboard nav ──
 document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === ' ') next();
@@ -725,6 +804,7 @@ document.addEventListener('keydown', e => {
     scheduleNext();
     updateProgress();
   }
+  if (e.key === 'm') muteBtn.click();
 });
 
 // ── Start ──
