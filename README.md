@@ -17,6 +17,13 @@
 
 ---
 
+<div align="center">
+<img src="frontend/public/screenshot-landing.png" width="49%" alt="Covra landing page" />
+<img src="frontend/public/screenshot-app.png" width="49%" alt="Covra app" />
+</div>
+
+---
+
 ## The Problem
 
 On **22 February 2026**, a Blend pool on Stellar Mainnet suffered a real default. The XLM reserve b_rate was written down to **0.4756** -- lenders who held b-tokens lost 52% of their position, permanently, on-chain, with no recourse.
