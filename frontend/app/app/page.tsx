@@ -493,7 +493,7 @@ export default function AppPage() {
             style={{ background: isLoss ? "radial-gradient(ellipse at bottom, rgba(239,68,68,0.04) 0%, transparent 70%)" : "radial-gradient(ellipse at bottom, rgba(243,82,27,0.04) 0%, transparent 70%)" }} />
         </div>
 
-        <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12 py-24">
+        <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 lg:px-12 py-24">
 
           {/* Chain error */}
           {chainError && (
@@ -542,6 +542,29 @@ export default function AppPage() {
               </h1>
             )}
           </div>
+
+          {/* Subtitle + live stats row */}
+          <div className="mb-14">
+            <p className="text-base lg:text-lg text-foreground/45 leading-relaxed mb-8 max-w-lg">
+              {isLoss
+                ? "A pool write-off was detected. Covered lenders are eligible for a proportional payout from underwriting capital."
+                : "Credit default swap coverage for Blend v2 lenders. Deposits insured, payouts automated on Stellar."}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              {[
+                { label: "Protected deposits", value: loading ? "—" : `${fmt2(pvUsdc)} USDC` },
+                { label: "Underwriting capital", value: loading ? "—" : `${fmt2(uvUsdc)} USDC` },
+                { label: "Loss events", value: loading ? "—" : String(data?.marketState.lossCount ?? 0) },
+              ].map((s, i) => (
+                <span key={s.label} className="inline-flex items-center gap-2 text-xs font-mono">
+                  {i > 0 && <span className="text-foreground/15">·</span>}
+                  <span className="text-foreground/35">{s.label}</span>
+                  <span className="font-semibold text-foreground/65">{s.value}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
 
           {/* b_rate + actions */}
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-24 items-end">
