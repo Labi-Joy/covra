@@ -37,7 +37,7 @@ export function UnderwriterCard({ onDeposit, disabled, walletAddress, onConnect 
 
       {!walletAddress ? (
         <div className="rounded-xl border border-dashed border-line p-5 text-center space-y-3">
-          <p className="text-sm text-mid">Connect Freighter to underwrite</p>
+          <p className="text-sm text-mid">Connect Varial to underwrite</p>
           <button
             onClick={onConnect}
             className="px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"

@@ -818,7 +818,7 @@ export default function AppPage() {
                       </div>
                       <div className="flex-1">
                         <p className={`text-sm font-medium mb-1 ${walletAddress ? "text-foreground/30 line-through" : ""}`}>Connect a wallet</p>
-                        <p className="text-xs text-foreground/40">Freighter, xBull, Lobstr, Rabet, and more.</p>
+                        <p className="text-xs text-foreground/40">Varial, xBull, Lobstr, Rabet, and more.</p>
                       </div>
                     </div>
                     {/* Step 2 */}
