@@ -638,7 +638,7 @@ export default function AppPage() {
             </h2>
           </ScrollFade>
 
-          <div className="grid lg:grid-cols-[1fr_380px] gap-16 lg:gap-24 items-start">
+          <div className="grid lg:grid-cols-[1fr_400px] gap-16 lg:gap-24 items-start">
 
             {/* Left: deposit form */}
             <ScrollFade delay={80}>
@@ -654,37 +654,38 @@ export default function AppPage() {
                 ))}
               </div>
 
-              {/* Amount */}
-              <label className="block text-xs font-mono uppercase tracking-wider mb-3 text-foreground/40">Amount</label>
-              <div className="relative mb-4">
-                <input
-                  type="number" min="0" value={depositInput}
-                  onChange={(e) => setDepositInput(e.target.value)}
-                  placeholder="0.00"
-                  className="w-full text-4xl font-bold bg-transparent border-b-2 border-foreground/15 pb-3 pr-20 focus:outline-none focus:border-teal/50 transition-colors"
-                />
-                <span className="absolute right-0 bottom-3 text-sm font-mono text-foreground/30">USDC</span>
-              </div>
-
-              {/* Quick amounts */}
-              <div className="flex gap-2 mb-10 flex-wrap">
-                {["100", "500", "1000"].map((amt) => (
-                  <button key={amt} onClick={() => setDepositInput(amt)}
-                    className="px-4 py-1.5 text-xs font-mono border border-foreground/15 text-foreground/50 hover:border-teal/40 hover:text-teal transition-all">
-                    {amt}
-                  </button>
-                ))}
-                {walletAddress && usdcBalance > 0n && (
-                  <button onClick={() => setDepositInput((Number(usdcBalance) / 10_000_000).toString())}
-                    className="px-4 py-1.5 text-xs font-mono border border-foreground/15 text-foreground/50 hover:border-teal/40 hover:text-teal transition-all">
-                    Max
-                  </button>
-                )}
+              {/* Amount input area */}
+              <div className="border border-foreground/8 p-6 mb-6" style={{ background: "rgba(0,0,0,0.015)" }}>
+                <label className="block text-xs font-mono uppercase tracking-wider mb-4 text-foreground/35">Amount</label>
+                <div className="relative mb-5">
+                  <input
+                    type="number" min="0" value={depositInput}
+                    onChange={(e) => setDepositInput(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full text-5xl font-bold bg-transparent pb-2 pr-24 focus:outline-none transition-colors"
+                    style={{ color: depositInput ? "var(--foreground)" : "rgba(0,0,0,0.12)" }}
+                  />
+                  <span className="absolute right-0 bottom-2.5 text-sm font-mono text-foreground/25">USDC</span>
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  {["100", "500", "1000"].map((amt) => (
+                    <button key={amt} onClick={() => setDepositInput(amt)}
+                      className="px-4 py-1.5 text-xs font-mono border border-foreground/12 text-foreground/40 hover:border-teal/40 hover:text-teal transition-all">
+                      {amt}
+                    </button>
+                  ))}
+                  {walletAddress && usdcBalance > 0n && (
+                    <button onClick={() => setDepositInput((Number(usdcBalance) / 10_000_000).toString())}
+                      className="px-4 py-1.5 text-xs font-mono border border-foreground/12 text-foreground/40 hover:border-teal/40 hover:text-teal transition-all">
+                      Max ({fmt2(usdcBalance)})
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Summary */}
               {depositAmountRaw > 0n && (
-                <div className="border-t border-foreground/10 pt-6 mb-8 space-y-4 text-sm font-mono">
+                <div className="border border-foreground/8 p-6 mb-6 space-y-4 text-sm font-mono" style={{ background: "rgba(0,0,0,0.015)" }}>
                   {tab === "protect" ? (
                     <>
                       <div className="flex justify-between border-b border-foreground/8 pb-4">
@@ -699,7 +700,7 @@ export default function AppPage() {
                         <span className="text-foreground/40">Net to pool</span>
                         <span className="font-semibold">{fmt2(depositAmountRaw - calcPremium(depositAmountRaw))} USDC</span>
                       </div>
-                      <p className="text-xs text-foreground/35 pt-2 leading-relaxed">
+                      <p className="text-xs text-foreground/30 pt-2 leading-relaxed border-t border-foreground/6">
                         On default: payout is your pro-rata share of the loss, capped at 90% of the write-down.
                       </p>
                     </>
@@ -719,9 +720,6 @@ export default function AppPage() {
                         <span className="text-foreground/40">Premium source</span>
                         <span className="text-foreground/60">3% / yr from lenders</span>
                       </div>
-                      <p className="text-xs text-foreground/35 pt-2 leading-relaxed">
-                        APY = (covered deposits × 3%) ÷ underwriting capital. Changes as pool balances shift.
-                      </p>
                     </>
                   )}
                 </div>
@@ -731,13 +729,13 @@ export default function AppPage() {
               <button
                 onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
                 disabled={!!walletAddress && (depositAmountRaw === 0n || depositLoading)}
-                className="inline-flex items-center gap-2 px-10 h-14 rounded-full text-base font-medium transition-all disabled:opacity-40 group"
+                className="w-full flex items-center justify-center gap-2 h-14 text-base font-medium transition-all disabled:opacity-40 group mb-10"
                 style={{ background: "#F3521B", color: "#1A1A1A" }}>
                 {!walletAddress ? "Connect wallet to continue"
                   : depositLoading ? "Submitting…"
                   : depositAmountRaw === 0n ? "Enter an amount"
-                  : tab === "protect" ? "Deposit and cover →"
-                  : "Deposit →"}
+                  : tab === "protect" ? "Deposit and get covered"
+                  : "Deposit to underwrite"}
                 {!depositLoading && walletAddress && depositAmountRaw > 0n && (
                   <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 16 16" fill="none">
                     <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -745,8 +743,38 @@ export default function AppPage() {
                 )}
               </button>
 
-              {depositError && <p className="mt-4 text-sm font-mono text-red">{depositError}</p>}
-              {depositTxHash && <p className="mt-4 text-sm font-mono" style={{ color: "#0D7170" }}>Transaction submitted successfully.</p>}
+              {depositError && <p className="mb-6 text-sm font-mono text-red">{depositError}</p>}
+              {depositTxHash && <p className="mb-6 text-sm font-mono" style={{ color: "#0D7170" }}>Transaction submitted successfully.</p>}
+
+              {/* Live pool state */}
+              <div className="border-t border-foreground/10 pt-8">
+                <p className="text-xs font-mono uppercase tracking-wider text-foreground/35 mb-6">Pool state</p>
+                <div className="grid grid-cols-2 gap-px" style={{ background: "rgba(0,0,0,0.06)" }}>
+                  {[
+                    { label: "Covered deposits", value: loading ? "—" : `${fmt2(pvUsdc)} USDC`, accent: false },
+                    { label: "Underwriting capital", value: loading ? "—" : `${fmt2(uvUsdc)} USDC`, accent: true },
+                    { label: "Coverage ratio", value: loading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}x` : `${barPct.toFixed(0)}%`, accent: true },
+                    { label: "Loss events", value: loading ? "—" : String(data?.marketState.lossCount ?? 0), accent: false },
+                  ].map((s) => (
+                    <div key={s.label} className="px-5 py-4" style={{ background: "var(--background, #FAFAF8)" }}>
+                      <p className="text-xs font-mono text-foreground/35 mb-1">{s.label}</p>
+                      <p className="text-sm font-semibold font-mono" style={s.accent ? { color: "#0D7170" } : {}}>{s.value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4">
+                  <div className="h-1 rounded-full overflow-hidden mb-2" style={{ background: "rgba(0,0,0,0.06)" }}>
+                    <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${barPct}%`, background: "#0D7170" }} />
+                  </div>
+                  <p className="text-xs font-mono text-foreground/30">
+                    {!loading && coverageMult >= 1
+                      ? `Pool is ${coverageMult.toFixed(1)}x overcollateralized`
+                      : !loading && pvFloat > 0
+                      ? `${barPct.toFixed(0)}% of lender deposits are backed`
+                      : "Loading pool state…"}
+                  </p>
+                </div>
+              </div>
             </ScrollFade>
 
             {/* Right: what you get + setup + cover status */}
@@ -873,12 +901,25 @@ export default function AppPage() {
       <section className="relative py-24 lg:py-32 border-t border-foreground/10">
         <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
 
-          <ScrollFade>
-            <Eyebrow>Live stats</Eyebrow>
-            <h2 className="text-4xl lg:text-6xl font-bold tracking-tight mb-16">
-              Pool at a glance.
-            </h2>
-          </ScrollFade>
+          <div className="flex items-end justify-between gap-8 mb-16">
+            <ScrollFade>
+              <Eyebrow>Live stats</Eyebrow>
+              <h2 className="text-4xl lg:text-6xl font-bold tracking-tight">
+                Pool at a glance.
+              </h2>
+            </ScrollFade>
+            <ScrollFade delay={100}>
+              <div className="shrink-0 text-right pb-1">
+                <p className="text-xs font-mono text-foreground/30 mb-1">b_rate</p>
+                <p className="text-2xl font-bold font-mono" style={{ color: isLoss ? "#EF4444" : "#0D7170" }}>
+                  {loading ? "—" : fmtRate(data?.bRate ?? 0n)}
+                </p>
+                <p className="text-xs font-mono text-foreground/25">
+                  ckpt {fmtRate(data?.marketState.checkpointRate ?? 0n)}
+                </p>
+              </div>
+            </ScrollFade>
+          </div>
 
           {/* Three large stats */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-0 mb-12">
