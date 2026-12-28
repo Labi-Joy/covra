@@ -117,6 +117,8 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 >
 > Watch the full walkthrough first: **https://youtu.be/kfuf5WEespg**
 
+> **Desktop only.** Freighter is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Freighter installed to sign transactions.
+
 **Step 1 -- Set up Freighter wallet**
 - Install Freighter: https://freighter.app
 - In Settings > Network, switch to **Testnet**
