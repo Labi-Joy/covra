@@ -12,20 +12,20 @@ const items = [
 
 export function WhatNotCovered() {
   return (
-    <section className="py-24 lg:py-32 border-t border-foreground/10">
+    <section className="py-24 lg:py-32" style={{ background: "#FBF6EC" }}>
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
 
         <div className="mb-16">
-          <span className="inline-flex items-center gap-3 text-sm font-mono mb-6" style={{ color: "var(--muted-fg)" }}>
-            <span className="w-8 h-px bg-foreground/30" />
+          <span className="inline-flex items-center gap-3 text-sm font-mono mb-6" style={{ color: "rgba(10,30,30,0.4)" }}>
+            <span className="w-8 h-px" style={{ background: "rgba(10,30,30,0.2)" }} />
             Honest limits
           </span>
-          <h2 className="text-4xl lg:text-6xl font-bold tracking-tight leading-[1.08] mb-4">
+          <h2 className="text-4xl lg:text-6xl font-bold tracking-tight leading-[1.08] mb-4" style={{ color: "#0A1E1E" }}>
             What is{" "}
             <em className="not-italic" style={{ color: "#F3521B" }}>not</em>{" "}
             covered.
           </h2>
-          <p className="text-lg max-w-xl leading-relaxed" style={{ color: "var(--muted-fg)" }}>
+          <p className="text-lg max-w-xl leading-relaxed" style={{ color: "rgba(10,30,30,0.55)" }}>
             Covra covers one specific event: a pool b_rate write-down of 10+ basis points.
             Everything else is out of scope. Read this before depositing.
           </p>
@@ -35,26 +35,27 @@ export function WhatNotCovered() {
           {items.map((item, i) => (
             <motion.div
               key={item.title}
-              className="flex gap-5 py-7 border-b border-foreground/8"
+              className="flex gap-5 py-7"
+              style={{ borderBottom: "1px solid rgba(10,30,30,0.08)" }}
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.45, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="w-px self-stretch shrink-0" style={{ background: "rgba(243,82,27,0.25)" }} />
+              <div className="w-px self-stretch shrink-0" style={{ background: "rgba(243,82,27,0.35)" }} />
               <div>
-                <div className="text-sm font-semibold text-foreground mb-1">{item.title}</div>
-                <div className="text-sm leading-relaxed" style={{ color: "var(--muted-fg)" }}>{item.body}</div>
+                <div className="text-sm font-semibold mb-1" style={{ color: "#0A1E1E" }}>{item.title}</div>
+                <div className="text-sm leading-relaxed" style={{ color: "rgba(10,30,30,0.55)" }}>{item.body}</div>
               </div>
             </motion.div>
           ))}
         </div>
 
-        <div className="mt-10 flex items-start gap-4 border-t border-foreground/10 pt-8">
+        <div className="mt-10 flex items-start gap-4 pt-8" style={{ borderTop: "1px solid rgba(10,30,30,0.1)" }}>
           <div className="w-1 self-stretch shrink-0 rounded-full" style={{ background: "#F3521B" }} />
-          <p className="text-sm font-mono" style={{ color: "var(--muted-fg)" }}>
-            <span className="font-semibold text-foreground">Testnet only.</span>{" "}
-            Demand and pricing are unproven. This is a hackathon prototype — do not deposit funds expecting production-grade reliability.
+          <p className="text-sm font-mono" style={{ color: "rgba(10,30,30,0.5)" }}>
+            <span className="font-semibold" style={{ color: "#0A1E1E" }}>Testnet only.</span>{" "}
+            Demand and pricing are unproven. This is a hackathon prototype, do not deposit funds expecting production-grade reliability.
           </p>
         </div>
 
