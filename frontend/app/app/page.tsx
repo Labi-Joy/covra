@@ -628,7 +628,7 @@ export default function AppPage() {
       </section>
 
       {/* ── GET COVERED ────────────────────────────────────── */}
-      <section id="deposit" className="relative py-24 lg:py-32 border-t border-foreground/10">
+      <section id="deposit" className="relative py-24 lg:py-32 border-t border-foreground/10" style={{ background: "rgba(13,113,112,0.02)" }}>
         <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
 
           <ScrollFade>
@@ -643,11 +643,13 @@ export default function AppPage() {
             {/* Left: deposit form */}
             <ScrollFade delay={80}>
               {/* Tab switcher */}
-              <div className="flex gap-1 p-1 rounded-full w-fit mb-10 border border-foreground/10" style={{ background: "rgba(0,0,0,0.03)" }}>
+              <div className="flex gap-2 mb-10">
                 {(["protect", "underwrite"] as const).map((t) => (
                   <button key={t} onClick={() => setTab(t)}
-                    className={`px-6 py-2.5 text-sm font-medium rounded-full transition-all ${
-                      tab === t ? "bg-white shadow-sm text-foreground" : "text-foreground/50 hover:text-foreground"
+                    className={`px-6 py-2.5 text-sm font-medium rounded-full transition-all border ${
+                      tab === t
+                        ? "border-teal bg-teal text-background"
+                        : "border-foreground/20 text-foreground/55 hover:text-foreground hover:border-foreground/40"
                     }`}>
                     {t === "protect" ? "Covered deposit" : "Underwrite"}
                   </button>
@@ -655,28 +657,33 @@ export default function AppPage() {
               </div>
 
               {/* Amount input area */}
-              <div className="border border-foreground/8 p-6 mb-6" style={{ background: "rgba(0,0,0,0.015)" }}>
-                <label className="block text-xs font-mono uppercase tracking-wider mb-4 text-foreground/35">Amount</label>
-                <div className="relative mb-5">
+              <div className="border border-foreground/10 p-6 mb-6" style={{ background: "var(--background)" }}>
+                <div className="flex items-center justify-between mb-5">
+                  <label className="text-xs font-mono uppercase tracking-wider text-foreground/35">Amount</label>
+                  <span className="text-xs font-mono px-2 py-1 rounded-full" style={{ background: "rgba(13,113,112,0.08)", color: "#0D7170" }}>
+                    {tab === "protect" ? "3% annual · 7-day cover" : "Earn 3% annual premium"}
+                  </span>
+                </div>
+                <div className="relative mb-5 border-b border-foreground/8 pb-4">
                   <input
                     type="number" min="0" value={depositInput}
                     onChange={(e) => setDepositInput(e.target.value)}
                     placeholder="0.00"
-                    className="w-full text-5xl font-bold bg-transparent pb-2 pr-24 focus:outline-none transition-colors"
-                    style={{ color: depositInput ? "var(--foreground)" : "rgba(0,0,0,0.12)" }}
+                    className="w-full text-5xl font-bold bg-transparent pb-1 pr-24 focus:outline-none transition-colors"
+                    style={{ color: depositInput ? "var(--foreground)" : "rgba(0,0,0,0.1)" }}
                   />
-                  <span className="absolute right-0 bottom-2.5 text-sm font-mono text-foreground/25">USDC</span>
+                  <span className="absolute right-0 bottom-5 text-sm font-mono text-foreground/30">USDC</span>
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {["100", "500", "1000"].map((amt) => (
                     <button key={amt} onClick={() => setDepositInput(amt)}
-                      className="px-4 py-1.5 text-xs font-mono border border-foreground/12 text-foreground/40 hover:border-teal/40 hover:text-teal transition-all">
-                      {amt}
+                      className="px-4 py-1.5 text-xs font-mono rounded-full border border-foreground/12 text-foreground/45 hover:border-teal/50 hover:text-teal transition-all">
+                      {amt} USDC
                     </button>
                   ))}
                   {walletAddress && usdcBalance > 0n && (
                     <button onClick={() => setDepositInput((Number(usdcBalance) / 10_000_000).toString())}
-                      className="px-4 py-1.5 text-xs font-mono border border-foreground/12 text-foreground/40 hover:border-teal/40 hover:text-teal transition-all">
+                      className="px-4 py-1.5 text-xs font-mono rounded-full border border-foreground/12 text-foreground/45 hover:border-teal/50 hover:text-teal transition-all">
                       Max ({fmt2(usdcBalance)})
                     </button>
                   )}
@@ -729,7 +736,7 @@ export default function AppPage() {
               <button
                 onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
                 disabled={!!walletAddress && (depositAmountRaw === 0n || depositLoading)}
-                className="w-full flex items-center justify-center gap-2 h-14 text-base font-medium transition-all disabled:opacity-40 group mb-10"
+                className="w-full flex items-center justify-center gap-2 h-14 text-base font-medium transition-all disabled:opacity-40 group mb-10 hover:opacity-90"
                 style={{ background: "#F3521B", color: "#1A1A1A" }}>
                 {!walletAddress ? "Connect wallet to continue"
                   : depositLoading ? "Submitting…"
@@ -748,17 +755,17 @@ export default function AppPage() {
 
               {/* Live pool state */}
               <div className="border-t border-foreground/10 pt-8">
-                <p className="text-xs font-mono uppercase tracking-wider text-foreground/35 mb-6">Pool state</p>
-                <div className="grid grid-cols-2 gap-px" style={{ background: "rgba(0,0,0,0.06)" }}>
+                <p className="text-xs font-mono uppercase tracking-wider text-foreground/35 mb-5">Pool state</p>
+                <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: "Covered deposits", value: loading ? "—" : `${fmt2(pvUsdc)} USDC`, accent: false },
                     { label: "Underwriting capital", value: loading ? "—" : `${fmt2(uvUsdc)} USDC`, accent: true },
                     { label: "Coverage ratio", value: loading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}x` : `${barPct.toFixed(0)}%`, accent: true },
                     { label: "Loss events", value: loading ? "—" : String(data?.marketState.lossCount ?? 0), accent: false },
                   ].map((s) => (
-                    <div key={s.label} className="px-5 py-4" style={{ background: "var(--background, #FAFAF8)" }}>
-                      <p className="text-xs font-mono text-foreground/35 mb-1">{s.label}</p>
-                      <p className="text-sm font-semibold font-mono" style={s.accent ? { color: "#0D7170" } : {}}>{s.value}</p>
+                    <div key={s.label} className="px-5 py-4 border border-foreground/8" style={{ background: "var(--background)" }}>
+                      <p className="text-xs font-mono text-foreground/35 mb-2">{s.label}</p>
+                      <p className="text-sm font-bold font-mono" style={s.accent ? { color: "#0D7170" } : {}}>{s.value}</p>
                     </div>
                   ))}
                 </div>
@@ -782,7 +789,7 @@ export default function AppPage() {
               <div className="space-y-8">
 
                 {/* What you get */}
-                <div className="border border-foreground/10 p-6">
+                <div className="border border-foreground/10 p-6" style={{ background: tab === "protect" ? "rgba(13,113,112,0.03)" : "rgba(243,82,27,0.03)" }}>
                   <p className="text-xs font-mono uppercase tracking-wider text-foreground/40 mb-5">
                     {tab === "protect" ? "What you get" : "How it works"}
                   </p>
@@ -898,7 +905,7 @@ export default function AppPage() {
       </section>
 
       {/* ── POOL AT A GLANCE ───────────────────────────────── */}
-      <section className="relative py-24 lg:py-32 border-t border-foreground/10">
+      <section className="relative py-24 lg:py-32 border-t border-foreground/10" style={{ background: "#FBF6EC" }}>
         <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
 
           <div className="flex items-end justify-between gap-8 mb-16">
