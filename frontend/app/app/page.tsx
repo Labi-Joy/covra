@@ -92,6 +92,57 @@ function RateSparkline({ checkpointRate, bRate }: { checkpointRate: bigint; bRat
   );
 }
 
+function ActiveCoverCard({
+  lenderPosition,
+  data,
+}: {
+  lenderPosition: LenderPosition;
+  data: ChainData | null;
+}) {
+  const expiryTs = Number(lenderPosition.coverExpiry);
+  const daysLeft = Math.max(0, Math.ceil((expiryTs - Date.now() / 1000) / 86400));
+  const expiryLabel = new Date(expiryTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const lenderBTokens = data && data.pvault.totalShares > 0n
+    ? lenderPosition.shares * data.pvault.totalBTokens / data.pvault.totalShares
+    : 0n;
+  const coveredUsdc = data && lenderBTokens > 0n
+    ? lenderBTokens * data.bRate / 1_000_000_000_000n
+    : 0n;
+  return (
+    <div className="bg-white rounded-3xl p-6 shadow-sm" style={{ border: "1px solid rgba(13,113,112,0.2)" }}>
+      <div className="flex items-center gap-2 mb-3">
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#2BB3B0" }} />
+          <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#2BB3B0" }} />
+        </span>
+        <span className="text-xs font-mono text-foreground/50">Cover active</span>
+      </div>
+      <h4 className="text-sm font-semibold mb-3">Your deposit is covered</h4>
+      <div className="space-y-2 mb-3">
+        {coveredUsdc > 0n && (
+          <div className="flex justify-between text-xs font-mono">
+            <span className="text-foreground/40">Amount covered</span>
+            <span className="text-foreground/70">{fmt2(coveredUsdc)} USDC</span>
+          </div>
+        )}
+        <div className="flex justify-between text-xs font-mono">
+          <span className="text-foreground/40">Premium paid</span>
+          <span className="text-foreground/70">{fmt2(lenderPosition.premiumPaid)} USDC</span>
+        </div>
+        <div className="flex justify-between text-xs font-mono">
+          <span className="text-foreground/40">Cover expires</span>
+          <span className={daysLeft <= 1 ? "font-semibold" : "text-foreground/70"} style={daysLeft <= 1 ? { color: "#F3521B" } : {}}>
+            {expiryLabel} ({daysLeft}d left)
+          </span>
+        </div>
+      </div>
+      <p className="text-xs text-foreground/50 leading-relaxed">
+        If the pool&apos;s exchange rate drops 10+ basis points from the last checkpoint, a payout will appear here automatically.
+      </p>
+    </div>
+  );
+}
+
 function SimulateDefaultButton({
   walletAddress,
   onConnect,
@@ -257,7 +308,6 @@ function SimulateDefaultButton({
           Tip: steps 1, 3, 4 are permissionless. Step 2 fails unless you are the contract deployer.
         </p>
       )}
-    </div>
     </div>
   );
 }
@@ -777,50 +827,9 @@ export default function AppPage() {
             </div>
 
             {/* Active cover card — connected, has position, nothing to claim yet */}
-            {walletAddress && lenderPosition !== null && claimable === 0n && (() => {
-              const expiryTs = Number(lenderPosition.coverExpiry);
-              const daysLeft = Math.max(0, Math.ceil((expiryTs - Date.now() / 1000) / 86400));
-              const expiryLabel = new Date(expiryTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-              const lenderBTokens = data && data.pvault.totalShares > 0n
-                ? lenderPosition.shares * data.pvault.totalBTokens / data.pvault.totalShares
-                : 0n;
-              const coveredUsdc = data && lenderBTokens > 0n
-                ? lenderBTokens * data.bRate / 1_000_000_000_000n
-                : 0n;
-              return (
-                <div className="bg-white rounded-3xl p-6 shadow-sm" style={{ border: "1px solid rgba(13,113,112,0.2)" }}>
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#2BB3B0" }} />
-                      <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#2BB3B0" }} />
-                    </span>
-                    <span className="text-xs font-mono text-foreground/50">Cover active</span>
-                  </div>
-                  <h4 className="text-sm font-semibold mb-3">Your deposit is covered</h4>
-                  <div className="space-y-2 mb-3">
-                    {coveredUsdc > 0n && (
-                      <div className="flex justify-between text-xs font-mono">
-                        <span className="text-foreground/40">Amount covered</span>
-                        <span className="text-foreground/70">{fmt2(coveredUsdc)} USDC</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-xs font-mono">
-                      <span className="text-foreground/40">Premium paid</span>
-                      <span className="text-foreground/70">{fmt2(lenderPosition.premiumPaid)} USDC</span>
-                    </div>
-                    <div className="flex justify-between text-xs font-mono">
-                      <span className="text-foreground/40">Cover expires</span>
-                      <span className={daysLeft <= 1 ? "font-semibold" : "text-foreground/70"} style={daysLeft <= 1 ? { color: "#F3521B" } : {}}>
-                        {expiryLabel} ({daysLeft}d left)
-                      </span>
-                    </div>
-                  </div>
-                  <p className="text-xs text-foreground/50 leading-relaxed">
-                    If the pool&apos;s exchange rate drops 10+ basis points from the last checkpoint, a payout will appear here automatically.
-                  </p>
-                </div>
-              );
-            })()}
+            {walletAddress && lenderPosition !== null && claimable === 0n && (
+              <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
+            )}
 
             {/* Payout card — claimable amount ready */}
             {walletAddress && claimable > 0n && (
