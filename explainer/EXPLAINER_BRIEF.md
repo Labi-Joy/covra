@@ -257,7 +257,7 @@ Target audience: people who already know DeFi basics. Confident, clear tone — 
 - Small label top-center: `— ON-CHAIN CREDIT PROTECTION · STELLAR TESTNET —`
 - Large centered logo: `covra.` (cream, 140px, Space Grotesk 800)
 - Tagline: "Credit default swaps for Blend v2 lenders."
-- CTA box (orange border): `blend-cover.vercel.app →`
+- CTA box (orange border): `covra-protocol.vercel.app →`
 - Disclaimer: "Testnet only · No real funds · Hackathon prototype"
 - Three stats fade in at bottom:
   - `10` bps trigger · `3%` annual premium · `90%` max payout
