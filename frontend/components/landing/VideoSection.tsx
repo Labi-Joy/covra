@@ -8,20 +8,20 @@ export function VideoSection() {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <section className="relative py-24 lg:py-32 overflow-hidden" style={{ background: "#0D2E2E" }}>
+    <section className="relative py-24 lg:py-32 overflow-hidden" style={{ background: "#FBF6EC" }}>
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
 
         <div className="mb-12">
-          <span className="inline-flex items-center gap-3 text-sm font-mono mb-6" style={{ color: "rgba(250,250,248,0.4)" }}>
-            <span className="w-8 h-px" style={{ background: "rgba(250,250,248,0.2)" }} />
+          <span className="inline-flex items-center gap-3 text-sm font-mono mb-6" style={{ color: "rgba(10,30,30,0.4)" }}>
+            <span className="w-8 h-px" style={{ background: "rgba(10,30,30,0.2)" }} />
             See it in action
           </span>
-          <h2 className="text-4xl lg:text-6xl font-bold tracking-tight leading-[0.95]">
+          <h2 className="text-4xl lg:text-6xl font-bold tracking-tight leading-[0.95]" style={{ color: "#0A1E1E" }}>
             How Covra works.
             <br />
-            <span style={{ color: "rgba(250,250,248,0.4)" }}>In 2 minutes.</span>
+            <span style={{ color: "rgba(10,30,30,0.35)" }}>In 2 minutes.</span>
           </h2>
-          <p className="mt-5 text-base max-w-lg leading-relaxed" style={{ color: "rgba(250,250,248,0.5)" }}>
+          <p className="mt-5 text-base max-w-lg leading-relaxed" style={{ color: "rgba(10,30,30,0.55)" }}>
             From Blend pool mechanics to automatic loss settlement, the full picture from start to finish.
           </p>
         </div>
@@ -31,7 +31,7 @@ export function VideoSection() {
           style={{
             aspectRatio: "16/9",
             background: "#0A1E1E",
-            borderColor: "rgba(250,250,248,0.1)",
+            borderColor: "rgba(10,30,30,0.15)",
           }}
         >
           {playing ? (
@@ -80,11 +80,11 @@ export function VideoSection() {
             </button>
           )}
 
-          <div className="absolute top-0 right-0 w-16 h-16 border-b border-l pointer-events-none" style={{ borderColor: "rgba(250,250,248,0.1)" }} />
-          <div className="absolute bottom-0 left-0 w-16 h-16 border-t border-r pointer-events-none" style={{ borderColor: "rgba(250,250,248,0.1)" }} />
+          <div className="absolute top-0 right-0 w-16 h-16 border-b border-l pointer-events-none" style={{ borderColor: "rgba(10,30,30,0.15)" }} />
+          <div className="absolute bottom-0 left-0 w-16 h-16 border-t border-r pointer-events-none" style={{ borderColor: "rgba(10,30,30,0.15)" }} />
         </div>
 
-        <p className="text-xs font-mono mt-5" style={{ color: "rgba(250,250,248,0.3)" }}>
+        <p className="text-xs font-mono mt-5" style={{ color: "rgba(10,30,30,0.35)" }}>
           Narrated walkthrough · Stellar Testnet · No real funds
         </p>
       </div>
