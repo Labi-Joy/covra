@@ -117,23 +117,23 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 >
 > Watch the full walkthrough first: **https://youtu.be/kfuf5WEespg**
 
-> **Desktop only.** Freighter is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Freighter installed to sign transactions.
+> **Desktop only.** Varia is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Varia installed to sign transactions.
 
-**Step 1 -- Set up Freighter wallet**
-- Install Freighter: https://freighter.app
-- Open Freighter, go to **Settings > Network Settings**, switch to **Testnet**
+**Step 1 -- Set up Varia wallet**
+- Install Varia: https://varialwallet.com
+- Open Varia, go to **Settings > Network Settings**, switch to **Testnet**
 
 **Step 2 -- Fund your wallet**
 - Get testnet XLM from Friendbot: `https://friendbot.stellar.org?addr=YOUR_ADDRESS`
 
 **Step 3 -- Get test USDC**
-- Connect Freighter on the app
+- Connect Varia on the app
 - Click **"Mint test USDC"** in the deposit section -- this calls the test-token contract and credits 1,000 USDC to your wallet
 - *(If the mint fails, it may be admin-gated. See the demo transactions above for a verified pre-run flow.)*
 
 **Step 4 -- Deposit as a lender or underwriter**
 - Choose "Protect deposit" (lender) or "Underwrite" (underwriter)
-- Enter an amount and confirm in Freighter
+- Enter an amount and confirm in Varia
 
 **Step 5 -- Trigger a default** *(admin-only on the demo pool)*
 - The "Run simulate default" button on the app runs the full 4-step sequence: `poke > simulate_default > trigger > process_loss_event`
@@ -142,7 +142,7 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 
 **Step 6 -- Claim your payout**
 - After a loss event is processed, the claim button appears if your address has a claimable balance
-- Confirm in Freighter, receive USDC in the same transaction
+- Confirm in Varia, receive USDC in the same transaction
 
 ---
 
@@ -166,7 +166,7 @@ Covra is precise about what it protects against. These cases are explicitly outs
 | Blockchain | Stellar Testnet |
 | Lending protocol | Blend v2 |
 | Frontend | Next.js 16, Tailwind v4, Framer Motion |
-| Wallet | Freighter (Stellar Wallet SDK) |
+| Wallet | Varia (varialwallet.com) |
 | Chain reads | Direct RPC -- no indexer, no API keys |
 | Deployment | Vercel |
 

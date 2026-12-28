@@ -493,7 +493,7 @@ export default function AppPage() {
             style={{ background: isLoss ? "radial-gradient(ellipse at bottom, rgba(239,68,68,0.04) 0%, transparent 70%)" : "radial-gradient(ellipse at bottom, rgba(243,82,27,0.04) 0%, transparent 70%)" }} />
         </div>
 
-        <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 lg:px-12 py-24">
+        <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 lg:px-12 pt-32 pb-24 lg:pt-36">
           <div className="lg:max-w-[54%]">
 
           {/* Chain error */}
