@@ -117,10 +117,10 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 >
 > Watch the full walkthrough first: **https://youtu.be/kfuf5WEespg**
 
-> **Desktop only.** Varia is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Varia installed to sign transactions.
+> **Desktop only.** Varia (formerly Freighter) is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Varia installed to sign transactions.
 
 **Step 1 -- Set up Varia wallet**
-- Install Varia: https://varialwallet.com
+- Install Varia (formerly Freighter): https://varialwallet.com
 - Open Varia, go to **Settings > Network Settings**, switch to **Testnet**
 
 **Step 2 -- Fund your wallet**
