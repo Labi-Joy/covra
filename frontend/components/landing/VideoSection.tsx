@@ -4,7 +4,7 @@ import { useState } from "react";
 
 // After uploading to YouTube, replace this with your actual video ID
 // e.g. if your URL is youtube.com/watch?v=abc123XYZ  →  VIDEO_ID = "abc123XYZ"
-const VIDEO_ID = "YOUR_YOUTUBE_VIDEO_ID";
+const VIDEO_ID = "kfuf5WEespg";
 
 export function VideoSection() {
   const [playing, setPlaying] = useState(false);
@@ -49,7 +49,7 @@ export function VideoSection() {
               aria-label="Play video"
             >
               {/* Thumbnail */}
-              {VIDEO_ID !== "YOUR_YOUTUBE_VIDEO_ID" && (
+              {VIDEO_ID !== "kfuf5WEespg" && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={thumbUrl}
@@ -59,7 +59,7 @@ export function VideoSection() {
               )}
 
               {/* Branded overlay when no thumbnail yet */}
-              {VIDEO_ID === "YOUR_YOUTUBE_VIDEO_ID" && (
+              {VIDEO_ID === "kfuf5WEespg" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3"
                   style={{ background: "linear-gradient(135deg, #0A1E1E 0%, #083F3F 100%)" }}>
                   <div className="text-5xl font-bold tracking-tight" style={{ color: "#F2E0BC" }}>
