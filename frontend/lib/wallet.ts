@@ -5,14 +5,20 @@ import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { VarialModule } from "@creit.tech/stellar-wallets-kit/modules/varial";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
 
-// Patch VarialModule detection: also recognise window.stellar.provider = "varial"
-// for the desktop extension (the base isAvailable() only checks window.freighter).
+// Patch VarialModule detection: the base isAvailable() only checks window.freighter
+// via @stellar/freighter-api isConnected(). Varia may inject under window.varial or
+// window.stellar instead, so we check all known injection points before falling back.
 class PatchedVarialModule extends VarialModule {
   override async isAvailable(): Promise<boolean> {
     if (typeof window === "undefined") return false;
-    const provider = (window as unknown as { stellar?: { provider?: string; platform?: string } }).stellar;
-    if (provider?.provider === "varial" && provider?.platform !== "mobile") return true;
-    if (provider?.provider === "freighter" && provider?.platform !== "mobile") return true;
+    const win = window as unknown as Record<string, unknown> & {
+      stellar?: { provider?: string; platform?: string };
+    };
+    // Block mobile -- Varia mobile routes through WalletConnect, not the extension
+    if (win.stellar?.platform === "mobile") return false;
+    // Extension present: covers window.freighter (old name), window.varial (new name),
+    // and window.stellar (generic Stellar provider injection)
+    if (win.freighter || win.varial || win.stellar) return true;
     return super.isAvailable();
   }
 }
