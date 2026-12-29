@@ -94,7 +94,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
           <p className="text-xs font-mono uppercase tracking-wider" style={{ color: "rgba(242,224,188,0.65)" }}>Balances</p>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <img src="/xlm.png" alt="XLM" className="w-6 h-6 rounded-full object-cover" />
+              <img src="/xlm.png" alt="XLM" className="w-6 h-6 rounded-full object-contain" />
               <span className="text-sm" style={{ color: "rgba(242,224,188,0.85)" }}>XLM</span>
             </div>
             <span className="text-sm font-mono font-semibold" style={{ color: "#F2E0BC" }}>
@@ -103,7 +103,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <img src="/usdc.png" alt="USDC" className="w-6 h-6 rounded-full object-cover" />
+              <img src="/usdc.png" alt="USDC" className="w-6 h-6 rounded-full object-contain" />
               <span className="text-sm" style={{ color: "rgba(242,224,188,0.85)" }}>Test USDC</span>
             </div>
             <span className="text-sm font-mono font-semibold" style={{ color: "#F2E0BC" }}>
