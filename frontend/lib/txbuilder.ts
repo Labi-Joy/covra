@@ -27,7 +27,7 @@ async function buildAndSign(
     networkPassphrase: Networks.TESTNET,
   })
     .addOperation(contract.call(method, ...args))
-    .setTimeout(30)
+    .setTimeout(300)
     .build();
 
   const simResult = await server.simulateTransaction(tx);

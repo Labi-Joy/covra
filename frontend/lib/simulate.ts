@@ -15,7 +15,7 @@ async function call(
   const contract = new Contract(contractId);
   const tx = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: Networks.TESTNET })
     .addOperation(contract.call(method, ...args))
-    .setTimeout(30)
+    .setTimeout(300)
     .build();
   const sim = await server.simulateTransaction(tx);
   if (!SorobanRpc.Api.isSimulationSuccess(sim)) {
