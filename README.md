@@ -11,7 +11,7 @@
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2016-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![Hackathon](https://img.shields.io/badge/Stellar%20Hacks-Full%20Orbit-F3521B?style=flat-square)](https://stellar.org/blog/developers/stellar-hacks-full-orbit)
 
-**[Live Demo](https://app.covra.xyz) &nbsp;|&nbsp; [Watch the 2-min explainer](https://youtu.be/kfuf5WEespg) &nbsp;|&nbsp; [Stellar Expert (Testnet)](https://stellar.expert/explorer/testnet)**
+**[Live Demo](https://covra-protocol.vercel.app) &nbsp;|&nbsp; [Watch the 2-min explainer](https://youtu.be/kfuf5WEespg) &nbsp;|&nbsp; [Stellar Expert (Testnet)](https://stellar.expert/explorer/testnet)**
 
 </div>
 
@@ -113,7 +113,7 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 
 ## Trying the Demo
 
-> The app is live at **https://app.covra.xyz**
+> The app is live at **https://covra-protocol.vercel.app**
 >
 > Watch the full walkthrough first: **https://youtu.be/kfuf5WEespg**
 
