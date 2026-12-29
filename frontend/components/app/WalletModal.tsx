@@ -103,7 +103,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <img src="/usdc.png" alt="USDC" className="w-4 h-4 rounded-full object-contain" />
+              <img src="/usdc.png" alt="USDC" className="rounded-full object-contain" style={{ width: "18px", height: "18px" }} />
               <span className="text-sm" style={{ color: "rgba(242,224,188,0.85)" }}>Test USDC</span>
             </div>
             <span className="text-sm font-mono font-semibold" style={{ color: "#F2E0BC" }}>
