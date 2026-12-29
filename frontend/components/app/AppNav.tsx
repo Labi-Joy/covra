@@ -62,7 +62,7 @@ export function AppNav({ walletAddress, usdcBalance, onConnect, onDisconnect }: 
               {[
                 { label: "Dashboard", href: "#hero" },
                 { label: "Deposit", href: "#deposit" },
-                { label: "Demo", href: "#demo" },
+                { label: "Simulate", href: "#simulate" },
               ].map((l) => (
                 <a key={l.label} href={l.href}
                   className="text-sm text-foreground/50 hover:text-foreground transition-colors relative group">
