@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { useApp } from "@/lib/appContext";
 import { fmt2, fmtRate } from "@/lib/formatters";
+import { WalletModal } from "@/components/app/WalletModal";
 
 const NAV_ITEMS = [
   {
@@ -57,110 +58,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/app/simulate": "Simulate",
   "/app/activity": "Activity",
 };
-
-function DisconnectPopup({
-  walletAddress,
-  usdcBalance,
-  onDisconnect,
-  onClose,
-}: {
-  walletAddress: string;
-  usdcBalance: bigint;
-  onDisconnect: () => void;
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-start lg:items-center lg:justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div
-        ref={ref}
-        className="relative rounded-2xl p-5 shadow-2xl w-[300px] m-4"
-        style={{ background: "#083F3F", border: "1px solid rgba(242,224,188,0.12)" }}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-[13px] font-sans font-semibold" style={{ color: "#F2E0BC" }}>
-            Wallet connected
-          </span>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg transition-colors"
-            style={{ color: "rgba(242,224,188,0.4)" }}
-            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "#F2E0BC")}
-            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.4)")}
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Address */}
-        <div
-          className="rounded-xl px-4 py-3 mb-3"
-          style={{ background: "rgba(242,224,188,0.05)", border: "1px solid rgba(242,224,188,0.08)" }}
-        >
-          <p className="text-[10px] font-mono uppercase tracking-widest mb-1" style={{ color: "rgba(242,224,188,0.3)" }}>
-            Address
-          </p>
-          <p className="text-[13px] font-mono break-all" style={{ color: "#F2E0BC" }}>
-            {walletAddress.slice(0, 10)}...{walletAddress.slice(-6)}
-          </p>
-        </div>
-
-        {/* Balance */}
-        <div
-          className="rounded-xl px-4 py-3 mb-4"
-          style={{ background: "rgba(242,224,188,0.05)", border: "1px solid rgba(242,224,188,0.08)" }}
-        >
-          <p className="text-[10px] font-mono uppercase tracking-widest mb-1" style={{ color: "rgba(242,224,188,0.3)" }}>
-            Balance
-          </p>
-          <p className="text-[16px] font-bold font-mono" style={{ color: "#F2E0BC" }}>
-            {fmt2(usdcBalance)} <span className="text-[12px] font-normal" style={{ color: "rgba(242,224,188,0.4)" }}>USDC</span>
-          </p>
-        </div>
-
-        {/* Actions */}
-        <button
-          onClick={() => { onDisconnect(); onClose(); }}
-          className="w-full py-2.5 rounded-xl text-[13px] font-sans font-semibold transition-all"
-          style={{ background: "rgba(239,68,68,0.12)", color: "#EF4444", border: "1px solid rgba(239,68,68,0.2)" }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(239,68,68,0.2)")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(239,68,68,0.12)")}
-        >
-          Disconnect wallet
-        </button>
-        <button
-          onClick={onClose}
-          className="w-full py-2 mt-2 rounded-xl text-[12px] font-sans transition-all"
-          style={{ color: "rgba(242,224,188,0.35)" }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.7)")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.35)")}
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
@@ -352,8 +249,8 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
       </aside>
 
       {showDisconnect && walletAddress && (
-        <DisconnectPopup
-          walletAddress={walletAddress}
+        <WalletModal
+          address={walletAddress}
           usdcBalance={usdcBalance}
           onDisconnect={handleDisconnect}
           onClose={() => setShowDisconnect(false)}
@@ -446,8 +343,8 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
       </header>
 
       {showDisconnect && walletAddress && (
-        <DisconnectPopup
-          walletAddress={walletAddress}
+        <WalletModal
+          address={walletAddress}
           usdcBalance={usdcBalance}
           onDisconnect={handleDisconnect}
           onClose={() => setShowDisconnect(false)}
