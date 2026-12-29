@@ -105,7 +105,7 @@ function TriggerVisual({ light }: { light?: boolean }) {
 
   return (
     <div className="w-full h-full flex flex-col justify-center px-2 select-none">
-      <svg viewBox="0 0 180 130" className="w-full" style={{ maxHeight: "320px" }}>
+      <svg viewBox="0 0 180 130" className="w-full" style={{ maxHeight: "250px" }}>
         {[30, 50, 70, 90].map(y => (
           <line key={y} x1="10" y1={y} x2="170" y2={y} stroke={lineBase} strokeWidth="1" />
         ))}
@@ -261,7 +261,7 @@ function BentoCard({ card, i }: { card: Card; i: number }) {
         </div>
 
         {/* Visual block */}
-        <div className="flex-1 min-h-[280px] px-4 pb-6" style={{ color: textHi }}>
+        <div className="flex-1 min-h-[240px] px-4 pb-6" style={{ color: textHi }}>
           {card.visual === "oracle"   && <OracleVisual />}
           {card.visual === "premium" && <PremiumVisual />}
           {card.visual === "trigger" && <TriggerVisual light={card.lightBg} />}
