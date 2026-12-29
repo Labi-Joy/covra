@@ -38,10 +38,12 @@ function WriteDownSimulator({
 }) {
   const covered = Number(coveredAmt) / 1e7;
   const premium = Number(premiumPaid) / 1e7;
+
+  // Covra covers 90% of the write-down loss
   const loss = covered * pct / 100;
+  const pay = pct >= 0.1 ? loss * 0.9 : 0;
   const withoutCovra = covered - loss;
-  const covraPays = loss;
-  const withCovra = covered - premium;
+  const withCovra = withoutCovra + pay - premium;
 
   return (
     <div className="rounded-2xl p-6 lg:p-8 mt-5" style={{ background: "#FEF9EE" }}>
@@ -93,12 +95,12 @@ function WriteDownSimulator({
 
       {/* Three outcome cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Without Covra */}
+        {/* Without Covra — always red to signal unprotected exposure */}
         <div className="rounded-xl p-5 bg-white border" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
           <p className="text-sm font-sans font-semibold mb-3" style={{ color: "rgba(17,17,16,0.5)" }}>
             Without Covra
           </p>
-          <p className="text-2xl font-bold font-mono" style={{ color: pct > 0 ? "#EF4444" : "#111110" }}>
+          <p className="text-2xl font-bold font-mono" style={{ color: "#B42318" }}>
             {fmtFloat(withoutCovra)}
           </p>
         </div>
@@ -119,7 +121,7 @@ function WriteDownSimulator({
             Covra pays you up to
           </p>
           <p className="text-2xl font-bold font-mono" style={{ color: "#F2E0BC" }}>
-            {fmtFloat(covraPays)}
+            {fmtFloat(pay)}
           </p>
         </div>
       </div>
@@ -144,8 +146,9 @@ export default function AppOverviewPage() {
     refreshWallet,
   } = useApp();
 
-  // Simulator pct lifted to page level so hero + cards stay in sync
+  // Simulator pct — drives hero + cards in sync
   const [simPct, setSimPct] = useState(0);
+  const isSimulating = simPct >= 0.1;
 
   // ── Derived chain values ────────────────────────────────────────────────────
 
@@ -158,15 +161,20 @@ export default function AppOverviewPage() {
   const triggerFloat = cpFloat * 0.999;
   const isAboveTrigger = bRateFloat >= triggerFloat || bRateFloat === 0;
 
-  // Simulated b_rate — slider drives this; at 0% it equals the live rate
-  const simulatedBRateFloat = bRateFloat * (1 - simPct / 100);
-  const displayBRateFloat = simPct > 0 ? simulatedBRateFloat : bRateFloat;
+  // Simulated b_rate always starts from checkpoint, not current rate
+  // (simulates "what if a write-down of X% occurred from the healthy baseline")
+  const displayBRateFloat = isSimulating
+    ? cpFloat * (1 - simPct / 100)
+    : bRateFloat;
   const displayIsAboveTrigger = displayBRateFloat >= triggerFloat || displayBRateFloat === 0;
 
-  // Bar fill based on the displayed (possibly simulated) rate
+  // Rate bar fill based on displayed (possibly simulated) rate
   const displayBarPct = cpFloat > BAR_MIN
     ? Math.max(0, Math.min(100, ((displayBRateFloat - BAR_MIN) / (cpFloat - BAR_MIN)) * 100))
     : 50;
+
+  // Tone: green when safe, salmon when in loss territory — matches concept
+  const rateTone = displayIsAboveTrigger ? "#6EE7B7" : "#FF9B85";
 
   // Vault health
   const uvUsdc = data?.uvault.totalAssets ?? 0n;
@@ -188,23 +196,19 @@ export default function AppOverviewPage() {
   const timeLeftSec = lenderPosition
     ? Math.max(0, Number(lenderPosition.coverExpiry) - Date.now() / 1000)
     : 0;
-  const isExpiringSoon = timeLeftSec > 0 && timeLeftSec < 2 * 86400;
   const renewalCost = coveredAmt > 0n ? calcPremium(coveredAmt) : 0n;
 
   // Simulator inputs
-  const SAMPLE_COVERED = 10_000_000_000n; // 1,000.00 USDC in 7-decimal
-  const SAMPLE_PREMIUM = calcPremium(SAMPLE_COVERED); // ≈0.58 USDC (3% annual, 7-day cover)
+  const SAMPLE_COVERED = 10_000_000_000n;
+  const SAMPLE_PREMIUM = calcPremium(SAMPLE_COVERED);
   const isSample = !lenderPosition || coveredAmt === 0n;
   const simCovered = isSample ? SAMPLE_COVERED : coveredAmt;
   const simPremium = isSample ? SAMPLE_PREMIUM : lenderPosition!.premiumPaid;
 
-  // Simulated payout from slider (uses same covered basis as simulator cards)
+  // Simulated payout (90% coverage rule)
   const simCoveredFloat = Number(simCovered) / 1e7;
-  const simPayoutFloat = simCoveredFloat * simPct / 100;
-  const simPayoutBig = BigInt(Math.round(simPayoutFloat * 1e7));
-
-  // For claimable state: show simulated amount when slider is active, else real on-chain claimable
-  const displayClaimable = simPct > 0 ? simPayoutBig : claimable;
+  const simLoss = simCoveredFloat * simPct / 100;
+  const simPay = isSimulating ? simLoss * 0.9 : 0;
 
   // Recent loss events
   const recentEvents = data?.lossEvents.slice().reverse().slice(0, 3) ?? [];
@@ -230,46 +234,62 @@ export default function AppOverviewPage() {
   // ── Hero state ──────────────────────────────────────────────────────────────
 
   type HeroState = "loading" | "no-wallet" | "claimable" | "covered" | "exposed";
-  let state: HeroState = "loading";
+  let realState: HeroState = "loading";
   if (!chainLoading) {
-    if (!walletAddress) state = "no-wallet";
-    else if (claimable > 0n) state = "claimable";
-    else if (lenderPosition && coveredAmt > 0n) state = "covered";
-    else state = "exposed";
+    if (!walletAddress) realState = "no-wallet";
+    else if (claimable > 0n) realState = "claimable";
+    else if (lenderPosition && coveredAmt > 0n) realState = "covered";
+    else realState = "exposed";
   }
 
-  const badgeDot: Record<HeroState, string> = {
-    loading: "rgba(242,224,188,0.3)",
-    "no-wallet": "rgba(242,224,188,0.3)",
-    claimable: "#F3521B",
-    covered: isExpiringSoon ? "#F3521B" : "#10B981",
-    exposed: "#EF4444",
-  };
-  const badgeText: Record<HeroState, string> = {
-    loading: "Loading...",
-    "no-wallet": "Not connected",
-    claimable: "Loss event",
-    covered: `Covered · ${fmtDuration(timeLeftSec)}`,
-    exposed: "Not covered",
-  };
-  const headline: Record<HeroState, string> = {
-    loading: "Fetching chain data...",
-    "no-wallet": "Connect to see your position.",
-    claimable: `${fmt2(displayClaimable)} USDC to claim.`,
-    covered: "You're covered. Sleep easy.",
-    exposed: "You're exposed.",
-  };
-  const subline: Record<HeroState, string> = {
-    loading: "Connecting to Stellar Testnet.",
-    "no-wallet": "Get default protection for your Blend deposits, or underwrite the pool.",
-    claimable: "The pool broke. Your payout is ready.",
-    covered: `${fmt2(coveredAmt)} USDC protected. Renew before the window ends.`,
-    exposed: "Your Blend deposit has no default protection. Get covered to sleep easy.",
-  };
+  // Slider puts everyone into simulation/loss-event mode
+  const heroIsLoss = isSimulating || realState === "claimable";
+
+  // Payout shown in hero: simulated when slider active, real when at 0
+  const heroPayFloat = isSimulating ? simPay : Number(claimable) / 1e7;
+
+  const badgeDot = heroIsLoss
+    ? "#F3521B"
+    : realState === "covered" ? "#6EE7B7"
+    : realState === "exposed" ? "#FF9B85"
+    : "rgba(242,224,188,0.3)";
+
+  const badgeText = heroIsLoss
+    ? "Loss event"
+    : realState === "covered" ? `Covered · ${fmtDuration(timeLeftSec)}`
+    : realState === "exposed" ? "Not covered"
+    : realState === "no-wallet" ? "Not connected"
+    : "Loading...";
+
+  const heroHeadline = chainLoading
+    ? "Fetching chain data..."
+    : heroIsLoss
+    ? "The pool broke. Your payout is ready."
+    : realState === "no-wallet" ? "Connect to see your cover."
+    : realState === "covered" ? "You're covered. Sleep easy."
+    : "You're exposed.";
+
+  const heroDetail = chainLoading
+    ? "Connecting to Stellar Testnet."
+    : heroIsLoss
+    ? `${fmtFloat(heroPayFloat)} USDC to claim.`
+    : realState === "no-wallet" ? "Or try the slider below first."
+    : realState === "covered" ? `${fmt2(coveredAmt)} USDC protected. Renew before the window ends.`
+    : "Your Blend deposit has no default protection. Get covered to sleep easy.";
 
   function HeroCTA() {
-    if (state === "loading") return null;
-    if (state === "no-wallet")
+    if (chainLoading) return null;
+    if (heroIsLoss)
+      return (
+        <button
+          onClick={realState === "claimable" && !isSimulating ? handleClaim : undefined}
+          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+          style={{ background: "#F3521B", color: "#F2E0BC" }}
+        >
+          Claim payout
+        </button>
+      );
+    if (realState === "no-wallet")
       return (
         <button
           onClick={handleConnect}
@@ -279,17 +299,7 @@ export default function AppOverviewPage() {
           Connect wallet
         </button>
       );
-    if (state === "claimable")
-      return (
-        <button
-          onClick={handleClaim}
-          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
-          style={{ background: "#F3521B", color: "#F2E0BC" }}
-        >
-          Claim payout
-        </button>
-      );
-    if (state === "covered")
+    if (realState === "covered")
       return (
         <Link
           href="/app/deposit"
@@ -332,51 +342,43 @@ export default function AppOverviewPage() {
             style={{ borderColor: "rgba(242,224,188,0.08)" }}
           >
             <div className="flex items-center gap-2 mb-5">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: badgeDot[state] }} />
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: badgeDot }} />
               <span className="text-[11px] font-mono uppercase tracking-widest" style={{ color: "rgba(242,224,188,0.5)" }}>
-                {badgeText[state]}
+                {badgeText}
               </span>
             </div>
 
-            {state === "loading" ? (
+            {chainLoading ? (
               <div className="space-y-3">
                 <div className="h-10 w-72 rounded-xl animate-pulse" style={{ background: "rgba(242,224,188,0.08)" }} />
                 <div className="h-4 w-52 rounded-lg animate-pulse" style={{ background: "rgba(242,224,188,0.05)" }} />
               </div>
             ) : (
               <>
-                {/* Subline first for claimable state to match concept order */}
-                {state === "claimable" && (
-                  <p className="text-sm font-sans mb-2" style={{ color: "rgba(242,224,188,0.5)" }}>
-                    {subline[state]}
-                  </p>
-                )}
                 <h1
                   className="text-3xl lg:text-[40px] font-bold font-sans leading-tight"
                   style={{ color: "#F2E0BC", letterSpacing: "-0.02em" }}
                 >
-                  {headline[state]}
+                  {heroHeadline}
                 </h1>
-                {state !== "claimable" && (
-                  <p className="text-sm font-sans mt-3 max-w-sm" style={{ color: "rgba(242,224,188,0.5)" }}>
-                    {subline[state]}
-                  </p>
-                )}
+                <p className="text-sm font-sans mt-3 max-w-sm" style={{ color: "rgba(242,224,188,0.5)" }}>
+                  {heroDetail}
+                </p>
                 <HeroCTA />
               </>
             )}
           </div>
 
-          {/* Right: b_rate — updates live with simulator slider */}
+          {/* Right: b_rate — updates with simulator slider */}
           <div className="p-8 lg:p-10 flex flex-col justify-center">
             <div className="flex items-center gap-2 mb-3">
               <p
                 className="text-[10px] font-mono uppercase tracking-widest"
                 style={{ color: "rgba(242,224,188,0.35)" }}
               >
-                {simPct > 0 ? "Simulated b_rate" : "Live b_rate"}
+                {isSimulating ? "Simulated b_rate" : "Live b_rate"}
               </p>
-              {simPct > 0 && (
+              {isSimulating && (
                 <span
                   className="text-[10px] font-mono px-1.5 py-0.5 rounded"
                   style={{ background: "rgba(243,82,27,0.2)", color: "#F3521B" }}
@@ -391,7 +393,7 @@ export default function AppOverviewPage() {
             ) : (
               <p
                 className="text-[64px] font-bold font-mono leading-none transition-all duration-150"
-                style={{ color: displayIsAboveTrigger ? "#10B981" : "#EF4444" }}
+                style={{ color: rateTone }}
               >
                 {displayBRateFloat.toFixed(4)}
               </p>
@@ -405,12 +407,8 @@ export default function AppOverviewPage() {
                 >
                   <div
                     className="absolute left-0 top-0 h-full rounded-full transition-all duration-150"
-                    style={{
-                      width: `${displayBarPct}%`,
-                      background: displayIsAboveTrigger ? "#10B981" : "#EF4444",
-                    }}
+                    style={{ width: `${displayBarPct}%`, background: rateTone }}
                   />
-                  {/* Trigger marker — fixed position, shows threshold */}
                   {cpFloat > BAR_MIN && (
                     <div
                       className="absolute top-0 bottom-0 w-px opacity-60"
@@ -455,30 +453,19 @@ export default function AppOverviewPage() {
           </h3>
           <div className="space-y-3 mb-5">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.5)" }}>
-                Protected deposits
-              </span>
+              <span className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.5)" }}>Protected deposits</span>
               <span className="text-sm font-bold font-mono" style={{ color: "#111110" }}>
-                {chainLoading
-                  ? "—"
-                  : pvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {chainLoading ? "—" : pvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.5)" }}>
-                Underwriting backstop
-              </span>
+              <span className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.5)" }}>Underwriting backstop</span>
               <span className="text-sm font-bold font-mono" style={{ color: "#111110" }}>
-                {chainLoading
-                  ? "—"
-                  : uvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {chainLoading ? "—" : uvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
           </div>
-          <div
-            className="h-2 rounded-full overflow-hidden mb-3"
-            style={{ background: "rgba(17,17,16,0.06)" }}
-          >
+          <div className="h-2 rounded-full overflow-hidden mb-3" style={{ background: "rgba(17,17,16,0.06)" }}>
             <div
               className="h-full rounded-full transition-all duration-700"
               style={{ width: `${backstopBarPct}%`, background: "#0D7170" }}
@@ -488,11 +475,7 @@ export default function AppOverviewPage() {
             {chainLoading
               ? "Loading..."
               : pvFloat > 0
-              ? `${backstopRatio.toFixed(0)}× backed. ${
-                  backstopRatio >= 1
-                    ? "Every covered deposit can be paid."
-                    : "Backstop below threshold — partial risk."
-                }`
+              ? `${backstopRatio.toFixed(0)}× backed. ${backstopRatio >= 1 ? "Every covered deposit can be paid." : "Backstop below threshold — partial risk."}`
               : "No deposits yet."}
           </p>
         </div>
@@ -506,11 +489,7 @@ export default function AppOverviewPage() {
           {chainLoading ? (
             <div className="space-y-4">
               {[80, 60, 70].map((w, i) => (
-                <div
-                  key={i}
-                  className="h-4 rounded-lg animate-pulse"
-                  style={{ width: `${w}%`, background: "rgba(17,17,16,0.06)" }}
-                />
+                <div key={i} className="h-4 rounded-lg animate-pulse" style={{ width: `${w}%`, background: "rgba(17,17,16,0.06)" }} />
               ))}
             </div>
           ) : (
@@ -518,7 +497,7 @@ export default function AppOverviewPage() {
               {lenderPosition && coveredAmt > 0n && (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#10B981" }} />
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#6EE7B7" }} />
                     <span className="text-sm font-sans truncate" style={{ color: "rgba(17,17,16,0.65)" }}>
                       Cover active · {fmt2(coveredAmt)} USDC
                     </span>
@@ -532,14 +511,11 @@ export default function AppOverviewPage() {
               {recentEvents.map((ev) => {
                 const ageH = Math.round((Date.now() / 1000 - Number(ev.timestamp)) / 3600);
                 const ageLabel = ageH < 24 ? `${ageH}h ago` : `${Math.round(ageH / 24)}d ago`;
-                const drop = (
-                  ((Number(ev.rateAfter) - Number(ev.rateBefore)) / Number(ev.rateBefore)) *
-                  100
-                ).toFixed(1);
+                const drop = (((Number(ev.rateAfter) - Number(ev.rateBefore)) / Number(ev.rateBefore)) * 100).toFixed(1);
                 return (
                   <div key={ev.index} className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#EF4444" }} />
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#FF9B85" }} />
                       <span className="text-sm font-sans truncate" style={{ color: "rgba(17,17,16,0.65)" }}>
                         Loss event · b_rate {drop}%
                       </span>
@@ -552,15 +528,10 @@ export default function AppOverviewPage() {
               })}
 
               {recentEvents.length === 0 && !(lenderPosition && coveredAmt > 0n) && (
-                <p className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>
-                  No activity yet.
-                </p>
+                <p className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>No activity yet.</p>
               )}
-
               {recentEvents.length === 0 && (
-                <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>
-                  No loss events recorded on this pool.
-                </p>
+                <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>No loss events recorded on this pool.</p>
               )}
             </div>
           )}

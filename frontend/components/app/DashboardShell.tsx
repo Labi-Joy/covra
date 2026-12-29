@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { useApp } from "@/lib/appContext";
-import { fmt2, fmtRate } from "@/lib/formatters";
+import { fmt2 } from "@/lib/formatters";
 import { WalletModal } from "@/components/app/WalletModal";
 
 const NAV_ITEMS = [
@@ -61,12 +61,7 @@ const PAGE_TITLES: Record<string, string> = {
 
 function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
-  const { data, chainLoading, walletAddress, usdcBalance, handleConnect, handleDisconnect } = useApp();
-  const isLoss = (data?.lossEvents.length ?? 0) > 0;
-
-  const rateFloat = data ? Number(data.bRate) / 1e12 : 0;
-  const cpFloat = data ? Number(data.marketState.checkpointRate) / 1e12 : 0;
-  const rateChangeBps = cpFloat > 0 ? Math.round(((rateFloat - cpFloat) / cpFloat) * 10_000) : 0;
+  const { walletAddress, handleConnect, handleDisconnect } = useApp();
 
   return (
     <>
@@ -144,111 +139,46 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
           </ul>
         </nav>
 
-        {/* Protocol card */}
-        <div className="px-5 pb-5">
-          <div
-            className="rounded-2xl p-5"
-            style={{ background: "rgba(242,224,188,0.04)", border: "1px solid rgba(242,224,188,0.08)" }}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: "rgba(242,224,188,0.3)" }}>
-                Protocol
-              </span>
-              <span
-                className="inline-flex items-center gap-1.5 text-[11px] font-sans px-2 py-0.5 rounded-full"
-                style={
-                  isLoss
-                    ? { background: "rgba(239,68,68,0.15)", color: "#EF4444" }
-                    : { background: "rgba(16,185,129,0.15)", color: "#10B981" }
-                }
-              >
-                <span
-                  className="inline-flex rounded-full h-1.5 w-1.5"
-                  style={{ background: isLoss ? "#EF4444" : "#10B981" }}
-                />
-                {chainLoading ? "..." : isLoss ? "Loss event" : "Healthy"}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <p className="text-[10px] font-mono uppercase tracking-widest mb-1" style={{ color: "rgba(242,224,188,0.25)" }}>
-                  b_rate
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="text-[22px] font-bold font-mono leading-none" style={{ color: "#F2E0BC" }}>
-                    {chainLoading ? "—" : fmtRate(data?.bRate ?? 0n)}
-                  </span>
-                  {!chainLoading && data && (
-                    <span
-                      className="text-[10px] font-mono px-1.5 py-0.5 rounded"
-                      style={{
-                        background: rateChangeBps >= 0 ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)",
-                        color: rateChangeBps >= 0 ? "#10B981" : "#EF4444",
-                      }}
-                    >
-                      {rateChangeBps > 0 ? "+" : ""}{rateChangeBps} bps
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="h-px" style={{ background: "rgba(242,224,188,0.06)" }} />
-
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.3)" }}>Network</span>
-                <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.5)" }}>
-                  <span style={{ color: "#F3521B" }}>●</span> Stellar Testnet
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Spacer */}
         <div className="flex-1" />
 
         {/* Wallet */}
         <div className="px-5 pb-6 pt-4 border-t" style={{ borderColor: "rgba(242,224,188,0.08)" }}>
           {walletAddress ? (
-            <div
-              className="rounded-xl px-4 py-4"
-              style={{ background: "rgba(242,224,188,0.06)", border: "1px solid rgba(242,224,188,0.1)" }}
-            >
+            <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse" style={{ background: "#10B981" }} />
-                <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: "rgba(242,224,188,0.4)" }}>
+                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#6EE7B7" }} />
+                <span className="text-[11px] font-sans" style={{ color: "rgba(242,224,188,0.5)" }}>
                   Wallet connected
                 </span>
               </div>
-              <p className="text-[13px] font-mono mb-3" style={{ color: "#F2E0BC" }}>
+              <p className="text-[13px] font-mono font-bold mb-3" style={{ color: "#F2E0BC" }}>
                 {walletAddress.slice(0, 6)}...{walletAddress.slice(-4)}
               </p>
               <button
                 onClick={handleDisconnect}
-                className="w-full py-2 rounded-lg text-[12px] font-sans font-medium border transition-all"
-                style={{ background: "rgba(242,224,188,0.12)", borderColor: "rgba(242,224,188,0.18)", color: "#F2E0BC" }}
+                className="w-full py-2 rounded-xl text-[13px] font-sans font-bold border transition-all"
+                style={{ borderColor: "#B42318", color: "#B42318", background: "transparent" }}
                 onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = "rgba(239,68,68,0.15)";
-                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(239,68,68,0.4)";
-                  (e.currentTarget as HTMLElement).style.color = "#EF4444";
+                  (e.currentTarget as HTMLElement).style.background = "rgba(180,35,24,0.1)";
                 }}
                 onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = "rgba(242,224,188,0.12)";
-                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(242,224,188,0.18)";
-                  (e.currentTarget as HTMLElement).style.color = "#F2E0BC";
+                  (e.currentTarget as HTMLElement).style.background = "transparent";
                 }}
               >
-                Disconnect
+                Disconnect wallet
               </button>
+              <p className="text-[11px] font-sans mt-2 text-center" style={{ color: "rgba(242,224,188,0.25)" }}>
+                Stellar Testnet
+              </p>
             </div>
           ) : (
             <button
               onClick={handleConnect}
-              className="w-full py-3.5 rounded-xl text-[14px] font-sans font-semibold transition-all"
-              style={{ background: "#0D7170", color: "#F2E0BC" }}
-              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "#0a5f5e")}
-              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "#0D7170")}
+              className="w-full py-3 rounded-xl text-[14px] font-sans font-bold border transition-all"
+              style={{ border: "1px solid rgba(242,224,188,0.2)", color: "#F2E0BC", background: "transparent" }}
+              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(242,224,188,0.07)")}
+              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "transparent")}
             >
               Connect wallet
             </button>
@@ -261,10 +191,9 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
 
 function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
   const pathname = usePathname();
-  const { data, chainLoading, walletAddress, usdcBalance, handleConnect, handleDisconnect } = useApp();
+  const { walletAddress, usdcBalance, handleConnect, handleDisconnect } = useApp();
   const [showDisconnect, setShowDisconnect] = useState(false);
   const title = PAGE_TITLES[pathname] ?? "App";
-  const isLoss = (data?.lossEvents.length ?? 0) > 0;
 
   return (
     <>
@@ -293,50 +222,26 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {!chainLoading && (
-            <span
-              className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-sans px-3 py-1.5 rounded-full font-medium"
-              style={
-                isLoss
-                  ? { background: "rgba(239,68,68,0.08)", color: "#EF4444", border: "1px solid rgba(239,68,68,0.15)" }
-                  : { background: "rgba(16,185,129,0.08)", color: "#10B981", border: "1px solid rgba(16,185,129,0.15)" }
-              }
-            >
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: isLoss ? "#EF4444" : "#10B981" }} />
-              {isLoss ? "Loss recorded" : "Pool healthy"}
-            </span>
-          )}
-          <span
-            className="hidden sm:inline-flex text-[11px] font-mono px-2.5 py-1.5 rounded-full"
-            style={{ background: "rgba(243,82,27,0.08)", color: "#F3521B", border: "1px solid rgba(243,82,27,0.12)" }}
-          >
-            Testnet
+        <div className="flex items-center gap-3">
+          <span className="hidden sm:block text-[12px] font-sans" style={{ color: "rgba(17,17,16,0.35)" }}>
+            {walletAddress ? "Testnet" : "Sample data · Testnet"}
           </span>
           <button
             onClick={() => walletAddress ? setShowDisconnect(true) : handleConnect()}
-            className="text-[13px] font-mono px-4 py-2 rounded-xl border transition-all font-medium"
-            style={{
-              borderColor: walletAddress ? "rgba(13,113,112,0.3)" : "rgba(17,17,16,0.15)",
-              color: walletAddress ? "#0D7170" : "rgba(17,17,16,0.5)",
-              background: walletAddress ? "rgba(13,113,112,0.06)" : "transparent",
-            }}
-            onMouseEnter={(e) => {
-              if (!walletAddress) {
-                (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.4)";
-                (e.currentTarget as HTMLElement).style.color = "#0D7170";
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!walletAddress) {
-                (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.15)";
-                (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.5)";
-              }
-            }}
+            className="flex items-center gap-1.5 text-[13px] font-sans font-bold px-4 py-2 rounded-xl border transition-all"
+            style={{ borderColor: "rgba(17,17,16,0.15)", color: "#111110", background: "#fff" }}
+            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.3)")}
+            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.15)")}
           >
-            {walletAddress
-              ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`
-              : "Connect wallet"}
+            {walletAddress ? (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#6EE7B7" }} />
+                {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)}
+                <span style={{ color: "rgba(17,17,16,0.4)" }}>▾</span>
+              </>
+            ) : (
+              "Connect wallet"
+            )}
           </button>
         </div>
       </header>
