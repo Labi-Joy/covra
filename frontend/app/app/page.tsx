@@ -273,9 +273,14 @@ function SimulateDefaultButton({ walletAddress, onConnect, onDone, sign }: {
       ["trigger", () => triggerMarket(walletAddress, sign)],
     ];
     for (const [key, fn] of preSteps) {
+      const step = SIM_STEPS.find(s => s.key === key);
       setStep(key, "loading");
       try { await fn(); setStep(key, "success"); }
-      catch (e) { setStep(key, "error", e instanceof Error ? e.message : "Failed"); setRunning(false); return; }
+      catch (e) {
+        setStep(key, "error", e instanceof Error ? e.message : "Failed");
+        if (!step?.adminOnly) { setRunning(false); return; }
+        // admin-only steps are expected to fail for non-deployer wallets -- continue
+      }
     }
     setStep("process", "loading");
     try {
