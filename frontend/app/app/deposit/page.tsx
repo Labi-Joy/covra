@@ -6,7 +6,7 @@ import { useApp, ChainData } from "@/lib/appContext";
 import { claimPayout, depositToPVault, depositToUVault } from "@/lib/txbuilder";
 import { pokeMarket, mintTestUsdc } from "@/lib/simulate";
 import { calcPremium } from "@/lib/chain";
-import { fmt2, fmtRate } from "@/lib/formatters";
+import { fmt2 } from "@/lib/formatters";
 import { LenderPosition } from "@/lib/chain";
 
 // ── Active cover card ─────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ function ActiveCoverCard({ lenderPosition, data }: { lenderPosition: LenderPosit
 
   return (
     <div
-      className="border rounded-xl p-5 bg-white shadow-sm"
+      className="border rounded-xl p-5 bg-white"
       style={{ borderColor: "rgba(13,113,112,0.2)" }}
     >
       <div className="flex items-center gap-2 mb-3">
@@ -188,60 +188,48 @@ export default function DepositPage() {
     }
   }
 
-  return (
-    <div className="px-6 lg:px-8 py-6 max-w-5xl font-sans">
-      <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
+  const isDisabled = !!walletAddress && (depositAmountRaw === 0n || depositLoading);
 
-        {/* Left column */}
+  return (
+    <div className="px-6 lg:px-8 py-7 max-w-4xl font-sans">
+
+      {/* Tab switcher */}
+      <div className="flex gap-2 mb-6">
+        {(["protect", "underwrite"] as const).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold font-sans transition-all"
+            style={
+              tab === t
+                ? t === "protect"
+                  ? { background: "#0D7170", color: "#fff" }
+                  : { background: "#F3521B", color: "#fff" }
+                : { border: "1px solid rgba(17,17,16,0.15)", color: "rgba(17,17,16,0.5)" }
+            }
+          >
+            {t === "protect" ? "Get covered" : "Underwrite"}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
+
+        {/* Left column: form */}
         <div>
 
-          {/* Token header */}
-          <div className="mb-6">
-            <div className="flex items-center gap-3">
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-                style={{ background: "rgba(13,113,112,0.1)", border: "1px solid rgba(13,113,112,0.2)" }}
-              >
-                <Image src="/usdc.png" alt="USDC" width={18} height={18} className="rounded-full" />
-              </div>
-              <div>
-                <p className="text-base font-bold font-mono" style={{ color: "#111110" }}>USDC</p>
-                <p className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Stellar Testnet</p>
-              </div>
-            </div>
-
-            {/* Tab switcher */}
-            <div className="flex gap-2 mt-4">
-              {(["protect", "underwrite"] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className="px-5 py-2 text-sm font-sans font-medium rounded-full transition-all border"
-                  style={
-                    tab === t
-                      ? { borderColor: "#0D7170", background: "#0D7170", color: "#FAFAF8" }
-                      : { borderColor: "rgba(17,17,16,0.15)", color: "rgba(17,17,16,0.5)" }
-                  }
-                >
-                  {t === "protect" ? "Covered deposit" : "Underwrite"}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Amount input card */}
+          {/* Amount card */}
           <div
-            className="bg-white border rounded-xl p-6 shadow-sm mb-4"
-            style={{ borderColor: "rgba(17,17,16,0.1)" }}
+            className="border border-foreground/10 rounded-2xl bg-white p-6"
           >
             {/* Top row */}
-            <div className="flex items-center justify-between mb-4">
-              <label className="text-xs font-mono uppercase tracking-[0.1em]" style={{ color: "rgba(17,17,16,0.35)" }}>
-                Amount
+            <div className="flex justify-between items-center mb-4">
+              <label className="text-[11px] font-mono uppercase tracking-[0.1em]" style={{ color: "rgba(17,17,16,0.4)" }}>
+                AMOUNT
               </label>
               {walletAddress && (
                 <span
-                  className="text-xs font-mono px-2 py-1 rounded-full"
+                  className="text-[11px] font-mono px-2 py-0.5 rounded-full"
                   style={{ background: "rgba(17,17,16,0.05)", color: "rgba(17,17,16,0.4)" }}
                 >
                   Balance: {fmt2(usdcBalance)} USDC
@@ -249,30 +237,45 @@ export default function DepositPage() {
               )}
             </div>
 
-            {/* Big input */}
-            <div className="flex items-baseline gap-3 mb-4 pb-4 border-b" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+            {/* Input row */}
+            <div
+              className="flex items-baseline gap-3 border-b pb-5 mb-4"
+              style={{ borderColor: "rgba(17,17,16,0.08)" }}
+            >
               <input
-                type="number"
-                min="0"
+                type="text"
+                inputMode="decimal"
+                pattern="[0-9]*\.?[0-9]*"
                 value={depositInput}
-                onChange={(e) => setDepositInput(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "" || /^\d*\.?\d*$/.test(v)) setDepositInput(v);
+                }}
                 placeholder="0.00"
-                className="flex-1 text-5xl font-bold font-mono bg-transparent focus:outline-none"
-                style={{ color: depositInput ? "#111110" : "rgba(0,0,0,0.1)" }}
+                className="flex-1 text-[48px] font-bold font-mono bg-transparent outline-none placeholder:text-foreground/15"
+                style={{ color: depositInput ? "#111110" : undefined }}
               />
-              <span className="text-sm font-mono shrink-0" style={{ color: "rgba(17,17,16,0.3)" }}>USDC</span>
+              <span className="text-sm font-mono shrink-0 mb-2" style={{ color: "rgba(17,17,16,0.3)" }}>
+                USDC
+              </span>
             </div>
 
             {/* Quick amounts */}
-            <div className="flex gap-2 flex-wrap mb-4">
+            <div className="flex flex-wrap gap-2">
               {["100", "500", "1000"].map((amt) => (
                 <button
                   key={amt}
                   onClick={() => setDepositInput(amt)}
-                  className="px-3 py-1.5 text-xs font-mono rounded-full border transition-all"
+                  className="px-3 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer"
                   style={{ borderColor: "rgba(17,17,16,0.12)", color: "rgba(17,17,16,0.45)" }}
-                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.3)")}
-                  onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)")}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.5)";
+                    (e.currentTarget as HTMLElement).style.color = "#0D7170";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)";
+                    (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.45)";
+                  }}
                 >
                   {amt}
                 </button>
@@ -280,30 +283,36 @@ export default function DepositPage() {
               {walletAddress && usdcBalance > 0n && (
                 <button
                   onClick={() => setDepositInput((Number(usdcBalance) / 10_000_000).toString())}
-                  className="px-3 py-1.5 text-xs font-mono rounded-full border transition-all"
+                  className="px-3 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer"
                   style={{ borderColor: "rgba(17,17,16,0.12)", color: "rgba(17,17,16,0.45)" }}
-                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.3)")}
-                  onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)")}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.5)";
+                    (e.currentTarget as HTMLElement).style.color = "#0D7170";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)";
+                    (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.45)";
+                  }}
                 >
                   Max
                 </button>
               )}
             </div>
 
-            {/* APY/cost badge */}
+            {/* Cost/APY badge */}
             {tab === "protect" ? (
               <span
-                className="inline-flex text-xs font-sans px-2.5 py-1 rounded-full"
+                className="mt-3 inline-flex items-center gap-2 text-xs font-sans px-3 py-1.5 rounded-full"
                 style={{ background: "rgba(243,82,27,0.08)", color: "#F3521B" }}
               >
-                Annual cost: 3.00%
+                Annual cost: 3.00% · 7-day cover window
               </span>
             ) : (
               <span
-                className="inline-flex text-xs font-sans px-2.5 py-1 rounded-full"
+                className="mt-3 inline-flex items-center gap-2 text-xs font-sans px-3 py-1.5 rounded-full"
                 style={{ background: "rgba(13,113,112,0.08)", color: "#0D7170" }}
               >
-                {estUvApy !== null ? `Est. APY: ${estUvApy.toFixed(2)}%` : "Earn premium from lenders"}
+                Est. APY: {estUvApy?.toFixed(2) ?? "—"}% · From lender premiums
               </span>
             )}
           </div>
@@ -311,41 +320,37 @@ export default function DepositPage() {
           {/* Summary card */}
           {depositAmountRaw > 0n && (
             <div
-              className="bg-white border rounded-xl p-5 shadow-sm mb-4"
-              style={{ borderColor: "rgba(17,17,16,0.1)" }}
+              className="border border-foreground/8 rounded-xl p-5 bg-white mt-4"
             >
               {tab === "protect" ? (
                 <>
                   <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Cover window</span>
+                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Cover window</span>
                     <span className="font-mono font-medium" style={{ color: "#111110" }}>7 days</span>
                   </div>
                   <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Premium (3% annual)</span>
+                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Premium (3% annual)</span>
                     <span className="font-mono font-medium" style={{ color: "#F3521B" }}>{fmt2(calcPremium(depositAmountRaw))} USDC</span>
                   </div>
                   <div className="flex justify-between py-2 text-sm">
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Net deposit</span>
+                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Net deposit</span>
                     <span className="font-mono font-semibold" style={{ color: "#111110" }}>{fmt2(depositAmountRaw - calcPremium(depositAmountRaw))} USDC</span>
                   </div>
-                  <p className="text-xs font-sans pt-3 mt-1 leading-relaxed border-t" style={{ borderColor: "rgba(17,17,16,0.06)", color: "rgba(17,17,16,0.3)" }}>
-                    On default: payout is your pro-rata share of the loss, capped at 90% of the write-down.
-                  </p>
                 </>
               ) : (
                 <>
                   {estUvApy !== null && (
                     <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                      <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Est. current APY</span>
+                      <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Est. current APY</span>
                       <span className="font-mono font-medium" style={{ color: "#0D7170" }}>{estUvApy.toFixed(2)}%</span>
                     </div>
                   )}
                   <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Max loss exposure</span>
+                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Max loss exposure</span>
                     <span className="font-mono font-medium" style={{ color: "#EF4444" }}>up to 90% of lender loss</span>
                   </div>
                   <div className="flex justify-between py-2 text-sm">
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Premium source</span>
+                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Premium source</span>
                     <span className="font-mono font-medium" style={{ color: "rgba(17,17,16,0.6)" }}>3% / yr from lenders</span>
                   </div>
                 </>
@@ -356,10 +361,12 @@ export default function DepositPage() {
           {/* Poke banner */}
           {walletAddress && data && rateChangeBps < 0 && (
             <div
-              className="mb-4 p-4 border rounded-xl"
+              className="mb-4 p-4 border rounded-xl mt-4"
               style={{ background: "rgba(245,158,11,0.06)", borderColor: "rgba(245,158,11,0.2)" }}
             >
-              <p className="text-sm font-semibold font-sans mb-1" style={{ color: "#d97706" }}>Market is restricted</p>
+              <p className="text-sm font-semibold font-sans mb-1" style={{ color: "#d97706" }}>
+                Market is restricted
+              </p>
               <p className="text-xs font-sans mb-3" style={{ color: "rgba(217,119,6,0.7)" }}>
                 The b_rate is below the last checkpoint. New deposits are blocked until the checkpoint is updated.
               </p>
@@ -378,9 +385,13 @@ export default function DepositPage() {
           {/* CTA button */}
           <button
             onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
-            disabled={!!walletAddress && (depositAmountRaw === 0n || depositLoading)}
-            className="w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold font-sans transition-all disabled:opacity-40 hover:opacity-90"
-            style={{ background: "#F3521B", color: "#1A1A1A" }}
+            disabled={isDisabled}
+            className="w-full h-[52px] rounded-xl text-[15px] font-semibold font-sans mt-4 transition-all"
+            style={
+              isDisabled
+                ? { background: "rgba(17,17,16,0.08)", color: "rgba(17,17,16,0.4)" }
+                : { background: "#F3521B", color: "#1A1A1A" }
+            }
           >
             {!walletAddress
               ? "Connect wallet to continue"
@@ -394,81 +405,46 @@ export default function DepositPage() {
           </button>
 
           {depositError && (
-            <p className="mt-3 text-sm font-mono" style={{ color: "#EF4444" }}>{depositError}</p>
+            <p className="mt-3 text-sm font-sans" style={{ color: "#EF4444" }}>{depositError}</p>
           )}
           {depositTxHash && (
-            <p className="mt-3 text-sm font-mono" style={{ color: "#0D7170" }}>Transaction submitted successfully.</p>
+            <p className="mt-3 text-sm font-sans" style={{ color: "#0D7170" }}>Transaction submitted successfully.</p>
           )}
-
-          {/* Pool state card */}
-          <div className="mt-6">
-            <div
-              className="bg-white border rounded-xl p-5 shadow-sm"
-              style={{ borderColor: "rgba(17,17,16,0.1)" }}
-            >
-              <p className="text-xs font-mono uppercase tracking-[0.1em] mb-4" style={{ color: "rgba(17,17,16,0.35)" }}>
-                Pool State
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { label: "Covered deposits", value: chainLoading ? "—" : `${fmt2(pvUsdc)} USDC`, accent: false },
-                  { label: "Underwriting capital", value: chainLoading ? "—" : `${fmt2(uvUsdc)} USDC`, accent: true },
-                  { label: "Coverage ratio", value: chainLoading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}x` : `${barPct.toFixed(0)}%`, accent: true },
-                  { label: "Loss events", value: chainLoading ? "—" : String(data?.marketState.lossCount ?? 0), accent: false },
-                ].map((s) => (
-                  <div key={s.label} className="px-4 py-3 border rounded-lg" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-                    <p className="text-xs font-mono mb-1.5" style={{ color: "rgba(17,17,16,0.35)" }}>{s.label}</p>
-                    <p className="text-sm font-bold font-mono" style={s.accent ? { color: "#0D7170" } : { color: "#111110" }}>
-                      {s.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4">
-                <div className="h-1 rounded-full overflow-hidden mb-1.5" style={{ background: "rgba(0,0,0,0.06)" }}>
-                  <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${barPct}%`, background: "#0D7170" }} />
-                </div>
-                <p className="text-xs font-mono" style={{ color: "rgba(17,17,16,0.3)" }}>
-                  {!chainLoading && coverageMult >= 1
-                    ? `Pool is ${coverageMult.toFixed(1)}x overcollateralized`
-                    : !chainLoading && pvFloat > 0
-                    ? `${barPct.toFixed(0)}% of lender deposits are backed`
-                    : "Loading pool state..."}
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
 
-        {/* Right column */}
-        <div className="space-y-4">
+        {/* Right column: info */}
+        <div>
 
-          {/* What you get / How it works */}
+          {/* What you get */}
           <div
-            className="bg-white border rounded-xl p-5 shadow-sm"
-            style={{ borderColor: "rgba(17,17,16,0.1)" }}
+            className="border border-foreground/8 rounded-xl p-5 bg-white mb-4"
           >
-            <p className="text-xs font-mono uppercase tracking-[0.1em] mb-4" style={{ color: "rgba(17,17,16,0.4)" }}>
+            <p className="text-[13px] font-semibold font-sans mb-4" style={{ color: "#111110" }}>
               {tab === "protect" ? "What you get" : "How it works"}
             </p>
             <ul className="space-y-2.5">
               {(tab === "protect"
                 ? [
-                    { text: "7-day rolling cover window", accent: "#0D7170" },
-                    { text: "On-chain payout -- no claim form, no committee", accent: "#0D7170" },
-                    { text: "Pro-rata on any b_rate write-down of 10+ bps", accent: "#0D7170" },
-                    { text: "Exit any time outside an active loss event", accent: "#0D7170" },
+                    "7-day rolling cover window",
+                    "On-chain payout -- no claim form, no committee",
+                    "Pro-rata on any b_rate write-down of 10+ bps",
+                    "Exit any time outside an active loss event",
                   ]
                 : [
-                    { text: "Earn 3% annual premium from covered lenders", accent: "#F3521B" },
-                    { text: "Capital absorbs up to 90% of lender loss on default", accent: "#F3521B" },
-                    { text: "Withdraw when pool signals are clear", accent: "#F3521B" },
-                    { text: "APY rises as more lenders deposit for cover", accent: "#F3521B" },
+                    "Earn 3% annual premium from covered lenders",
+                    "Capital absorbs up to 90% of lender loss on default",
+                    "Withdraw when pool signals are clear",
+                    "APY rises as more lenders deposit for cover",
                   ]
-              ).map((f) => (
-                <li key={f.text} className="flex items-start gap-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: f.accent }} />
-                  <span className="text-sm font-sans leading-relaxed" style={{ color: "rgba(17,17,16,0.55)" }}>{f.text}</span>
+              ).map((text) => (
+                <li key={text} className="flex items-start gap-2.5">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
+                    style={{ background: tab === "protect" ? "#0D7170" : "#F3521B" }}
+                  />
+                  <span className="text-sm font-sans leading-relaxed" style={{ color: "rgba(17,17,16,0.55)" }}>
+                    {text}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -476,12 +452,16 @@ export default function DepositPage() {
 
           {/* Setup checklist */}
           <div
-            className="bg-white border rounded-xl p-5 shadow-sm"
-            style={{ borderColor: "rgba(17,17,16,0.1)" }}
+            className="border border-foreground/8 rounded-xl p-5 bg-white mb-4"
           >
-            <p className="text-xs font-mono uppercase tracking-[0.1em] mb-5" style={{ color: "rgba(17,17,16,0.4)" }}>Setup</p>
+            <p
+              className="text-[11px] font-mono uppercase tracking-[0.1em] mb-5"
+              style={{ color: "rgba(17,17,16,0.4)" }}
+            >
+              Setup
+            </p>
             <div className="space-y-5">
-              {/* Step 1: Connect wallet */}
+              {/* Step 1 */}
               <div className="flex gap-3 items-start pb-5 border-b" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
                 <div
                   className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
@@ -494,22 +474,31 @@ export default function DepositPage() {
                   )}
                 </div>
                 <div className="flex-1">
-                  <p className={`text-sm font-sans font-medium mb-0.5 ${walletAddress ? "line-through" : ""}`} style={walletAddress ? { color: "rgba(17,17,16,0.3)" } : { color: "#111110" }}>
+                  <p
+                    className={`text-sm font-sans font-medium mb-0.5 ${walletAddress ? "line-through" : ""}`}
+                    style={walletAddress ? { color: "rgba(17,17,16,0.3)" } : { color: "#111110" }}
+                  >
                     Connect a wallet
                   </p>
-                  <p className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Varial, xBull, Lobstr, Rabet, and more.</p>
+                  <p className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>
+                    Varial, xBull, Lobstr, Rabet, and more.
+                  </p>
                 </div>
               </div>
 
-              {/* Step 2: Testnet XLM */}
+              {/* Step 2 */}
               <div className="flex gap-3 items-start pb-5 border-b" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
                 <div
                   className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
                   style={{ border: "1px solid rgba(17,17,16,0.2)" }}
                 />
                 <div className="flex-1">
-                  <p className="text-sm font-sans font-medium mb-0.5" style={{ color: "#111110" }}>Get testnet XLM</p>
-                  <p className="text-xs font-sans mb-1.5" style={{ color: "rgba(17,17,16,0.4)" }}>Required for gas fees.</p>
+                  <p className="text-sm font-sans font-medium mb-0.5" style={{ color: "#111110" }}>
+                    Get testnet XLM
+                  </p>
+                  <p className="text-xs font-sans mb-1.5" style={{ color: "rgba(17,17,16,0.4)" }}>
+                    Required for gas fees.
+                  </p>
                   <a
                     href={walletAddress ? `https://friendbot.stellar.org/?addr=${walletAddress}` : "https://friendbot.stellar.org"}
                     target="_blank"
@@ -522,11 +511,15 @@ export default function DepositPage() {
                 </div>
               </div>
 
-              {/* Step 3: Get USDC */}
+              {/* Step 3 */}
               <div className="flex gap-3 items-start">
                 <div
                   className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                  style={(usdcBalance > 0n || mintDone) ? { background: "#0D7170" } : { border: "1px solid rgba(17,17,16,0.2)" }}
+                  style={
+                    usdcBalance > 0n || mintDone
+                      ? { background: "#0D7170" }
+                      : { border: "1px solid rgba(17,17,16,0.2)" }
+                  }
                 >
                   {(usdcBalance > 0n || mintDone) && (
                     <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
@@ -536,12 +529,18 @@ export default function DepositPage() {
                 </div>
                 <div className="flex-1">
                   <p
-                    className={`text-sm font-sans font-medium mb-0.5 ${(usdcBalance > 0n || mintDone) ? "line-through" : ""}`}
-                    style={(usdcBalance > 0n || mintDone) ? { color: "rgba(17,17,16,0.3)" } : { color: "#111110" }}
+                    className={`text-sm font-sans font-medium mb-0.5 ${usdcBalance > 0n || mintDone ? "line-through" : ""}`}
+                    style={
+                      usdcBalance > 0n || mintDone
+                        ? { color: "rgba(17,17,16,0.3)" }
+                        : { color: "#111110" }
+                    }
                   >
                     Get test USDC
                   </p>
-                  <p className="text-xs font-sans mb-1.5" style={{ color: "rgba(17,17,16,0.4)" }}>Mint 1,000 test USDC to your wallet.</p>
+                  <p className="text-xs font-sans mb-1.5" style={{ color: "rgba(17,17,16,0.4)" }}>
+                    Mint 1,000 test USDC to your wallet.
+                  </p>
                   {!(usdcBalance > 0n || mintDone) && (
                     <button
                       onClick={handleMintUsdc}
@@ -563,40 +562,56 @@ export default function DepositPage() {
             </div>
           </div>
 
-          {/* Wallet balance */}
-          {walletAddress && (
-            <div
-              className="bg-white border rounded-xl p-4 shadow-sm"
-              style={{ borderColor: "rgba(17,17,16,0.1)" }}
+          {/* Pool state */}
+          <div
+            className="border border-foreground/8 rounded-xl p-5 bg-white"
+          >
+            <p
+              className="text-[11px] font-mono uppercase tracking-[0.1em] mb-4"
+              style={{ color: "rgba(17,17,16,0.35)" }}
             >
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs">
-                  <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Wallet</span>
-                  <span className="font-mono" style={{ color: "rgba(17,17,16,0.5)" }}>
-                    {walletAddress.slice(0, 6)}...{walletAddress.slice(-6)}
-                  </span>
+              Pool state
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Covered deposits", value: chainLoading ? "—" : `${fmt2(pvUsdc)} USDC`, accent: false },
+                { label: "Underwriting capital", value: chainLoading ? "—" : `${fmt2(uvUsdc)} USDC`, accent: true },
+                {
+                  label: "Coverage ratio",
+                  value: chainLoading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}x` : `${barPct.toFixed(0)}%`,
+                  accent: true,
+                },
+                { label: "Loss events", value: chainLoading ? "—" : String(data?.marketState.lossCount ?? 0), accent: false },
+              ].map((s) => (
+                <div key={s.label} className="px-3 py-2.5 border rounded-lg" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+                  <p className="text-xs font-mono mb-1" style={{ color: "rgba(17,17,16,0.35)" }}>{s.label}</p>
+                  <p className="text-sm font-bold font-mono" style={s.accent ? { color: "#0D7170" } : { color: "#111110" }}>
+                    {s.value}
+                  </p>
                 </div>
-                <div className="flex justify-between text-xs">
-                  <span className="font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Balance</span>
-                  <span className="font-mono font-medium" style={{ color: "#111110" }}>{fmt2(usdcBalance)} USDC</span>
-                </div>
-              </div>
+              ))}
             </div>
-          )}
+          </div>
 
-          {/* Active cover card */}
+          {/* Active cover card (if position exists and no claimable) */}
           {walletAddress && lenderPosition !== null && claimable === 0n && (
-            <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
+            <div className="mt-4">
+              <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
+            </div>
           )}
 
           {/* Payout card */}
           {walletAddress && claimable > 0n && (
             <div
-              className="bg-white border-2 rounded-xl p-5 shadow-sm"
+              className="border-2 rounded-xl p-5 bg-white mt-4"
               style={{ borderColor: "rgba(13,113,112,0.3)" }}
             >
-              <p className="text-xs font-mono mb-1.5" style={{ color: "rgba(17,17,16,0.5)" }}>Your payout is ready</p>
-              <p className="text-3xl font-bold font-mono mb-4" style={{ color: "#0D7170" }}>{fmt2(claimable)} USDC</p>
+              <p className="text-xs font-mono mb-1.5" style={{ color: "rgba(17,17,16,0.5)" }}>
+                Your payout is ready
+              </p>
+              <p className="text-3xl font-bold font-mono mb-4" style={{ color: "#0D7170" }}>
+                {fmt2(claimable)} USDC
+              </p>
               <button
                 onClick={handleClaim}
                 className="w-full h-11 rounded-xl text-sm font-semibold font-sans transition-all hover:opacity-90"
@@ -606,6 +621,19 @@ export default function DepositPage() {
               </button>
             </div>
           )}
+
+          {/* USDC logo hint for context */}
+          <div className="flex items-center gap-2 mt-4 px-1">
+            <div
+              className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+              style={{ background: "rgba(13,113,112,0.1)", border: "1px solid rgba(13,113,112,0.2)" }}
+            >
+              <Image src="/usdc.png" alt="USDC" width={14} height={14} className="rounded-full" />
+            </div>
+            <span className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>
+              USDC · Stellar Testnet
+            </span>
+          </div>
         </div>
       </div>
     </div>
