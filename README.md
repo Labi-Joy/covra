@@ -11,7 +11,7 @@
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2016-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![Hackathon](https://img.shields.io/badge/Stellar%20Hacks-Full%20Orbit-F3521B?style=flat-square)](https://stellar.org/blog/developers/stellar-hacks-full-orbit)
 
-**[Live Demo](https://covra-protocol.vercel.app) &nbsp;|&nbsp; [Watch the 2-min explainer](https://youtu.be/kfuf5WEespg) &nbsp;|&nbsp; [Stellar Expert (Testnet)](https://stellar.expert/explorer/testnet)**
+**[Live Demo](https://app.covra.xyz) &nbsp;|&nbsp; [Watch the 2-min explainer](https://youtu.be/kfuf5WEespg) &nbsp;|&nbsp; [Stellar Expert (Testnet)](https://stellar.expert/explorer/testnet)**
 
 </div>
 
@@ -113,7 +113,7 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 
 ## Trying the Demo
 
-> The app is live at **https://covra-protocol.vercel.app**
+> The app is live at **https://app.covra.xyz**
 >
 > Watch the full walkthrough first: **https://youtu.be/kfuf5WEespg**
 
@@ -124,7 +124,7 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 - Open Varia, go to **Settings > Network Settings**, switch to **Testnet**
 
 **Step 2 -- Fund your wallet**
-- Get testnet XLM from Friendbot: `https://friendbot.stellar.org?addr=YOUR_ADDRESS`
+- Get free testnet XLM from Friendbot: open `https://friendbot.stellar.org?addr=YOUR_ADDRESS` in a browser (replace `YOUR_ADDRESS` with your wallet address). Your wallet needs at least 1 XLM to exist on-chain and a small amount for transaction fees.
 
 **Step 3 -- Get test USDC**
 - Connect Varia on the app
@@ -192,24 +192,30 @@ scripts/
 
 ## Running Locally
 
+**Prerequisites:** Node.js 18+, Rust + `cargo`, Stellar CLI (for contract deployment only)
+
+**No environment variables required.** The frontend reads all state directly from Stellar RPC.
+
 ```bash
-# Run contract unit tests (14 tests)
-cargo test
-
-# Deploy contracts (requires stellar CLI and covra-deployer key)
-./scripts/deploy.sh
-
-# Run the full demo sequence on testnet
-./scripts/demo.sh
-
-# Start the frontend
+# Start the frontend (the only thing most reviewers need)
 cd frontend
 npm install
 npm run dev
 # opens at http://localhost:3000
 ```
 
-The frontend reads all state directly from chain via Stellar RPC. No backend, no database, no API keys required.
+The app points at the already-deployed testnet contracts by default. No wallet key or API key needed to run it.
+
+```bash
+# Run contract unit tests (14 tests)
+cargo test
+
+# Deploy contracts (requires stellar CLI and a funded covra-deployer key)
+./scripts/deploy.sh
+
+# Run the full deposit-default-trigger-claim sequence on testnet
+./scripts/demo.sh
+```
 
 ---
 
