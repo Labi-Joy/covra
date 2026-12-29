@@ -387,6 +387,9 @@ export default function AppPage() {
   const [connectError, setConnectError] = useState<string | null>(null);
   const [minting, setMinting] = useState(false);
   const [mintError, setMintError] = useState<string | null>(null);
+  const [poking, setPoking] = useState(false);
+  const [pokeError, setPokeError] = useState<string | null>(null);
+  const [pokeDone, setPokeDone] = useState(false);
   const [mintDone, setMintDone] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -427,14 +430,36 @@ export default function AppPage() {
       else await depositToUVault(walletAddress, depositAmountRaw, sign);
       setDepositTxHash("submitted"); setDepositInput("");
       await Promise.all([refresh(), refreshWallet(walletAddress)]);
-    } catch (e) { setDepositError(e instanceof Error ? e.message : "Deposit failed"); }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (msg.includes("MarketRestricted") || msg.includes("InvalidAction"))
+        setDepositError("Deposits are blocked right now -- the market is in a restricted state. Use the 'Poke checkpoint' button above to reset it, then try again.");
+      else if (msg.includes("cancelled") || msg.includes("rejected") || msg.includes("user"))
+        setDepositError("Transaction was cancelled in your wallet.");
+      else if (msg.includes("insufficient") || msg.includes("balance"))
+        setDepositError("Not enough USDC. Mint test USDC first using the 'Mint USDC' button.");
+      else if (msg.includes("timed out"))
+        setDepositError("Transaction timed out. The network may be slow -- try again.");
+      else
+        setDepositError(msg || "Deposit failed. Please try again.");
+    }
     finally { setDepositLoading(false); }
   }
 
   async function handleClaim() {
     if (!walletAddress) return;
-    await claimPayout(walletAddress, sign);
-    await refreshWallet(walletAddress);
+    try {
+      await claimPayout(walletAddress, sign);
+      await refreshWallet(walletAddress);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (msg.includes("NothingToClaim"))
+        alert("Nothing to claim -- your payout may have already been claimed.");
+      else if (msg.includes("cancelled") || msg.includes("rejected"))
+        alert("Transaction was cancelled in your wallet.");
+      else
+        alert("Claim failed. Please try again.");
+    }
   }
 
   async function handleMintUsdc() {
@@ -443,6 +468,22 @@ export default function AppPage() {
     try { await mintTestUsdc(walletAddress, sign); await refreshWallet(walletAddress); setMintDone(true); }
     catch { setMintError("mint-failed"); }
     finally { setMinting(false); }
+  }
+
+  async function handlePoke() {
+    if (!walletAddress) return;
+    setPoking(true); setPokeError(null); setPokeDone(false);
+    try { await pokeMarket(walletAddress, sign); await refresh(); setPokeDone(true); }
+    catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (msg.includes("cancelled") || msg.includes("rejected"))
+        setPokeError("Cancelled in wallet.");
+      else if (msg.includes("timed out"))
+        setPokeError("Timed out -- try again.");
+      else
+        setPokeError("Could not update checkpoint. Try again.");
+    }
+    finally { setPoking(false); }
   }
 
   // Computed
@@ -734,6 +775,24 @@ export default function AppPage() {
                       </div>
                     </>
                   )}
+                </div>
+              )}
+
+              {/* Poke banner -- shown when b_rate is below checkpoint (market restricted) */}
+              {walletAddress && data && rateChangeBps < 0 && (
+                <div className="mb-6 p-4 border text-sm font-mono" style={{ background: "rgba(245,158,11,0.06)", borderColor: "rgba(245,158,11,0.2)", color: "#d97706" }}>
+                  <p className="font-semibold mb-1">Market is restricted</p>
+                  <p className="text-xs mb-3" style={{ color: "rgba(217,119,6,0.7)" }}>
+                    The b_rate is below the last checkpoint. New deposits are blocked until the checkpoint is updated.
+                  </p>
+                  <button
+                    onClick={handlePoke}
+                    disabled={poking || pokeDone}
+                    className="px-4 py-1.5 text-xs font-medium border transition-all disabled:opacity-50"
+                    style={{ borderColor: "rgba(245,158,11,0.4)", color: "#d97706" }}>
+                    {poking ? "Poking…" : pokeDone ? "✓ Checkpoint updated — try depositing now" : "Poke checkpoint →"}
+                  </button>
+                  {pokeError && <p className="mt-2 text-xs" style={{ color: "#EF4444" }}>{pokeError}</p>}
                 </div>
               )}
 
