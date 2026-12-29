@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AppProvider } from "@/lib/appContext";
+import { DashboardShell } from "@/components/app/DashboardShell";
 
 export const metadata: Metadata = {
   title: "Covra — App",
@@ -6,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <AppProvider>
+      <DashboardShell>{children}</DashboardShell>
+    </AppProvider>
+  );
 }
