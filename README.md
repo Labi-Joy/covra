@@ -119,9 +119,11 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 
 > **Desktop only.** Varia (formerly Freighter) is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Varia installed to sign transactions.
 
-**Step 1 -- Set up Varia wallet**
-- Install Varia (formerly Freighter): https://varialwallet.com
-- Open Varia, go to **Settings > Network Settings**, switch to **Testnet**
+**Step 1 -- Set up a Stellar wallet**
+- Any Stellar wallet works: **Varia** (formerly Freighter, desktop extension), **xBull** (browser extension), or **LOBSTR** (mobile + web)
+- Varia: https://varialwallet.com -- go to **Settings > Network Settings**, switch to **Testnet**
+- xBull: https://xbull.app -- switch to **Testnet** in network settings
+- LOBSTR: https://lobstr.co -- enable **Testnet mode** in settings
 
 **Step 2 -- Fund your wallet**
 - Get free testnet XLM from Friendbot: open `https://friendbot.stellar.org?addr=YOUR_ADDRESS` in a browser (replace `YOUR_ADDRESS` with your wallet address). Your wallet needs at least 1 XLM to exist on-chain and a small amount for transaction fees.
