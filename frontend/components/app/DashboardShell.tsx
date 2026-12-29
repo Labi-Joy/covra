@@ -227,14 +227,16 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
               <button
                 onClick={handleDisconnect}
                 className="w-full py-2 rounded-lg text-[12px] font-sans font-medium border transition-all"
-                style={{ borderColor: "rgba(242,224,188,0.2)", color: "rgba(242,224,188,0.6)" }}
+                style={{ background: "rgba(242,224,188,0.12)", borderColor: "rgba(242,224,188,0.18)", color: "#F2E0BC" }}
                 onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(239,68,68,0.5)";
+                  (e.currentTarget as HTMLElement).style.background = "rgba(239,68,68,0.15)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(239,68,68,0.4)";
                   (e.currentTarget as HTMLElement).style.color = "#EF4444";
                 }}
                 onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(242,224,188,0.2)";
-                  (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.6)";
+                  (e.currentTarget as HTMLElement).style.background = "rgba(242,224,188,0.12)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(242,224,188,0.18)";
+                  (e.currentTarget as HTMLElement).style.color = "#F2E0BC";
                 }}
               >
                 Disconnect

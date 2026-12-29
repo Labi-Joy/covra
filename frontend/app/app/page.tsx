@@ -61,7 +61,13 @@ function WriteDownSimulator({
       </p>
 
       {/* Slider */}
-      <div className="relative mb-7">
+      <div className="relative mb-7 py-2">
+        <div className="relative h-2 rounded-full" style={{ background: "rgba(17,17,16,0.1)" }}>
+          <div
+            className="absolute left-0 top-0 h-full rounded-full"
+            style={{ width: `${pct}%`, background: "#F3521B" }}
+          />
+        </div>
         <input
           type="range"
           min={0}
@@ -69,8 +75,16 @@ function WriteDownSimulator({
           step={1}
           value={pct}
           onChange={(e) => setPct(Number(e.target.value))}
-          className="w-full h-1.5 appearance-none rounded-full cursor-pointer"
-          style={{ accentColor: "#F3521B" }}
+          className="absolute inset-0 w-full opacity-0 cursor-pointer h-full"
+          style={{ top: 0 }}
+        />
+        <div
+          className="absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 border-white shadow-md pointer-events-none"
+          style={{
+            left: `calc(${pct}% - 10px)`,
+            background: "#F3521B",
+            boxShadow: "0 1px 4px rgba(0,0,0,0.18)",
+          }}
         />
       </div>
 
@@ -78,35 +92,32 @@ function WriteDownSimulator({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Without Covra */}
         <div className="rounded-xl p-5 bg-white border" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-          <p className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "rgba(17,17,16,0.4)" }}>
+          <p className="text-sm font-sans font-semibold mb-3" style={{ color: "rgba(17,17,16,0.5)" }}>
             Without Covra
           </p>
           <p className="text-2xl font-bold font-mono" style={{ color: pct > 0 ? "#EF4444" : "#111110" }}>
             {f(withoutCovra)}
           </p>
-          <p className="text-xs font-mono mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>USDC recovered</p>
         </div>
 
         {/* With Covra */}
-        <div className="rounded-xl p-5 bg-white" style={{ border: "1.5px solid #0D7170" }}>
-          <p className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "rgba(17,17,16,0.4)" }}>
+        <div className="rounded-xl p-5 bg-white" style={{ border: "2px solid #0D7170" }}>
+          <p className="text-sm font-sans font-semibold mb-3" style={{ color: "#0D7170" }}>
             With Covra, after premium
           </p>
           <p className="text-2xl font-bold font-mono" style={{ color: "#111110" }}>
             {f(withCovra)}
           </p>
-          <p className="text-xs font-mono mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>USDC recovered</p>
         </div>
 
         {/* Covra pays */}
         <div className="rounded-xl p-5" style={{ background: "#F3521B" }}>
-          <p className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "rgba(242,224,188,0.65)" }}>
+          <p className="text-sm font-sans font-semibold mb-3" style={{ color: "rgba(242,224,188,0.8)" }}>
             Covra pays you up to
           </p>
           <p className="text-2xl font-bold font-mono" style={{ color: "#F2E0BC" }}>
             {f(covraPays)}
           </p>
-          <p className="text-xs font-mono mt-1" style={{ color: "rgba(242,224,188,0.5)" }}>USDC payout</p>
         </div>
       </div>
     </div>
@@ -232,7 +243,7 @@ export default function AppOverviewPage() {
     loading: "Connecting to Stellar Testnet.",
     "no-wallet": "Get default protection for your Blend deposits, or underwrite the pool.",
     claimable: "A loss event hit your covered position. Claim your protection payout now.",
-    covered: `${fmt2(coveredAmt)} USDC protected.${isExpiringSoon ? " Renew before the window ends." : ""}`,
+    covered: `${fmt2(coveredAmt)} USDC protected. Renew before the window ends.`,
     exposed: "Your Blend deposit has no default protection. Get covered to sleep easy.",
   };
 
