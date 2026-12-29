@@ -8,7 +8,7 @@ export function VideoSection() {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <section className="relative py-24 lg:py-32 overflow-hidden" style={{ background: "#FBF6EC" }}>
+    <section id="explainer" className="relative py-24 lg:py-32 overflow-hidden" style={{ background: "#FBF6EC" }}>
       <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
 
         <div className="mb-12">
