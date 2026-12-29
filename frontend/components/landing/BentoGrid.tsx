@@ -69,10 +69,10 @@ function PremiumVisual() {
           ["1,000 USDC", "7 days", "0.58 USDC"],
           ["5,000 USDC", "7 days", "2.88 USDC"],
         ].map(([deposit, window, cost]) => (
-          <div key={deposit} className="flex justify-between items-center py-1.5 text-xs font-mono" style={{ color: "rgba(10,30,30,0.5)", borderBottom: "1px solid rgba(10,30,30,0.06)" }}>
-            <span>{deposit}</span>
-            <span style={{ color: "rgba(10,30,30,0.3)" }}>{window}</span>
-            <span style={{ color: "#F3521B", fontWeight: 600 }}>{cost}</span>
+          <div key={deposit} className="grid grid-cols-3 items-center py-1.5 text-xs font-mono" style={{ color: "rgba(10,30,30,0.5)", borderBottom: "1px solid rgba(10,30,30,0.06)" }}>
+            <span className="text-left">{deposit}</span>
+            <span className="text-center" style={{ color: "rgba(10,30,30,0.3)" }}>{window}</span>
+            <span className="text-right" style={{ color: "#F3521B", fontWeight: 600 }}>{cost}</span>
           </div>
         ))}
       </div>
