@@ -12,11 +12,11 @@ const NAV_ITEMS = [
     label: "Dashboard",
     href: "/app",
     icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <rect x="1" y="1" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
-        <rect x="9" y="1" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
-        <rect x="1" y="9" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
-        <rect x="9" y="9" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <rect x="1.5" y="1.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="10.5" y="1.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="1.5" y="10.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+        <rect x="10.5" y="10.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
       </svg>
     ),
   },
@@ -24,9 +24,9 @@ const NAV_ITEMS = [
     label: "Deposit",
     href: "/app/deposit",
     icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M8 2v9M4 7l4 4 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M2 13h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M9 2.5v10M5 8.5l4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M2.5 15h13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -34,9 +34,9 @@ const NAV_ITEMS = [
     label: "Simulate",
     href: "/app/simulate",
     icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M6 5.5l5 2.5-5 2.5V5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <circle cx="9" cy="9" r="7" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M7 6l5.5 3L7 12V6z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -44,8 +44,8 @@ const NAV_ITEMS = [
     label: "Activity",
     href: "/app/activity",
     icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M1 8h2l2-5 3 10 2-6 1 3h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M1.5 9h2.5l2-6 3.5 12 2.5-7 1.5 3.5H16.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -70,24 +70,24 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
   return (
     <aside
       className="font-sans flex flex-col h-full shrink-0"
-      style={{ background: "#083F3F", width: "260px" }}
+      style={{ background: "#083F3F", width: "280px" }}
     >
-      {/* Logo area */}
+      {/* Logo */}
       <div
-        className="flex items-center gap-3 px-6 shrink-0 border-b"
-        style={{ height: "72px", borderColor: "rgba(242,224,188,0.1)" }}
+        className="flex items-center gap-3 px-6 shrink-0"
+        style={{ height: "72px" }}
       >
-        <Logo size={26} dark />
+        <Logo size={28} dark />
         <span
-          className="text-xl font-bold font-sans tracking-tight"
-          style={{ color: "#F2E0BC" }}
+          className="text-[22px] font-bold font-sans tracking-tight"
+          style={{ color: "#F2E0BC", letterSpacing: "-0.02em" }}
         >
           covra
         </span>
         {onClose && (
           <button
             onClick={onClose}
-            className="ml-auto p-1"
+            className="ml-auto p-1.5 rounded-lg transition-colors"
             style={{ color: "rgba(242,224,188,0.4)" }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -97,42 +97,41 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         )}
       </div>
 
-      {/* Nav section */}
-      <nav className="px-4 pt-5 pb-3">
-        <p
-          className="text-[11px] font-mono uppercase tracking-[0.1em] mb-2 px-2"
-          style={{ color: "rgba(242,224,188,0.3)" }}
-        >
-          Navigation
-        </p>
-        <ul>
+      {/* Nav */}
+      <nav className="px-3 pt-2 pb-4">
+        <ul className="space-y-0.5">
           {NAV_ITEMS.map((item) => {
             const isActive = pathname === item.href;
             return (
-              <li key={item.href} className="my-0.5">
+              <li key={item.href}>
                 <Link
                   href={item.href}
                   onClick={onClose}
-                  className="flex items-center gap-3 px-3 py-3 rounded-xl text-[14px] font-sans font-medium transition-all duration-150"
+                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-sans font-medium transition-all duration-150"
                   style={{
-                    color: isActive ? "#F2E0BC" : "rgba(242,224,188,0.5)",
-                    background: isActive ? "rgba(13,113,112,0.25)" : "transparent",
-                    borderLeft: isActive ? "2px solid #0D7170" : "2px solid transparent",
+                    color: isActive ? "#F2E0BC" : "rgba(242,224,188,0.45)",
+                    background: isActive ? "rgba(13,113,112,0.3)" : "transparent",
                   }}
                   onMouseEnter={(e) => {
                     if (!isActive) {
-                      (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.8)";
-                      (e.currentTarget as HTMLElement).style.background = "rgba(242,224,188,0.06)";
+                      (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.85)";
+                      (e.currentTarget as HTMLElement).style.background = "rgba(242,224,188,0.07)";
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (!isActive) {
-                      (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.5)";
+                      (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.45)";
                       (e.currentTarget as HTMLElement).style.background = "transparent";
                     }
                   }}
                 >
-                  <span style={{ color: isActive ? "#F2E0BC" : "rgba(242,224,188,0.5)" }}>
+                  <span
+                    className="shrink-0 flex items-center justify-center w-8 h-8 rounded-lg transition-colors"
+                    style={{
+                      background: isActive ? "rgba(13,113,112,0.4)" : "rgba(242,224,188,0.06)",
+                      color: isActive ? "#F2E0BC" : "rgba(242,224,188,0.4)",
+                    }}
+                  >
                     {item.icon}
                   </span>
                   {item.label}
@@ -143,89 +142,95 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         </ul>
       </nav>
 
+      {/* Protocol card */}
+      <div className="px-4 pb-4">
+        <div
+          className="rounded-2xl p-4"
+          style={{ background: "rgba(242,224,188,0.04)", border: "1px solid rgba(242,224,188,0.08)" }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-mono uppercase tracking-widest" style={{ color: "rgba(242,224,188,0.3)" }}>
+              Protocol
+            </span>
+            <span
+              className="inline-flex items-center gap-1.5 text-[11px] font-sans px-2 py-0.5 rounded-full"
+              style={
+                isLoss
+                  ? { background: "rgba(239,68,68,0.15)", color: "#EF4444" }
+                  : { background: "rgba(16,185,129,0.15)", color: "#10B981" }
+              }
+            >
+              <span
+                className="inline-flex rounded-full h-1.5 w-1.5"
+                style={{ background: isLoss ? "#EF4444" : "#10B981" }}
+              />
+              {chainLoading ? "..." : isLoss ? "Loss event" : "Healthy"}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-widest mb-0.5" style={{ color: "rgba(242,224,188,0.25)" }}>
+                b_rate
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="text-[20px] font-bold font-mono leading-none" style={{ color: "#F2E0BC" }}>
+                  {chainLoading ? "—" : fmtRate(data?.bRate ?? 0n)}
+                </span>
+                {!chainLoading && data && (
+                  <span
+                    className="text-[10px] font-mono px-1.5 py-0.5 rounded"
+                    style={{
+                      background: rateChangeBps >= 0 ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)",
+                      color: rateChangeBps >= 0 ? "#10B981" : "#EF4444",
+                    }}
+                  >
+                    {rateChangeBps > 0 ? "+" : ""}{rateChangeBps} bps
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div
+              className="h-px"
+              style={{ background: "rgba(242,224,188,0.06)" }}
+            />
+
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.3)" }}>Network</span>
+              <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.5)" }}>
+                <span style={{ color: "#F3521B" }}>●</span> Testnet
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Spacer */}
       <div className="flex-1" />
 
-      {/* Pool status */}
-      <div className="px-5 py-4 border-t" style={{ borderColor: "rgba(242,224,188,0.08)" }}>
-        <p
-          className="text-[11px] font-mono uppercase tracking-widest mb-3"
-          style={{ color: "rgba(242,224,188,0.3)" }}
-        >
-          Pool Status
-        </p>
-        <div>
-          <span
-            className="inline-flex items-center gap-1.5 text-xs font-sans px-2.5 py-1 rounded-full"
-            style={
-              isLoss
-                ? { background: "rgba(239,68,68,0.15)", color: "#EF4444" }
-                : { background: "rgba(16,185,129,0.15)", color: "#10B981" }
-            }
-          >
-            <span className="relative flex h-1.5 w-1.5">
-              {!isLoss && (
-                <span
-                  className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                  style={{ background: "#10B981" }}
-                />
-              )}
-              <span
-                className="relative inline-flex rounded-full h-1.5 w-1.5"
-                style={{ background: isLoss ? "#EF4444" : "#10B981" }}
-              />
-            </span>
-            {chainLoading ? "Loading..." : isLoss ? "Loss recorded" : "Healthy"}
-          </span>
-        </div>
-        <p className="text-[11px] font-mono mt-2" style={{ color: "rgba(242,224,188,0.4)" }}>
-          b_rate{" "}
-          <span className="font-semibold" style={{ color: "#F2E0BC" }}>
-            {chainLoading ? "—" : fmtRate(data?.bRate ?? 0n)}
-          </span>
-          {!chainLoading && data && (
-            <span
-              className="ml-1.5 px-1 py-0.5 rounded text-[10px]"
-              style={{
-                background: rateChangeBps >= 0 ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)",
-                color: rateChangeBps >= 0 ? "#10B981" : "#EF4444",
-              }}
-            >
-              {rateChangeBps > 0 ? "+" : ""}{rateChangeBps} bps
-            </span>
-          )}
-        </p>
-      </div>
-
-      {/* Network */}
-      <div className="px-5 py-3 border-t" style={{ borderColor: "rgba(242,224,188,0.08)" }}>
-        <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.3)" }}>
-          <span style={{ color: "#F3521B" }}>●</span> Stellar Testnet
-        </span>
-      </div>
-
       {/* Wallet */}
-      <div className="px-4 pb-5 pt-3 border-t" style={{ borderColor: "rgba(242,224,188,0.08)" }}>
+      <div
+        className="px-4 py-4 border-t"
+        style={{ borderColor: "rgba(242,224,188,0.08)" }}
+      >
         {walletAddress ? (
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#0D7170" }} />
-              <span
-                className="text-[13px] font-mono truncate"
-                style={{ color: "rgba(242,224,188,0.7)" }}
-              >
-                {walletAddress.slice(0, 6)}...{walletAddress.slice(-4)}
+          <div
+            className="rounded-xl px-4 py-3"
+            style={{ background: "rgba(13,113,112,0.15)", border: "1px solid rgba(13,113,112,0.25)" }}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: "#0D7170" }} />
+              <span className="text-[13px] font-mono" style={{ color: "#F2E0BC" }}>
+                {walletAddress.slice(0, 8)}...{walletAddress.slice(-4)}
               </span>
             </div>
-            <p
-              className="text-[12px] font-mono mt-1 pl-4"
-              style={{ color: "rgba(242,224,188,0.4)" }}
-            >
+            <p className="text-[12px] font-mono pl-4 mb-2" style={{ color: "rgba(242,224,188,0.5)" }}>
               {fmt2(usdcBalance)} USDC
             </p>
             <button
               onClick={handleDisconnect}
-              className="mt-2 text-[12px] font-sans pl-4 transition-colors block"
+              className="text-[11px] font-sans pl-4 transition-colors block"
               style={{ color: "rgba(242,224,188,0.3)" }}
               onMouseEnter={(e) => ((e.target as HTMLElement).style.color = "#EF4444")}
               onMouseLeave={(e) => ((e.target as HTMLElement).style.color = "rgba(242,224,188,0.3)")}
@@ -236,18 +241,13 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         ) : (
           <button
             onClick={handleConnect}
-            className="w-full py-2.5 rounded-xl text-[14px] font-sans font-medium border transition-all"
+            className="w-full py-3 rounded-xl text-[14px] font-sans font-semibold transition-all"
             style={{
-              borderColor: "rgba(13,113,112,0.4)",
-              background: "rgba(13,113,112,0.12)",
+              background: "#0D7170",
               color: "#F2E0BC",
             }}
-            onMouseEnter={(e) =>
-              ((e.currentTarget as HTMLElement).style.background = "rgba(13,113,112,0.22)")
-            }
-            onMouseLeave={(e) =>
-              ((e.currentTarget as HTMLElement).style.background = "rgba(13,113,112,0.12)")
-            }
+            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "#0a5f5e")}
+            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "#0D7170")}
           >
             Connect wallet
           </button>
@@ -267,7 +267,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
     <header
       className="flex items-center justify-between shrink-0 px-6 lg:px-8 border-b"
       style={{
-        height: "64px",
+        height: "68px",
         borderColor: "rgba(17,17,16,0.08)",
         background: "#FAFAF8",
       }}
@@ -275,58 +275,64 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-1.5 rounded transition-colors"
+          className="lg:hidden p-2 rounded-lg transition-colors"
           style={{ color: "rgba(17,17,16,0.4)" }}
+          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(17,17,16,0.06)")}
+          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "transparent")}
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </button>
-        <h1
-          className="text-[16px] font-semibold font-sans"
-          style={{ color: "#111110" }}
-        >
-          {title}
-        </h1>
+        <div>
+          <h1 className="text-[18px] font-bold font-sans leading-none" style={{ color: "#111110" }}>
+            {title}
+          </h1>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        {/* Pool health chip */}
+      <div className="flex items-center gap-2.5">
         {!chainLoading && (
           <span
-            className="hidden sm:inline-flex text-[12px] font-sans px-3 py-1.5 rounded-full font-medium"
+            className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-sans px-3 py-1.5 rounded-full font-medium"
             style={
               isLoss
-                ? { background: "rgba(239,68,68,0.1)", color: "#EF4444" }
-                : { background: "rgba(16,185,129,0.1)", color: "#10B981" }
+                ? { background: "rgba(239,68,68,0.08)", color: "#EF4444", border: "1px solid rgba(239,68,68,0.15)" }
+                : { background: "rgba(16,185,129,0.08)", color: "#10B981", border: "1px solid rgba(16,185,129,0.15)" }
             }
           >
-            {isLoss ? "● Loss recorded" : "● Pool healthy"}
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ background: isLoss ? "#EF4444" : "#10B981" }}
+            />
+            {isLoss ? "Loss recorded" : "Pool healthy"}
           </span>
         )}
-        {/* Testnet badge */}
         <span
-          className="hidden sm:inline-flex text-[11px] font-mono px-2.5 py-1 rounded-full"
-          style={{ background: "rgba(243,82,27,0.08)", color: "#F3521B" }}
+          className="hidden sm:inline-flex text-[11px] font-mono px-2.5 py-1.5 rounded-full"
+          style={{ background: "rgba(243,82,27,0.08)", color: "#F3521B", border: "1px solid rgba(243,82,27,0.12)" }}
         >
           Testnet
         </span>
-        {/* Wallet button */}
         <button
           onClick={!walletAddress ? handleConnect : undefined}
-          className="text-[13px] font-mono px-4 py-2 rounded-xl border transition-all"
+          className="text-[13px] font-mono px-4 py-2 rounded-xl border transition-all font-medium"
           style={{
             borderColor: walletAddress ? "rgba(13,113,112,0.3)" : "rgba(17,17,16,0.15)",
             color: walletAddress ? "#0D7170" : "rgba(17,17,16,0.5)",
             background: walletAddress ? "rgba(13,113,112,0.06)" : "transparent",
           }}
           onMouseEnter={(e) => {
-            if (!walletAddress)
+            if (!walletAddress) {
               (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.4)";
+              (e.currentTarget as HTMLElement).style.color = "#0D7170";
+            }
           }}
           onMouseLeave={(e) => {
-            if (!walletAddress)
+            if (!walletAddress) {
               (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.15)";
+              (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.5)";
+            }
           }}
         >
           {walletAddress
