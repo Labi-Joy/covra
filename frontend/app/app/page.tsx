@@ -1,259 +1,113 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/appContext";
 import { claimPayout } from "@/lib/txbuilder";
 import { fmt2, fmtRate } from "@/lib/formatters";
-import { LenderPosition } from "@/lib/chain";
-import { ChainData } from "@/lib/appContext";
+import { calcPremium } from "@/lib/chain";
 
-// ── Sparkline ─────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
-function RateSparkline({ checkpointRate, bRate }: { checkpointRate: bigint; bRate: bigint }) {
-  const W = 280, H = 48;
-  const cp = Number(checkpointRate), br = Number(bRate);
-  const isDown = br < cp;
-  const minVal = Math.min(br, cp) * 0.998, maxVal = cp * 1.001, range = maxVal - minVal || 1;
-  const toY = (v: number) => H - 6 - ((v - minVal) / range) * (H - 12);
-  const pts: [number, number][] = isDown
-    ? [[0, toY(cp)], [W * 0.2, toY(cp)], [W * 0.45, toY(cp)], [W * 0.6, toY(cp)], [W * 0.72, toY(cp * 0.995 + br * 0.005)], [W * 0.85, toY(cp * 0.97 + br * 0.03)], [W, toY(br)]]
-    : [[0, toY(cp)], [W * 0.33, toY(cp)], [W * 0.66, toY(cp)], [W, toY(cp)]];
-  const lineD = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const areaD = `${lineD} L${W},${H} L0,${H} Z`;
-  const col = isDown ? "#EF4444" : "#0D7170";
-  return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="w-full">
-      <defs>
-        <linearGradient id="sg-dash" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={col} stopOpacity=".18" />
-          <stop offset="100%" stopColor={col} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <line x1="0" y1={toY(cp)} x2={W} y2={toY(cp)} stroke="rgba(0,0,0,0.08)" strokeWidth={1} strokeDasharray="4 3" />
-      <path d={areaD} fill="url(#sg-dash)" />
-      <path d={lineD} fill="none" stroke={col} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={2.5} fill={col} />
-    </svg>
-  );
+function fmtDuration(sec: number): string {
+  if (sec <= 0) return "Expired";
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  if (d > 0) return `${d}d ${h}h left`;
+  return `${h}h left`;
 }
 
-// ── Position section ──────────────────────────────────────────────────────────
+// ── Write-down simulator ──────────────────────────────────────────────────────
 
-function PositionSection({
-  walletAddress,
-  handleConnect,
-  claimable,
-  lenderPosition,
-  data,
-  handleClaim,
-  estUvApy,
+function WriteDownSimulator({
+  coveredAmt,
+  premiumPaid,
+  isSample,
 }: {
-  walletAddress: string | null;
-  handleConnect: () => void;
-  claimable: bigint;
-  lenderPosition: LenderPosition | null;
-  data: ChainData | null;
-  handleClaim: () => void;
-  estUvApy: number | null;
+  coveredAmt: bigint;
+  premiumPaid: bigint;
+  isSample: boolean;
 }) {
-  // State 1: not connected
-  if (!walletAddress) {
-    return (
-      <div
-        className="border border-foreground/10 rounded-2xl bg-white p-8"
-      >
-        <div className="grid lg:grid-cols-2 gap-8 items-center">
-          <div>
-            <h2 className="text-2xl font-semibold font-sans" style={{ color: "#111110" }}>
-              Connect your wallet
-            </h2>
-            <p className="text-sm font-sans mt-2 max-w-xs" style={{ color: "rgba(17,17,16,0.5)" }}>
-              See your cover status, deposit as a lender, or underwrite the pool.
-            </p>
-            <button
-              onClick={handleConnect}
-              className="mt-6 px-6 py-3 rounded-xl text-sm font-semibold font-sans hover:opacity-90 transition-all"
-              style={{ background: "#0D7170", color: "#fff" }}
-            >
-              Connect wallet &rarr;
-            </button>
-          </div>
-          <div className="hidden lg:grid grid-cols-2 gap-3">
-            <div className="border border-foreground/10 rounded-xl p-4">
-              <p className="text-sm font-semibold font-sans" style={{ color: "#111110" }}>Get covered</p>
-              <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.4)" }}>
-                Pay 3% / yr, get paid on default
-              </p>
-              <p className="text-xs font-mono mt-2" style={{ color: "rgba(17,17,16,0.3)" }}>
-                7-day rolling cover
-              </p>
-            </div>
-            <div className="border border-foreground/10 rounded-xl p-4">
-              <p className="text-sm font-semibold font-sans" style={{ color: "#111110" }}>Earn premiums</p>
-              <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.4)" }}>
-                Deposit capital, earn 3% / yr
-              </p>
-              <p className="text-xs font-mono mt-2" style={{ color: "#0D7170" }}>
-                Est. APY: {estUvApy !== null ? `${estUvApy.toFixed(2)}%` : "—"}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const [pct, setPct] = useState(0);
 
-  // State 3: claimable payout
-  if (claimable > 0n) {
-    return (
-      <div
-        className="border-2 rounded-2xl bg-white p-6"
-        style={{ borderColor: "#0D7170" }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[13px] font-mono" style={{ color: "rgba(17,17,16,0.4)" }}>
-              Payout ready
-            </p>
-            <p className="text-3xl font-bold font-mono mt-1" style={{ color: "#0D7170" }}>
-              {fmt2(claimable)} USDC
-            </p>
-            <p className="text-xs font-sans mt-2" style={{ color: "rgba(17,17,16,0.4)" }}>
-              Your covered deposit was affected by a loss event. Claim your payout.
-            </p>
-          </div>
-          <button
-            onClick={handleClaim}
-            className="shrink-0 px-6 py-3 rounded-xl text-sm font-semibold font-sans hover:opacity-90 transition-all"
-            style={{ background: "#F3521B", color: "#1A1A1A" }}
-          >
-            Claim payout
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const covered = Number(coveredAmt) / 1e7;
+  const premium = Number(premiumPaid) / 1e7;
+  const loss = covered * pct / 100;
+  const withoutCovra = covered - loss;
+  const covraPays = loss;
+  const withCovra = covered - premium;
 
-  // State 2: active cover, no claimable
-  if (lenderPosition !== null) {
-    const expiryTs = Number(lenderPosition.coverExpiry);
-    const daysLeft = Math.max(0, Math.ceil((expiryTs - Date.now() / 1000) / 86400));
-    const expiryLabel = new Date(expiryTs * 1000).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-    const lenderBTokens =
-      data && data.pvault.totalShares > 0n
-        ? (lenderPosition.shares * data.pvault.totalBTokens) / data.pvault.totalShares
-        : 0n;
-    const coveredUsdc =
-      data && lenderBTokens > 0n ? (lenderBTokens * data.bRate) / 1_000_000_000_000n : 0n;
-    const isExpiringSoon = daysLeft <= 2;
+  const f = (n: number) =>
+    n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    return (
-      <div
-        className="border rounded-2xl bg-white p-6 relative overflow-hidden"
-        style={{ borderColor: "rgba(13,113,112,0.2)" }}
-      >
-        <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl" style={{ background: "#0D7170" }} />
-        <div className="flex items-center justify-between mb-5">
-          <span
-            className="text-[13px] font-mono"
-            style={{ color: "rgba(17,17,16,0.4)" }}
-          >
-            Your cover position
-          </span>
-          <span
-            className="text-xs font-sans px-2.5 py-1 rounded-full"
-            style={
-              isExpiringSoon
-                ? { background: "rgba(243,82,27,0.1)", color: "#F3521B" }
-                : { background: "rgba(16,185,129,0.1)", color: "#10B981" }
-            }
-          >
-            {isExpiringSoon ? "● Expiring soon" : "● Active"}
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
-          <div>
-            <p className="text-[11px] font-mono uppercase mb-1" style={{ color: "rgba(17,17,16,0.35)" }}>
-              Amount covered
-            </p>
-            <p className="text-lg font-bold font-mono" style={{ color: "#111110" }}>
-              {coveredUsdc > 0n ? `${fmt2(coveredUsdc)}` : "—"}
-            </p>
-            <p className="text-[10px] font-mono" style={{ color: "rgba(17,17,16,0.3)" }}>USDC</p>
-          </div>
-          <div>
-            <p className="text-[11px] font-mono uppercase mb-1" style={{ color: "rgba(17,17,16,0.35)" }}>
-              Premium paid
-            </p>
-            <p className="text-lg font-bold font-mono" style={{ color: "#111110" }}>
-              {fmt2(lenderPosition.premiumPaid)}
-            </p>
-            <p className="text-[10px] font-mono" style={{ color: "rgba(17,17,16,0.3)" }}>USDC</p>
-          </div>
-          <div>
-            <p className="text-[11px] font-mono uppercase mb-1" style={{ color: "rgba(17,17,16,0.35)" }}>
-              Expires
-            </p>
-            <p className="text-lg font-bold font-mono" style={{ color: "#111110" }}>
-              {expiryLabel}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] font-mono uppercase mb-1" style={{ color: "rgba(17,17,16,0.35)" }}>
-              Days left
-            </p>
-            <p
-              className="text-lg font-bold font-mono"
-              style={{
-                color: daysLeft <= 2 ? "#EF4444" : daysLeft > 7 ? "#10B981" : "#111110",
-              }}
-            >
-              {daysLeft}d
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/app/deposit"
-          className="text-sm font-sans hover:underline"
-          style={{ color: "#0D7170" }}
-        >
-          Deposit more to extend &rarr;
-        </Link>
-      </div>
-    );
-  }
-
-  // State 4: connected, no position
   return (
-    <div
-      className="border border-foreground/10 rounded-2xl bg-white p-6 flex flex-wrap items-center justify-between gap-6"
-    >
-      <div>
-        <p className="text-[13px] font-mono" style={{ color: "rgba(17,17,16,0.4)" }}>
-          No active position
-        </p>
-        <p className="text-sm font-sans mt-1" style={{ color: "rgba(17,17,16,0.5)" }}>
-          Deposit to get covered or underwrite the pool.
-        </p>
+    <div className="rounded-2xl p-6 lg:p-8 mt-5" style={{ background: "#FEF9EE" }}>
+      <div className="flex items-start justify-between gap-4 mb-1">
+        <h2 className="text-lg font-bold font-sans" style={{ color: "#111110" }}>
+          What if the pool breaks?
+        </h2>
+        {isSample && (
+          <span
+            className="text-[10px] font-mono px-2 py-0.5 rounded shrink-0 mt-1"
+            style={{ background: "rgba(243,82,27,0.1)", color: "#F3521B" }}
+          >
+            Sample data
+          </span>
+        )}
       </div>
-      <div className="flex gap-2">
-        <Link
-          href="/app/deposit"
-          className="px-5 py-2.5 rounded-xl text-sm font-semibold font-sans hover:opacity-90 transition-all"
-          style={{ background: "#0D7170", color: "#fff" }}
-        >
-          Get covered &rarr;
-        </Link>
-        <Link
-          href="/app/deposit"
-          className="px-5 py-2.5 rounded-xl text-sm font-semibold font-sans border transition-all hover:border-foreground/30"
-          style={{ borderColor: "rgba(13,113,112,0.4)", color: "#0D7170" }}
-        >
-          Underwrite &rarr;
-        </Link>
+      <p className="text-sm font-sans mb-6" style={{ color: "rgba(17,17,16,0.5)" }}>
+        Drag to simulate a write-down on your {f(covered)} USDC:{" "}
+        <strong className="font-sans" style={{ color: "#111110" }}>{pct.toFixed(1)}%</strong>
+      </p>
+
+      {/* Slider */}
+      <div className="relative mb-7">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={pct}
+          onChange={(e) => setPct(Number(e.target.value))}
+          className="w-full h-1.5 appearance-none rounded-full cursor-pointer"
+          style={{ accentColor: "#F3521B" }}
+        />
+      </div>
+
+      {/* Three outcome cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Without Covra */}
+        <div className="rounded-xl p-5 bg-white border" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+          <p className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "rgba(17,17,16,0.4)" }}>
+            Without Covra
+          </p>
+          <p className="text-2xl font-bold font-mono" style={{ color: pct > 0 ? "#EF4444" : "#111110" }}>
+            {f(withoutCovra)}
+          </p>
+          <p className="text-xs font-mono mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>USDC recovered</p>
+        </div>
+
+        {/* With Covra */}
+        <div className="rounded-xl p-5 bg-white" style={{ border: "1.5px solid #0D7170" }}>
+          <p className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "rgba(17,17,16,0.4)" }}>
+            With Covra, after premium
+          </p>
+          <p className="text-2xl font-bold font-mono" style={{ color: "#111110" }}>
+            {f(withCovra)}
+          </p>
+          <p className="text-xs font-mono mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>USDC recovered</p>
+        </div>
+
+        {/* Covra pays */}
+        <div className="rounded-xl p-5" style={{ background: "#F3521B" }}>
+          <p className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "rgba(242,224,188,0.65)" }}>
+            Covra pays you up to
+          </p>
+          <p className="text-2xl font-bold font-mono" style={{ color: "#F2E0BC" }}>
+            {f(covraPays)}
+          </p>
+          <p className="text-xs font-mono mt-1" style={{ color: "rgba(242,224,188,0.5)" }}>USDC payout</p>
+        </div>
       </div>
     </div>
   );
@@ -276,21 +130,55 @@ export default function AppOverviewPage() {
     refreshWallet,
   } = useApp();
 
-  const isLoss = (data?.lossEvents.length ?? 0) > 0;
-  const rateFloat = data ? Number(data.bRate) / 1e12 : 0;
-  const cpFloat = data ? Number(data.marketState.checkpointRate) / 1e12 : 0;
-  const rateChangeBps = cpFloat > 0 ? Math.round(((rateFloat - cpFloat) / cpFloat) * 10_000) : 0;
+  // ── Derived chain values ────────────────────────────────────────────────────
+
+  const bRate = data?.bRate ?? 0n;
+  const checkpointRate = data?.marketState.checkpointRate ?? 0n;
+  const bRateFloat = Number(bRate) / 1e12;
+  const cpFloat = Number(checkpointRate) / 1e12;
+
+  // Rate bar: 0.4000 → checkpoint, with approx trigger at ckpt × 0.9990
+  const BAR_MIN = 0.4;
+  const triggerFloat = cpFloat * 0.999;
+  const barPct = cpFloat > BAR_MIN
+    ? Math.max(0, Math.min(100, ((bRateFloat - BAR_MIN) / (cpFloat - BAR_MIN)) * 100))
+    : 50;
+  const isAboveTrigger = bRateFloat >= triggerFloat || bRateFloat === 0;
+
+  // Vault health
   const uvUsdc = data?.uvault.totalAssets ?? 0n;
-  const pvUsdc =
-    data && data.pvault.totalBTokens > 0n && data.bRate > 0n
-      ? (data.pvault.totalBTokens * data.bRate) / BigInt("1000000000000")
+  const pvRaw =
+    data && data.pvault.totalBTokens > 0n && bRate > 0n
+      ? (data.pvault.totalBTokens * bRate) / 1_000_000_000_000n
       : 0n;
-  const uvFloat = Number(uvUsdc) / 10_000_000;
-  const pvFloat = Number(pvUsdc) / 10_000_000;
-  const coverageMult = pvFloat > 0 ? uvFloat / pvFloat : 0;
-  const estUvApy = uvFloat > 0 && pvFloat > 0 ? (pvFloat * 0.03 / uvFloat) * 100 : null;
-  const lossCount = data?.marketState.lossCount ?? 0;
-  const lastLossEvent = data?.lossEvents[data.lossEvents.length - 1] ?? null;
+  const uvFloat = Number(uvUsdc) / 1e7;
+  const pvFloat = Number(pvRaw) / 1e7;
+  const backstopRatio = pvFloat > 0 ? uvFloat / pvFloat : 0;
+  const backstopBarPct = Math.min(100, (backstopRatio / 20) * 100);
+
+  // User position
+  const coveredAmt =
+    data && lenderPosition && data.pvault.totalShares > 0n
+      ? (lenderPosition.shares * data.pvault.totalBTokens / data.pvault.totalShares * bRate) /
+        1_000_000_000_000n
+      : 0n;
+  const timeLeftSec = lenderPosition
+    ? Math.max(0, Number(lenderPosition.coverExpiry) - Date.now() / 1000)
+    : 0;
+  const isExpiringSoon = timeLeftSec > 0 && timeLeftSec < 2 * 86400;
+  const renewalCost = coveredAmt > 0n ? calcPremium(coveredAmt) : 0n;
+
+  // Simulator inputs
+  const SAMPLE_COVERED = 10_000_000_000n; // 1,000.00 USDC in 7-decimal
+  const SAMPLE_PREMIUM = 5753n;           // ≈0.58 USDC in 7-decimal
+  const isSample = !lenderPosition || coveredAmt === 0n;
+  const simCovered = isSample ? SAMPLE_COVERED : coveredAmt;
+  const simPremium = isSample ? SAMPLE_PREMIUM : lenderPosition!.premiumPaid;
+
+  // Recent loss events
+  const recentEvents = data?.lossEvents.slice().reverse().slice(0, 3) ?? [];
+
+  // ── Claim ───────────────────────────────────────────────────────────────────
 
   async function handleClaim() {
     if (!walletAddress) return;
@@ -300,192 +188,337 @@ export default function AppOverviewPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (msg.includes("NothingToClaim"))
-        alert("Nothing to claim -- your payout may have already been claimed.");
+        alert("Nothing to claim — your payout may have already been claimed.");
       else if (msg.includes("cancelled") || msg.includes("rejected"))
-        alert("Transaction was cancelled in your wallet.");
+        alert("Transaction cancelled in wallet.");
       else
         alert("Claim failed. Please try again.");
     }
   }
 
-  return (
-    <div className="px-6 lg:px-8 py-7 max-w-5xl font-sans">
+  // ── Hero state ──────────────────────────────────────────────────────────────
 
-      {/* Chain error */}
+  type HeroState = "loading" | "no-wallet" | "claimable" | "covered" | "exposed";
+  let state: HeroState = "loading";
+  if (!chainLoading) {
+    if (!walletAddress) state = "no-wallet";
+    else if (claimable > 0n) state = "claimable";
+    else if (lenderPosition && coveredAmt > 0n) state = "covered";
+    else state = "exposed";
+  }
+
+  const badgeDot: Record<HeroState, string> = {
+    loading: "rgba(242,224,188,0.3)",
+    "no-wallet": "rgba(242,224,188,0.3)",
+    claimable: "#F3521B",
+    covered: isExpiringSoon ? "#F3521B" : "#10B981",
+    exposed: "#EF4444",
+  };
+  const badgeText: Record<HeroState, string> = {
+    loading: "Loading...",
+    "no-wallet": "Not connected",
+    claimable: "Payout ready",
+    covered: `Covered · ${fmtDuration(timeLeftSec)}`,
+    exposed: "Not covered",
+  };
+  const headline: Record<HeroState, string> = {
+    loading: "Fetching chain data...",
+    "no-wallet": "Connect to see your position.",
+    claimable: `${fmt2(claimable)} USDC ready.`,
+    covered: "You're covered. Sleep easy.",
+    exposed: "You're exposed.",
+  };
+  const subline: Record<HeroState, string> = {
+    loading: "Connecting to Stellar Testnet.",
+    "no-wallet": "Get default protection for your Blend deposits, or underwrite the pool.",
+    claimable: "A loss event hit your covered position. Claim your protection payout now.",
+    covered: `${fmt2(coveredAmt)} USDC protected.${isExpiringSoon ? " Renew before the window ends." : ""}`,
+    exposed: "Your Blend deposit has no default protection. Get covered to sleep easy.",
+  };
+
+  function HeroCTA() {
+    if (state === "loading") return null;
+    if (state === "no-wallet")
+      return (
+        <button
+          onClick={handleConnect}
+          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+          style={{ background: "#F3521B", color: "#F2E0BC" }}
+        >
+          Connect wallet
+        </button>
+      );
+    if (state === "claimable")
+      return (
+        <button
+          onClick={handleClaim}
+          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+          style={{ background: "#F3521B", color: "#F2E0BC" }}
+        >
+          Claim payout
+        </button>
+      );
+    if (state === "covered")
+      return (
+        <Link
+          href="/app/deposit"
+          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+          style={{ background: "#F3521B", color: "#F2E0BC" }}
+        >
+          Renew cover · {fmt2(renewalCost)} USDC
+        </Link>
+      );
+    return (
+      <Link
+        href="/app/deposit"
+        className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+        style={{ background: "#F3521B", color: "#F2E0BC" }}
+      >
+        Get covered
+      </Link>
+    );
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="px-6 lg:px-8 py-7 font-sans">
+
       {chainError && (
         <div className="mb-4 flex items-center gap-3 text-xs font-mono" style={{ color: "#EF4444" }}>
-          Could not reach testnet
-          <button onClick={refresh} className="underline opacity-60 hover:opacity-100 font-mono">
-            Retry
-          </button>
+          Could not reach testnet —{" "}
+          <button onClick={refresh} className="underline font-mono">retry</button>
         </div>
       )}
 
-      {/* Section A: Your Position */}
-      <PositionSection
-        walletAddress={walletAddress}
-        handleConnect={handleConnect}
-        claimable={claimable}
-        lenderPosition={lenderPosition}
-        data={data}
-        handleClaim={handleClaim}
-        estUvApy={estUvApy}
-      />
+      {/* ── Hero Card ────────────────────────────────────────────────────────── */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: "#083F3F" }}>
+        <div className="grid lg:grid-cols-[1fr_360px]">
 
-      {/* Section D: Loss alert (shown between position and stats) */}
-      {isLoss && !chainLoading && (
-        <div
-          className="border rounded-xl p-4 mt-5 flex flex-wrap items-center justify-between gap-4"
-          style={{
-            background: "rgba(239,68,68,0.04)",
-            borderColor: "rgba(239,68,68,0.2)",
-          }}
-        >
-          <div className="flex items-center gap-3">
-            <span
-              className="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse"
-              style={{ background: "#EF4444" }}
-            />
-            <div>
-              <p className="text-sm font-semibold font-sans" style={{ color: "#EF4444" }}>
-                A loss event was recorded
-              </p>
-              {lastLossEvent && (
-                <p className="text-xs font-sans mt-0.5" style={{ color: "rgba(17,17,16,0.4)" }}>
-                  {new Date(Number(lastLossEvent.timestamp) * 1000).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </p>
-              )}
+          {/* Left: status + headline + CTA */}
+          <div
+            className="p-8 lg:p-10 border-b lg:border-b-0 lg:border-r"
+            style={{ borderColor: "rgba(242,224,188,0.08)" }}
+          >
+            <div className="flex items-center gap-2 mb-5">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: badgeDot[state] }} />
+              <span className="text-[11px] font-mono uppercase tracking-widest" style={{ color: "rgba(242,224,188,0.5)" }}>
+                {badgeText[state]}
+              </span>
             </div>
+
+            {state === "loading" ? (
+              <div className="space-y-3">
+                <div className="h-10 w-72 rounded-xl animate-pulse" style={{ background: "rgba(242,224,188,0.08)" }} />
+                <div className="h-4 w-52 rounded-lg animate-pulse" style={{ background: "rgba(242,224,188,0.05)" }} />
+              </div>
+            ) : (
+              <>
+                <h1
+                  className="text-3xl lg:text-[40px] font-bold font-sans leading-tight"
+                  style={{ color: "#F2E0BC", letterSpacing: "-0.02em" }}
+                >
+                  {headline[state]}
+                </h1>
+                <p className="text-sm font-sans mt-3 max-w-sm" style={{ color: "rgba(242,224,188,0.5)" }}>
+                  {subline[state]}
+                </p>
+                <HeroCTA />
+              </>
+            )}
           </div>
-          {claimable > 0n && (
-            <button
-              onClick={handleClaim}
-              className="shrink-0 px-5 py-2 text-sm font-semibold font-sans rounded-xl hover:opacity-90 transition-all"
-              style={{ background: "#F3521B", color: "#1A1A1A" }}
+
+          {/* Right: LIVE b_rate */}
+          <div className="p-8 lg:p-10 flex flex-col justify-center">
+            <p
+              className="text-[10px] font-mono uppercase tracking-widest mb-3"
+              style={{ color: "rgba(242,224,188,0.35)" }}
             >
-              Claim {fmt2(claimable)} USDC
-            </button>
-          )}
-        </div>
-      )}
+              Live b_rate
+            </p>
 
-      {/* Section B: Pool at a Glance */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
-        {/* b_rate card */}
-        <div className="border rounded-xl p-4 bg-white" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-          <p
-            className="text-[11px] font-mono uppercase tracking-[0.08em] mb-1"
-            style={{ color: "rgba(17,17,16,0.35)" }}
-          >
-            b_rate
-          </p>
-          <p className="text-2xl font-bold font-mono" style={{ color: "#111110" }}>
-            {chainLoading ? "—" : fmtRate(data?.bRate ?? 0n)}
-          </p>
-          <p className="text-[10px] font-mono mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>
-            ckpt {chainLoading ? "—" : fmtRate(data?.marketState.checkpointRate ?? 0n)}
-          </p>
-          {!chainLoading && data && (
-            <span
-              className="mt-1.5 inline-flex text-[10px] font-mono px-1.5 py-0.5 rounded-full"
-              style={{
-                background: rateChangeBps >= 0 ? "rgba(16,185,129,0.12)" : "rgba(239,68,68,0.12)",
-                color: rateChangeBps >= 0 ? "#10B981" : "#EF4444",
-              }}
-            >
-              {rateChangeBps > 0 ? "+" : ""}{rateChangeBps} bps
-            </span>
-          )}
-        </div>
+            {chainLoading ? (
+              <div className="h-14 w-44 rounded-xl animate-pulse" style={{ background: "rgba(242,224,188,0.08)" }} />
+            ) : (
+              <p
+                className="text-[64px] font-bold font-mono leading-none"
+                style={{ color: isAboveTrigger ? "#10B981" : "#EF4444" }}
+              >
+                {fmtRate(bRate)}
+              </p>
+            )}
 
-        {/* Coverage ratio card */}
-        <div className="border rounded-xl p-4 bg-white" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-          <p
-            className="text-[11px] font-mono uppercase tracking-[0.08em] mb-1"
-            style={{ color: "rgba(17,17,16,0.35)" }}
-          >
-            Coverage ratio
-          </p>
-          <p className="text-2xl font-bold font-mono" style={{ color: "#0D7170" }}>
-            {chainLoading
-              ? "—"
-              : coverageMult >= 1
-              ? `${coverageMult.toFixed(2)}x`
-              : pvFloat > 0
-              ? `${((uvFloat / pvFloat) * 100).toFixed(0)}%`
-              : "—"}
-          </p>
-          <p className="text-[10px] font-mono mt-1" style={{ color: "#10B981" }}>
-            {chainLoading
-              ? ""
-              : coverageMult >= 1
-              ? "overcollateralized"
-              : pvFloat > 0
-              ? "partially backed"
-              : "no deposits yet"}
-          </p>
-        </div>
+            {!chainLoading && data && (
+              <div className="mt-6">
+                {/* Bar */}
+                <div
+                  className="relative h-2 rounded-full overflow-hidden"
+                  style={{ background: "rgba(242,224,188,0.1)" }}
+                >
+                  <div
+                    className="absolute left-0 top-0 h-full rounded-full transition-all duration-700"
+                    style={{
+                      width: `${barPct}%`,
+                      background: isAboveTrigger ? "#10B981" : "#EF4444",
+                    }}
+                  />
+                  {/* Trigger marker */}
+                  {cpFloat > BAR_MIN && (
+                    <div
+                      className="absolute top-0 bottom-0 w-px opacity-60"
+                      style={{
+                        left: `${((triggerFloat - BAR_MIN) / (cpFloat - BAR_MIN)) * 100}%`,
+                        background: "#F3521B",
+                      }}
+                    />
+                  )}
+                </div>
+                <div className="flex items-start justify-between mt-2 gap-2">
+                  <span className="text-[10px] font-mono" style={{ color: "rgba(242,224,188,0.3)" }}>
+                    {BAR_MIN.toFixed(4)}
+                  </span>
+                  <span className="text-[10px] font-mono text-right" style={{ color: "rgba(242,224,188,0.3)" }}>
+                    trigger {triggerFloat.toFixed(4)} · checkpoint {cpFloat.toFixed(4)}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
 
-        {/* Loss events card */}
-        <div className="border rounded-xl p-4 bg-white" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-          <p
-            className="text-[11px] font-mono uppercase tracking-[0.08em] mb-1"
-            style={{ color: "rgba(17,17,16,0.35)" }}
-          >
-            Loss events
-          </p>
-          <p
-            className="text-2xl font-bold font-mono"
-            style={{ color: chainLoading ? "#111110" : lossCount > 0 ? "#EF4444" : "#111110" }}
-          >
-            {chainLoading ? "—" : String(lossCount)}
-          </p>
-          <p className="text-[10px] font-mono mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>
-            recorded
-          </p>
         </div>
       </div>
 
-      {/* Section C: b_rate trend */}
-      {!chainLoading && data && (
-        <div
-          className="border rounded-xl p-5 bg-white mt-3 flex items-center gap-6"
-          style={{ borderColor: "rgba(17,17,16,0.08)" }}
-        >
-          <div className="shrink-0">
-            <p
-              className="text-[11px] font-mono uppercase tracking-[0.08em] mb-1"
-              style={{ color: "rgba(17,17,16,0.35)" }}
-            >
-              b_rate
-            </p>
-            <p className="text-xl font-bold font-mono" style={{ color: "#111110" }}>
-              {fmtRate(data.bRate)}
-            </p>
-          </div>
-          <div className="flex-1 min-w-0">
-            <RateSparkline checkpointRate={data.marketState.checkpointRate} bRate={data.bRate} />
-          </div>
-          <div className="shrink-0 text-right">
-            <p
-              className="text-[11px] font-mono"
-              style={{ color: "rgba(17,17,16,0.3)" }}
-            >
-              ckpt {fmtRate(data.marketState.checkpointRate)}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* ── Write-down Simulator ─────────────────────────────────────────────── */}
+      <WriteDownSimulator coveredAmt={simCovered} premiumPaid={simPremium} isSample={isSample} />
 
-      {connectError && (
-        <p className="mt-4 text-xs font-mono" style={{ color: "#EF4444" }}>
-          {connectError}
-        </p>
-      )}
+      {/* ── Vault health + Recent activity ───────────────────────────────────── */}
+      <div className="mt-5 grid lg:grid-cols-2 gap-5">
+
+        {/* Vault health */}
+        <div className="rounded-2xl bg-white p-6 border" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+          <h3 className="text-base font-bold font-sans mb-5" style={{ color: "#111110" }}>
+            Vault health
+          </h3>
+          <div className="space-y-3 mb-5">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.5)" }}>
+                Protected deposits
+              </span>
+              <span className="text-sm font-bold font-mono" style={{ color: "#111110" }}>
+                {chainLoading
+                  ? "—"
+                  : pvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.5)" }}>
+                Underwriting backstop
+              </span>
+              <span className="text-sm font-bold font-mono" style={{ color: "#111110" }}>
+                {chainLoading
+                  ? "—"
+                  : uvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </div>
+          <div
+            className="h-2 rounded-full overflow-hidden mb-3"
+            style={{ background: "rgba(17,17,16,0.06)" }}
+          >
+            <div
+              className="h-full rounded-full transition-all duration-700"
+              style={{ width: `${backstopBarPct}%`, background: "#0D7170" }}
+            />
+          </div>
+          <p className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>
+            {chainLoading
+              ? "Loading..."
+              : pvFloat > 0
+              ? `${backstopRatio.toFixed(0)}× backed. ${
+                  backstopRatio >= 1
+                    ? "Every covered deposit can be paid."
+                    : "Backstop below threshold — partial risk."
+                }`
+              : "No deposits yet."}
+          </p>
+        </div>
+
+        {/* Recent activity */}
+        <div className="rounded-2xl bg-white p-6 border" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+          <h3 className="text-base font-bold font-sans mb-5" style={{ color: "#111110" }}>
+            Recent activity
+          </h3>
+
+          {chainLoading ? (
+            <div className="space-y-4">
+              {[80, 60, 70].map((w, i) => (
+                <div
+                  key={i}
+                  className="h-4 rounded-lg animate-pulse"
+                  style={{ width: `${w}%`, background: "rgba(17,17,16,0.06)" }}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {/* User's cover status */}
+              {lenderPosition && coveredAmt > 0n && (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#10B981" }} />
+                    <span className="text-sm font-sans truncate" style={{ color: "rgba(17,17,16,0.65)" }}>
+                      Cover active · {fmt2(coveredAmt)} USDC
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono shrink-0" style={{ color: "rgba(17,17,16,0.35)" }}>
+                    {fmtDuration(timeLeftSec)}
+                  </span>
+                </div>
+              )}
+
+              {/* Loss events */}
+              {recentEvents.map((ev) => {
+                const ageH = Math.round((Date.now() / 1000 - Number(ev.timestamp)) / 3600);
+                const ageLabel = ageH < 24 ? `${ageH}h ago` : `${Math.round(ageH / 24)}d ago`;
+                const drop = (
+                  ((Number(ev.rateAfter) - Number(ev.rateBefore)) / Number(ev.rateBefore)) *
+                  100
+                ).toFixed(1);
+                return (
+                  <div key={ev.index} className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#EF4444" }} />
+                      <span className="text-sm font-sans truncate" style={{ color: "rgba(17,17,16,0.65)" }}>
+                        Loss event · b_rate {drop}%
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono shrink-0" style={{ color: "rgba(17,17,16,0.35)" }}>
+                      {ageLabel}
+                    </span>
+                  </div>
+                );
+              })}
+
+              {recentEvents.length === 0 && !(lenderPosition && coveredAmt > 0n) && (
+                <p className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>
+                  No activity yet.
+                </p>
+              )}
+
+              {recentEvents.length === 0 && (
+                <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>
+                  No loss events recorded on this pool.
+                </p>
+              )}
+            </div>
+          )}
+
+          {connectError && (
+            <p className="mt-4 text-xs font-mono" style={{ color: "#EF4444" }}>{connectError}</p>
+          )}
+        </div>
+
+      </div>
     </div>
   );
 }

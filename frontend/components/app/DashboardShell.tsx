@@ -62,7 +62,6 @@ const PAGE_TITLES: Record<string, string> = {
 function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const { data, chainLoading, walletAddress, usdcBalance, handleConnect, handleDisconnect } = useApp();
-  const [showDisconnect, setShowDisconnect] = useState(false);
   const isLoss = (data?.lossEvents.length ?? 0) > 0;
 
   const rateFloat = data ? Number(data.bRate) / 1e12 : 0;
@@ -112,8 +111,8 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     onClick={onClose}
                     className="flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-[14px] font-sans font-medium transition-all duration-150"
                     style={{
-                      color: isActive ? "#F2E0BC" : "rgba(242,224,188,0.45)",
-                      background: isActive ? "rgba(13,113,112,0.3)" : "transparent",
+                      color: isActive ? "#111110" : "rgba(242,224,188,0.45)",
+                      background: isActive ? "#F3521B" : "transparent",
                     }}
                     onMouseEnter={(e) => {
                       if (!isActive) {
@@ -131,8 +130,8 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     <span
                       className="shrink-0 flex items-center justify-center w-8 h-8 rounded-lg transition-colors"
                       style={{
-                        background: isActive ? "rgba(13,113,112,0.45)" : "rgba(242,224,188,0.07)",
-                        color: isActive ? "#F2E0BC" : "rgba(242,224,188,0.4)",
+                        background: isActive ? "rgba(0,0,0,0.1)" : "rgba(242,224,188,0.07)",
+                        color: isActive ? "#111110" : "rgba(242,224,188,0.4)",
                       }}
                     >
                       {item.icon}
@@ -212,28 +211,35 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         {/* Wallet */}
         <div className="px-5 pb-6 pt-4 border-t" style={{ borderColor: "rgba(242,224,188,0.08)" }}>
           {walletAddress ? (
-            <button
-              onClick={() => setShowDisconnect(true)}
-              className="w-full text-left rounded-xl px-4 py-3.5 transition-all group"
-              style={{ background: "rgba(13,113,112,0.15)", border: "1px solid rgba(13,113,112,0.25)" }}
-              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.45)")}
-              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.25)")}
+            <div
+              className="rounded-xl px-4 py-4"
+              style={{ background: "rgba(242,224,188,0.06)", border: "1px solid rgba(242,224,188,0.1)" }}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: "#0D7170" }} />
-                  <span className="text-[13px] font-mono truncate" style={{ color: "#F2E0BC" }}>
-                    {walletAddress.slice(0, 8)}...{walletAddress.slice(-4)}
-                  </span>
-                </div>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="shrink-0 ml-2 opacity-40">
-                  <path d="M3 4.5L6 7.5L9 4.5" stroke="#F2E0BC" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse" style={{ background: "#10B981" }} />
+                <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: "rgba(242,224,188,0.4)" }}>
+                  Wallet connected
+                </span>
               </div>
-              <p className="text-[12px] font-mono mt-1 pl-[18px]" style={{ color: "rgba(242,224,188,0.45)" }}>
-                {fmt2(usdcBalance)} USDC
+              <p className="text-[13px] font-mono mb-3" style={{ color: "#F2E0BC" }}>
+                {walletAddress.slice(0, 6)}...{walletAddress.slice(-4)}
               </p>
-            </button>
+              <button
+                onClick={handleDisconnect}
+                className="w-full py-2 rounded-lg text-[12px] font-sans font-medium border transition-all"
+                style={{ borderColor: "rgba(242,224,188,0.2)", color: "rgba(242,224,188,0.6)" }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(239,68,68,0.5)";
+                  (e.currentTarget as HTMLElement).style.color = "#EF4444";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(242,224,188,0.2)";
+                  (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.6)";
+                }}
+              >
+                Disconnect
+              </button>
+            </div>
           ) : (
             <button
               onClick={handleConnect}
@@ -247,15 +253,6 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
           )}
         </div>
       </aside>
-
-      {showDisconnect && walletAddress && (
-        <WalletModal
-          address={walletAddress}
-          usdcBalance={usdcBalance}
-          onDisconnect={handleDisconnect}
-          onClose={() => setShowDisconnect(false)}
-        />
-      )}
     </>
   );
 }
