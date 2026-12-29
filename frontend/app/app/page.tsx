@@ -67,7 +67,7 @@ function WriteDownSimulator({
 
       {/* Slider */}
       <div className="relative mb-7 py-2">
-        <div className="relative h-2 rounded-full" style={{ background: "rgba(17,17,16,0.1)" }}>
+        <div className="relative h-2 rounded-full" style={{ background: "rgba(17,17,16,0.1)", border: "1px solid rgba(17,17,16,0.15)" }}>
           <div
             className="absolute left-0 top-0 h-full rounded-full"
             style={{ width: `${pct}%`, background: "#F3521B" }}
@@ -283,7 +283,7 @@ export default function AppOverviewPage() {
       return (
         <button
           onClick={realState === "claimable" && !isSimulating ? handleClaim : undefined}
-          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+          className="self-start mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
           style={{ background: "#F3521B", color: "#F2E0BC" }}
         >
           Claim payout
@@ -293,7 +293,7 @@ export default function AppOverviewPage() {
       return (
         <button
           onClick={handleConnect}
-          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+          className="self-start mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
           style={{ background: "#F3521B", color: "#F2E0BC" }}
         >
           Connect wallet
@@ -303,7 +303,7 @@ export default function AppOverviewPage() {
       return (
         <Link
           href="/app/deposit"
-          className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+          className="self-start mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
           style={{ background: "#F3521B", color: "#F2E0BC" }}
         >
           Renew cover · {fmt2(renewalCost)} USDC
@@ -312,7 +312,7 @@ export default function AppOverviewPage() {
     return (
       <Link
         href="/app/deposit"
-        className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
+        className="self-start mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
         style={{ background: "#F3521B", color: "#F2E0BC" }}
       >
         Get covered
@@ -322,8 +322,15 @@ export default function AppOverviewPage() {
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
+  // Badge text color matches the dot — makes each state clearly readable
+  const badgeTextColor = heroIsLoss
+    ? "#FF9B85"
+    : realState === "covered" ? "#6EE7B7"
+    : realState === "exposed" ? "#FF9B85"
+    : "rgba(242,224,188,0.55)";
+
   return (
-    <div className="px-6 lg:px-8 py-7 font-sans">
+    <div className="px-8 lg:px-12 py-10 font-sans">
 
       {chainError && (
         <div className="mb-4 flex items-center gap-3 text-xs font-mono" style={{ color: "#EF4444" }}>
@@ -337,13 +344,10 @@ export default function AppOverviewPage() {
         <div className="grid lg:grid-cols-[1fr_360px]">
 
           {/* Left: status + headline + CTA */}
-          <div
-            className="p-8 lg:p-10 border-b lg:border-b-0 lg:border-r"
-            style={{ borderColor: "rgba(242,224,188,0.08)" }}
-          >
-            <div className="flex items-center gap-2 mb-5">
+          <div className="p-10 lg:p-14 flex flex-col justify-center min-h-[280px]">
+            <div className="flex items-center gap-2 mb-6">
               <span className="w-2 h-2 rounded-full shrink-0" style={{ background: badgeDot }} />
-              <span className="text-[11px] font-mono uppercase tracking-widest" style={{ color: "rgba(242,224,188,0.5)" }}>
+              <span className="text-[11px] font-mono uppercase tracking-widest" style={{ color: badgeTextColor }}>
                 {badgeText}
               </span>
             </div>
@@ -356,12 +360,12 @@ export default function AppOverviewPage() {
             ) : (
               <>
                 <h1
-                  className="text-3xl lg:text-[40px] font-bold font-sans leading-tight"
+                  className="text-4xl lg:text-[52px] font-bold font-sans leading-tight"
                   style={{ color: "#F2E0BC", letterSpacing: "-0.02em" }}
                 >
                   {heroHeadline}
                 </h1>
-                <p className="text-sm font-sans mt-3 max-w-sm" style={{ color: "rgba(242,224,188,0.5)" }}>
+                <p className="text-base font-sans mt-4 max-w-sm" style={{ color: "rgba(242,224,188,0.6)" }}>
                   {heroDetail}
                 </p>
                 <HeroCTA />
@@ -370,11 +374,11 @@ export default function AppOverviewPage() {
           </div>
 
           {/* Right: b_rate — updates with simulator slider */}
-          <div className="p-8 lg:p-10 flex flex-col justify-center">
-            <div className="flex items-center gap-2 mb-3">
+          <div className="p-10 lg:p-14 flex flex-col justify-center min-h-[280px]">
+            <div className="flex items-center gap-2 mb-4">
               <p
-                className="text-[10px] font-mono uppercase tracking-widest"
-                style={{ color: "rgba(242,224,188,0.35)" }}
+                className="text-[11px] font-mono uppercase tracking-widest"
+                style={{ color: "rgba(242,224,188,0.6)" }}
               >
                 {isSimulating ? "Simulated b_rate" : "Live b_rate"}
               </p>
@@ -403,7 +407,7 @@ export default function AppOverviewPage() {
               <div className="mt-6">
                 <div
                   className="relative h-2 rounded-full overflow-hidden"
-                  style={{ background: "rgba(242,224,188,0.1)" }}
+                  style={{ background: "rgba(242,224,188,0.12)" }}
                 >
                   <div
                     className="absolute left-0 top-0 h-full rounded-full transition-all duration-150"
@@ -419,13 +423,18 @@ export default function AppOverviewPage() {
                     />
                   )}
                 </div>
-                <div className="flex items-start justify-between mt-2 gap-2">
-                  <span className="text-[10px] font-mono" style={{ color: "rgba(242,224,188,0.3)" }}>
+                <div className="flex items-start justify-between mt-2.5 gap-2">
+                  <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.55)" }}>
                     {BAR_MIN.toFixed(4)}
                   </span>
-                  <span className="text-[10px] font-mono text-right" style={{ color: "rgba(242,224,188,0.3)" }}>
-                    trigger {triggerFloat.toFixed(4)} · checkpoint {cpFloat.toFixed(4)}
-                  </span>
+                  <div className="text-right space-y-0.5">
+                    <div className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.55)" }}>
+                      trigger {triggerFloat.toFixed(4)}
+                    </div>
+                    <div className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.4)" }}>
+                      checkpoint {cpFloat.toFixed(4)}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
