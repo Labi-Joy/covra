@@ -8,7 +8,7 @@ import { Logo } from "@/components/Logo";
 const links = [
   { name: "How it works", href: "#how" },
   { name: "Why", href: "#why" },
-  { name: "On-chain", href: "/app#activity" },
+  { name: "Explainer", href: "https://youtu.be/kfuf5WEespg" },
   { name: "FAQ", href: "#faq" },
 ];
 
@@ -47,6 +47,7 @@ export function LandingNav() {
           <div className="hidden md:flex items-center gap-10">
             {links.map((l) => (
               <a key={l.name} href={l.href}
+                {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 className="text-sm text-foreground/60 hover:text-foreground transition-colors relative group">
                 {l.name}
                 <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-foreground transition-all duration-300 group-hover:w-full" />
@@ -81,6 +82,7 @@ export function LandingNav() {
           <div className="flex-1 flex flex-col justify-center gap-8">
             {links.map((l, i) => (
               <a key={l.name} href={l.href} onClick={() => setOpen(false)}
+                {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 className={`text-5xl font-bold text-foreground hover:text-muted-foreground transition-all duration-500 ${
                   open ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
                 }`}
