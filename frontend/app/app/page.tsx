@@ -465,7 +465,12 @@ export default function AppPage() {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden noise-overlay">
-      <AppNav walletAddress={walletAddress} onConnect={handleConnect} />
+      <AppNav
+        walletAddress={walletAddress}
+        usdcBalance={usdcBalance}
+        onConnect={handleConnect}
+        onDisconnect={() => { setWalletAddress(null); setUsdcBalance(0n); setLenderPosition(null); setClaimable(0n); }}
+      />
 
       {/* ── HERO ───────────────────────────────────────────── */}
       <section id="hero" className="relative min-h-screen flex flex-col justify-center overflow-hidden">
