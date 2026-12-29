@@ -6,3 +6,4 @@ node_modules/
 .env.local
 scripts/blend-utils/
 test_snapshots/
+.vercel
