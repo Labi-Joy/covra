@@ -1,17 +1,39 @@
+import deployment from "./deployment.json";
+
 export const NETWORK = "TESTNET";
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";
+export const BLEND_FAUCET_URL = "https://testnet.blend.capital";
 
-export const CONTRACTS = {
-  DEMO_POOL: "CCWORLGAB2RMJTPNGXGSTBKRVCF4TUG7OYJEEURVYOP5PHHQMJNCQWYA",
-  MARKET:    "CCMEROS5GSKJUUAGKE63PFAP6WIPV3KDVCV4IJQR6U7USBVNQ3S34ZLY",
-  UVAULT:    "CAZ4RQGZKYPC6I2CILKVKZJQ44GBCU2YXNXHBCPO3AKQPP76GIN3LEJG",
-  PVAULT:    "CA3UHLHJNWZ45RZGAZY5TTKNTTERVVJ64FIMVD7QAMNACAMDKPGZO5NY",
-  REGISTRY:  "CBEFP4RNCZZ6VZDC6V4N5MV2CITUX2IC4R4FOLBKAMKBN7U66FSL3FVU",
-  USDC:      "CDIUPD4GZ5XGD3N4ZT26BQ4N3BB2IBY2HQ3EYEQ3JGCTMYGMIHOYLOVU",
+export type MarketKind = "live" | "drill";
+
+export interface MarketAddresses {
+  pool: string;
+  backstop: string;
+  market: string;
+  underwriting: string;
+  protected: string;
+}
+
+export const USDC: string = deployment.usdc;
+export const REGISTRY: string = deployment.registry;
+export const DRILL_ADMIN: string = deployment.admin;
+
+export const MARKETS: Record<MarketKind, MarketAddresses> = {
+  live: deployment.live,
+  drill: deployment.drill,
 };
 
-export const SCALAR_12 = BigInt("1000000000000");
-export const SCALAR_7  = BigInt("10000000");
-export const ANNUAL_PREMIUM_BPS = 300n;
-export const COVER_DURATION_SECS = 7n * 24n * 3600n;
+export function isDeployed(kind: MarketKind): boolean {
+  const m = MARKETS[kind];
+  return m.market !== "" && m.protected !== "" && m.underwriting !== "";
+}
+
+export const SCALAR_12 = 1_000_000_000_000n;
+export const SCALAR_7 = 10_000_000n;
+export const EPOCH_SECONDS = 604_800n;
+export const COVERAGE_PCT = 90;
+export const WAITING_HOURS = 12;
+export const MAX_WEEKS_AHEAD = 8;
+export const UNDERWRITER_COOLDOWN_DAYS = 7;
+export const UNDERWRITER_WINDOW_DAYS = 2;
