@@ -26,7 +26,19 @@ async function call(from: string, contractId: string, method: string, args: xdr.
     await new Promise<void>((r) => setTimeout(r, 1500));
     const s = await server.getTransaction(res.hash);
     if (s.status === "SUCCESS") return res.hash;
-    if (s.status === "FAILED") throw new Error("The transaction failed on chain. Nothing moved.");
+    if (s.status === "FAILED") {
+      let raw = "transaction failed on chain";
+      try {
+        for (const ev of s.diagnosticEventsXdr ?? []) {
+          const data = ev.event.body.v0.data;
+          if (data.type === "scvError" && data.error.type === "sceContract") {
+            raw = `Error(Contract, #${data.error.contractCode})`;
+            break;
+          }
+        }
+      } catch { /* diagnostic events not available */ }
+      throw new Error(explain(raw, underwriting));
+    }
   }
   throw new Error("The transaction was not confirmed in time. Check your wallet's history before trying again.");
 }
