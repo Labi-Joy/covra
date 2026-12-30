@@ -1,304 +1,417 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/appContext";
 import { pokeMarket, simulateDefault, triggerMarket, processLossEvent } from "@/lib/simulate";
 import { fetchPVaultState } from "@/lib/chain";
-import { fmt2 } from "@/lib/formatters";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Constants ─────────────────────────────────────────────────────────────────
+
+const DEMO_STEPS = 2200; // ms between demo step transitions
+
+const PROOF_TXS = [
+  { label: "Underwriter deposits 10,000 USDC", hash: "4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6" },
+  { label: "Lender deposits 1,000 USDC and pays the premium", hash: "4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea" },
+  { label: "Market poked, checkpoint set", hash: "400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a" },
+  { label: "simulate_default drops b_rate by 50%", hash: "c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b" },
+  { label: "trigger() records loss event #0", hash: "f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4" },
+  { label: "Underwriting vault absorbs 449.73 USDC", hash: "e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf" },
+  { label: "Lender claims 449.74 USDC payout", hash: "9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec" },
+];
 
 type SimStep = "poke" | "default" | "trigger" | "process";
 type StepStatus = "idle" | "loading" | "success" | "error";
 
-const SIM_STEPS: { key: SimStep; label: string; note: string; adminOnly?: boolean }[] = [
-  { key: "poke", label: "Poke checkpoint", note: "Anyone can call -- sets b_rate reference point" },
-  { key: "default", label: "Simulate default", note: "Admin only -- drops b_rate by 50%", adminOnly: true },
-  { key: "trigger", label: "Trigger market", note: "Anyone can call -- detects the drop, records loss event" },
-  { key: "process", label: "Process loss", note: "Anyone can call -- settles payouts from underwriting vault" },
+const STEPS: { key: SimStep; label: string; note: string; who: string; adminOnly?: boolean }[] = [
+  { key: "poke",    label: "1. Poke checkpoint",  note: "Saves today's b_rate as the reference.", who: "Anyone" },
+  { key: "default", label: "2. Simulate default", note: "Drops b_rate by 50%.",                  who: "Admin key only", adminOnly: true },
+  { key: "trigger", label: "3. Trigger market",   note: "Spots the drop and records the loss.",   who: "Anyone" },
+  { key: "process", label: "4. Process loss",     note: "Moves the payout from the underwriting vault.", who: "Anyone" },
 ];
 
-const DEMO_TXS = [
-  { label: "Underwriter deposits 10,000 USDC", hash: "4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6" },
-  { label: "Lender deposits 1,000 USDC (pays premium)", hash: "4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea" },
-  { label: "Market poked, checkpoint set", hash: "400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a" },
-  { label: "simulate_default drops b_rate by 50%", hash: "c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b" },
-  { label: "trigger() records loss event #0", hash: "f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4" },
-  { label: "process_loss_event: UV absorbs ~4,497 USDC", hash: "e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf" },
-  { label: "Lender claims 44.97 USDC payout", hash: "9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec" },
-];
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function stepBorderColor(status: StepStatus, isDemo: boolean, demoActive: boolean): string {
+  if (status === "success") return "#6EE7B7";
+  if (status === "error")   return "#FF9B85";
+  if (status === "loading") return "#F3521B";
+  return "transparent";
+}
+
+function hashShort(hash: string) {
+  return `${hash.slice(0, 6)}…${hash.slice(-4)}`;
+}
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function SimulatePage() {
-  const { walletAddress, handleConnect, refresh, sign, claimable } = useApp();
+  const { walletAddress, sign, refresh } = useApp();
 
-  const [stepStatuses, setStepStatuses] = useState<Record<SimStep, StepStatus>>({
+  // ── Demo mode state
+  const [mode, setMode] = useState<"idle" | "demo" | "testnet">("idle");
+  const [demoStep, setDemoStep] = useState(0); // 0=not started, 1-4=active step index
+  const [demoDone, setDemoDone] = useState(false);
+  const demoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ── Testnet state
+  const [tnStatuses, setTnStatuses] = useState<Record<SimStep, StepStatus>>({
     poke: "idle", default: "idle", trigger: "idle", process: "idle",
   });
-  const [stepErrors, setStepErrors] = useState<Record<SimStep, string | null>>({
+  const [tnErrors, setTnErrors] = useState<Record<SimStep, string | null>>({
     poke: null, default: null, trigger: null, process: null,
   });
-  const [running, setRunning] = useState(false);
+  const [tnRunning, setTnRunning] = useState(false);
+  const [tnStatusMsg, setTnStatusMsg] = useState<string>("");
 
-  function setStep(key: SimStep, status: StepStatus, err?: string) {
-    setStepStatuses((prev) => ({ ...prev, [key]: status }));
-    setStepErrors((prev) => ({ ...prev, [key]: err ?? null }));
-  }
+  // ── Derived demo values
+  const demoRate = demoStep >= 2 ? 0.5 : 1.0;
+  const demoBarPct = demoStep >= 2 ? 50 : 100;
+  const demoPayout = demoStep >= 4 ? 449.74 : 0;
+  const demoCheckpoint = demoStep >= 1 ? "1.0000" : "not set";
 
-  async function runFlow() {
-    if (!walletAddress) return;
-    setRunning(true);
-    setStepStatuses({ poke: "idle", default: "idle", trigger: "idle", process: "idle" });
-    setStepErrors({ poke: null, default: null, trigger: null, process: null });
+  const statusBadge =
+    mode === "idle" ? "● READY" :
+    mode === "demo" && !demoDone ? "● SIMULATED" :
+    mode === "demo" && demoDone ? "● SIMULATED" :
+    mode === "testnet" ? (tnRunning ? "● RUNNING" : "● TESTNET") :
+    "● READY";
 
-    const preSteps: [SimStep, () => Promise<unknown>][] = [
-      ["poke", () => pokeMarket(walletAddress, sign)],
-      ["default", () => simulateDefault(walletAddress, sign)],
-      ["trigger", () => triggerMarket(walletAddress, sign)],
-    ];
+  const headline =
+    mode === "demo" && demoDone
+      ? "The lender gets paid."
+      : "See what happens when a pool breaks.";
 
-    for (const [key, fn] of preSteps) {
-      const step = SIM_STEPS.find((s) => s.key === key);
-      setStep(key, "loading");
-      try {
-        await fn();
-        setStep(key, "success");
-      } catch (e) {
-        setStep(key, "error", e instanceof Error ? e.message : "Failed");
-        if (!step?.adminOnly) {
-          setRunning(false);
-          return;
-        }
+  const headlineColor = mode === "demo" && demoDone ? "#6EE7B7" : "#F6E7C8";
+
+  // ── Demo runner
+  function startDemo() {
+    if (demoTimerRef.current) clearTimeout(demoTimerRef.current);
+    setMode("demo");
+    setDemoStep(0);
+    setDemoDone(false);
+
+    let step = 0;
+    function advance() {
+      step += 1;
+      setDemoStep(step);
+      if (step < 4) {
+        demoTimerRef.current = setTimeout(advance, DEMO_STEPS);
+      } else {
+        demoTimerRef.current = setTimeout(() => setDemoDone(true), DEMO_STEPS);
       }
     }
-
-    setStep("process", "loading");
-    try {
-      const pvState = await fetchPVaultState();
-      await processLossEvent(walletAddress, pvState.nextLossIndex, sign);
-      setStep("process", "success");
-    } catch (e) {
-      setStep("process", "error", e instanceof Error ? e.message : "Failed");
-      setRunning(false);
-      return;
-    }
-
-    setRunning(false);
-    refresh();
+    demoTimerRef.current = setTimeout(advance, DEMO_STEPS);
   }
 
-  const allDone = Object.values(stepStatuses).every((s) => s === "success");
+  function replayDemo() {
+    startDemo();
+  }
+
+  useEffect(() => {
+    return () => { if (demoTimerRef.current) clearTimeout(demoTimerRef.current); };
+  }, []);
+
+  // ── Testnet runner
+  async function runTestnet() {
+    if (!walletAddress || tnRunning) return;
+    setTnRunning(true);
+    setTnStatusMsg("");
+    setTnStatuses({ poke: "idle", default: "idle", trigger: "idle", process: "idle" });
+    setTnErrors({ poke: null, default: null, trigger: null, process: null });
+
+    const run = async (key: SimStep, fn: () => Promise<unknown>, adminOnly = false) => {
+      setTnStatuses((p) => ({ ...p, [key]: "loading" }));
+      try {
+        await fn();
+        setTnStatuses((p) => ({ ...p, [key]: "success" }));
+        return true;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "Failed";
+        setTnStatuses((p) => ({ ...p, [key]: "error" }));
+        setTnErrors((p) => ({ ...p, [key]: msg }));
+        if (adminOnly) {
+          setTnStatusMsg("Step 2 is admin-only — your wallet can't call simulate_default. Watch the demo to see this step play out.");
+        }
+        return adminOnly; // only continue if adminOnly (expected failure)
+      }
+    };
+
+    const ok1 = await run("poke", () => pokeMarket(walletAddress, sign));
+    if (!ok1) { setTnRunning(false); return; }
+
+    await run("default", () => simulateDefault(walletAddress, sign), true);
+
+    const ok3 = await run("trigger", () => triggerMarket(walletAddress, sign));
+    if (!ok3) { setTnRunning(false); return; }
+
+    const pvState = await fetchPVaultState().catch(() => null);
+    const ok4 = await run("process", () =>
+      processLossEvent(walletAddress, pvState?.nextLossIndex ?? 0, sign)
+    );
+
+    if (ok4) {
+      setTnStatusMsg("All steps done. Check the Dashboard to claim your payout.");
+      refresh();
+    }
+    setTnRunning(false);
+  }
+
+  const tnAllDone = Object.values(tnStatuses).every((s) => s === "success" || (s === "error" && STEPS.find((st) => st.adminOnly)));
+  const tnSequenceDone = tnStatuses.poke === "success" && tnStatuses.trigger === "success" && tnStatuses.process === "success";
+
+  // ── Demo step status helper
+  function demoStepStatus(idx: number): StepStatus {
+    if (mode !== "demo") return "idle";
+    if (demoStep > idx) return "success";
+    if (demoStep === idx && !demoDone) return "loading";
+    return "idle";
+  }
+
+  // For testnet, map step index to status
+  function tnStepStatus(key: SimStep): StepStatus {
+    if (mode !== "testnet") return "idle";
+    return tnStatuses[key];
+  }
+
+  function activeStepStatus(key: SimStep, idx: number): StepStatus {
+    if (mode === "demo") return demoStepStatus(idx + 1);
+    if (mode === "testnet") return tnStepStatus(key);
+    return "idle";
+  }
+
+  const showTestnetPanel = mode === "testnet";
 
   return (
-    <div className="px-6 lg:px-8 py-7 max-w-5xl font-sans">
+    <div style={{ padding: "0 24px 24px", overflowX: "hidden" }}>
+      <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
 
-      <p className="text-sm font-sans mb-6 max-w-2xl" style={{ color: "rgba(17,17,16,0.5)" }}>
-        Run the 4-step default sequence on testnet: set checkpoint &rarr; simulate drop &rarr; trigger market &rarr; process payout. Connect any testnet wallet to execute steps 1, 3, and 4. Step 2 requires the deployer key.
-      </p>
+        {/* ── Hero ─────────────────────────────────────────────────────────── */}
+        <section style={{
+          background: "#083F3F",
+          color: "#F6E7C8",
+          borderRadius: 24,
+          padding: 32,
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 32,
+        }}>
+          {/* Left column */}
+          <div style={{ flex: "1 1 min(360px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}>
+            <span style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#6EE7B7" }}>
+              {statusBadge}
+            </span>
+            <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1.1, color: headlineColor, transition: "color 0.6s" }}>
+              {headline}
+            </h1>
+            {mode === "demo" && demoDone ? (
+              <span style={{ fontSize: 16 }}>
+                A 1,000 USDC deposit just paid out 449.74 USDC. That&apos;s 90% of the write-down, from underwriters.
+              </span>
+            ) : (
+              <span style={{ fontSize: 16 }}>
+                Four steps, about 10 seconds. No wallet needed to watch.
+              </span>
+            )}
 
-      <div className="grid lg:grid-cols-[1fr_1fr] gap-6 items-start">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
+              {/* Watch demo button */}
+              {mode === "demo" && demoDone ? (
+                <button
+                  onClick={replayDemo}
+                  style={{
+                    minHeight: 48, padding: "0 28px",
+                    background: "#F3521B", color: "#0B2323",
+                    border: 0, borderRadius: 999,
+                    font: "700 16px var(--font-sans, sans-serif)",
+                    cursor: "pointer",
+                  }}
+                >
+                  Replay
+                </button>
+              ) : (
+                <button
+                  onClick={startDemo}
+                  disabled={mode === "demo" && !demoDone}
+                  style={{
+                    minHeight: 48, padding: "0 28px",
+                    background: "#F3521B", color: "#0B2323",
+                    border: 0, borderRadius: 999,
+                    font: "700 16px var(--font-sans, sans-serif)",
+                    cursor: mode === "demo" && !demoDone ? "default" : "pointer",
+                    opacity: mode === "demo" && !demoDone ? 0.6 : 1,
+                  }}
+                >
+                  Watch the demo
+                </button>
+              )}
 
-        {/* Left: Run Sequence */}
-        <div className="border border-foreground/10 rounded-2xl bg-white p-6">
-          <p className="text-base font-semibold font-sans mb-4" style={{ color: "#111110" }}>
-            Run sequence
-          </p>
+              {/* Run on testnet button */}
+              {!walletAddress ? (
+                <button
+                  onClick={() => { /* handled by shell connect */ }}
+                  style={{
+                    minHeight: 48, padding: "0 24px",
+                    background: "transparent", color: "#F6E7C8",
+                    border: "1px solid #F6E7C8", borderRadius: 999,
+                    font: "700 16px var(--font-sans, sans-serif)",
+                    cursor: "not-allowed",
+                    opacity: 0.5,
+                  }}
+                  title="Connect a wallet first"
+                >
+                  Run on testnet
+                </button>
+              ) : (
+                <button
+                  onClick={() => { setMode("testnet"); if (!tnRunning && !tnSequenceDone) runTestnet(); }}
+                  disabled={tnRunning}
+                  style={{
+                    minHeight: 48, padding: "0 24px",
+                    background: "transparent", color: "#F6E7C8",
+                    border: "1px solid #F6E7C8", borderRadius: 999,
+                    font: "700 16px var(--font-sans, sans-serif)",
+                    cursor: tnRunning ? "default" : "pointer",
+                    opacity: tnRunning ? 0.6 : 1,
+                  }}
+                >
+                  {tnRunning ? "Running…" : tnSequenceDone ? "Sequence done" : "Run on testnet"}
+                </button>
+              )}
+            </div>
 
-          {/* Admin warning */}
-          <div
-            className="text-xs font-sans px-3 py-2 rounded-lg mb-5"
-            style={{
-              background: "rgba(245,158,11,0.06)",
-              border: "1px solid rgba(245,158,11,0.2)",
-              color: "#d97706",
-            }}
-          >
-            Step 2 (simulate default) is admin-only. Steps 1, 3, 4 are open to any wallet.
+            {/* Status message */}
+            <span role="status" style={{ fontSize: 13, color: "#6EE7B7", minHeight: 20 }}>
+              {tnStatusMsg}
+            </span>
           </div>
 
-          {!walletAddress ? (
-            <button
-              onClick={handleConnect}
-              className="w-full h-12 rounded-xl text-sm font-semibold font-sans border transition-all hover:border-foreground/30"
-              style={{ borderColor: "rgba(17,17,16,0.15)", color: "rgba(17,17,16,0.5)" }}
-            >
-              Connect wallet to run demo
-            </button>
-          ) : (
-            <>
-              <button
-                onClick={runFlow}
-                disabled={running || allDone}
-                className="inline-flex items-center gap-2 px-6 h-12 rounded-xl text-sm font-semibold font-sans transition-all disabled:opacity-50 mb-5"
-                style={
-                  allDone
-                    ? { background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", color: "#10B981" }
-                    : { background: "#083F3F", color: "#F2E0BC" }
-                }
-              >
-                {running ? "Running..." : allDone ? "Sequence complete" : "Run demo sequence"}
-              </button>
+          {/* Right column — b_rate display */}
+          <div style={{ flex: "1 1 min(360px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}>
+            <span style={{ font: "13px var(--font-jetbrains, monospace)" }}>SIMULATED b_rate</span>
+            <span style={{
+              font: "700 72px var(--font-jetbrains, monospace)",
+              lineHeight: 1,
+              color: "#6EE7B7",
+              transition: "color 0.6s",
+            }}>
+              {mode === "demo" ? demoRate.toFixed(4) : "1.0000"}
+            </span>
 
-              {/* Steps list */}
-              <div>
-                {SIM_STEPS.map((step, i) => {
-                  const st = stepStatuses[step.key];
-                  const err = stepErrors[step.key];
-                  return (
-                    <div
-                      key={step.key}
-                      className="flex items-start gap-4 py-4 border-b"
-                      style={{ borderColor: "rgba(17,17,16,0.08)" }}
-                    >
-                      <span
-                        className="text-[11px] font-mono w-5 shrink-0 mt-0.5"
-                        style={{ color: "rgba(17,17,16,0.25)" }}
-                      >
-                        {i + 1}
-                      </span>
-                      <div
-                        className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition-colors"
-                        style={{
-                          borderColor:
-                            st === "success"
-                              ? "#10B981"
-                              : st === "error"
-                              ? "#EF4444"
-                              : st === "loading"
-                              ? "#0D7170"
-                              : "rgba(17,17,16,0.2)",
-                          background:
-                            st === "success"
-                              ? "rgba(16,185,129,0.1)"
-                              : st === "error"
-                              ? "rgba(239,68,68,0.1)"
-                              : st === "loading"
-                              ? "rgba(13,113,112,0.1)"
-                              : "transparent",
-                        }}
-                      >
-                        {st === "success" && (
-                          <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
-                            <path d="M2 5l2.5 2.5L8 2.5" stroke="#10B981" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        )}
-                        {st === "error" && (
-                          <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
-                            <path d="M2 2l6 6M8 2L2 8" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round" />
-                          </svg>
-                        )}
-                        {st === "loading" && (
-                          <svg className="animate-spin" width="9" height="9" viewBox="0 0 10 10" fill="none">
-                            <circle cx="5" cy="5" r="4" stroke="#0D7170" strokeWidth="1.5" strokeDasharray="6 6" />
-                          </svg>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className="text-sm font-semibold font-sans"
-                            style={{
-                              color:
-                                st === "success"
-                                  ? "#10B981"
-                                  : st === "error"
-                                  ? "#EF4444"
-                                  : st === "loading"
-                                  ? "#0D7170"
-                                  : "#111110",
-                            }}
-                          >
-                            {step.label}
-                          </span>
-                          {step.adminOnly && (
-                            <span
-                              className="text-[10px] font-mono px-1.5 py-0.5 rounded"
-                              style={{ background: "rgba(245,158,11,0.12)", color: "#d97706" }}
-                            >
-                              Admin
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs font-sans mt-0.5" style={{ color: "rgba(17,17,16,0.4)" }}>
-                          {step.note}
-                        </p>
-                        {err && (
-                          <p className="text-xs font-mono mt-2 leading-relaxed" style={{ color: "#EF4444" }}>
-                            {err}
-                            {step.adminOnly && (
-                              <span className="block mt-0.5" style={{ color: "rgba(17,17,16,0.3)" }}>
-                                Expected -- this step requires the deployer wallet.
-                              </span>
-                            )}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {/* Claimable after run */}
-          {allDone && claimable > 0n && (
-            <div
-              className="mt-5 p-4 border rounded-xl"
-              style={{ borderColor: "rgba(13,113,112,0.2)", background: "rgba(13,113,112,0.04)" }}
-            >
-              <p className="text-xs font-mono mb-1" style={{ color: "rgba(17,17,16,0.4)" }}>
-                Payout available
-              </p>
-              <p className="text-xl font-bold font-mono" style={{ color: "#0D7170" }}>
-                {fmt2(claimable)} USDC
-              </p>
-              <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.4)" }}>
-                Go to Dashboard to claim.
-              </p>
+            {/* Bar */}
+            <div style={{ height: 14, borderRadius: 99, background: "#1F5757", overflow: "hidden" }}>
+              <div style={{
+                height: 14,
+                width: `${mode === "demo" ? demoBarPct : 100}%`,
+                background: "#6EE7B7",
+                transition: "width 1.2s ease",
+              }} />
             </div>
-          )}
-        </div>
 
-        {/* Right: On-chain Proof */}
-        <div className="border border-foreground/10 rounded-2xl bg-white p-6">
-          <p className="text-base font-semibold font-sans mb-1" style={{ color: "#111110" }}>
-            On-chain proof
-          </p>
-          <p className="text-xs font-sans mb-5" style={{ color: "rgba(17,17,16,0.4)" }}>
-            Full 7-step flow verified on Stellar Testnet
-          </p>
-          <div>
-            {DEMO_TXS.map((tx, i) => (
-              <div
-                key={tx.hash}
-                className="flex items-center justify-between py-3 border-b"
-                style={{ borderColor: "rgba(17,17,16,0.06)" }}
+            {/* Stats */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+              <div style={{ flex: "1 1 90px" }}>
+                <div style={{ fontSize: 12 }}>Covered deposit</div>
+                <b style={{ font: "700 20px var(--font-jetbrains, monospace)" }}>1,000.00</b>
+              </div>
+              <div style={{ flex: "1 1 90px" }}>
+                <div style={{ fontSize: 12 }}>Lender payout</div>
+                <b style={{ font: "700 20px var(--font-jetbrains, monospace)", color: demoPayout > 0 ? "#6EE7B7" : "inherit", transition: "color 0.6s" }}>
+                  {demoPayout > 0 ? demoPayout.toFixed(2) : "0.00"}
+                </b>
+              </div>
+              <div style={{ flex: "1 1 90px" }}>
+                <div style={{ fontSize: 12 }}>Checkpoint</div>
+                <b style={{ font: "700 20px var(--font-jetbrains, monospace)" }}>
+                  {mode === "demo" ? demoCheckpoint : "not set"}
+                </b>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Step cards ───────────────────────────────────────────────────── */}
+        <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 12 }}>
+          {STEPS.map((step, i) => {
+            const status = activeStepStatus(step.key, i);
+            const border =
+              status === "success" ? "2px solid #6EE7B7" :
+              status === "error"   ? "2px solid #FF9B85" :
+              status === "loading" ? "2px solid #F3521B" :
+              "2px solid transparent";
+
+            return (
+              <li
+                key={step.key}
+                style={{
+                  flex: "1 1 180px",
+                  background: "#FBF3E2",
+                  border,
+                  borderRadius: 16,
+                  padding: 16,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                  transition: "border-color 0.4s",
+                }}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className="text-[11px] font-mono w-5 shrink-0"
-                    style={{ color: "rgba(17,17,16,0.25)" }}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="text-sm font-sans truncate" style={{ color: "rgba(17,17,16,0.6)" }}>
-                    {tx.label}
-                  </span>
-                </div>
+                <b style={{ fontWeight: 700 }}>
+                  {status === "success" ? `✓ ${step.label}` : step.label}
+                </b>
+                <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>{step.note}</span>
+                <code style={{ fontSize: 12 }}>{step.who}</code>
+
+                {/* Admin error message */}
+                {step.adminOnly && status === "error" && mode === "testnet" && (
+                  <p style={{ margin: 0, fontSize: 12, color: "#B42318" }}>
+                    Your wallet isn&apos;t the admin. Watch the demo to see this step.
+                  </p>
+                )}
+                {/* General error */}
+                {!step.adminOnly && status === "error" && mode === "testnet" && (
+                  <p style={{ margin: 0, fontSize: 12, color: "#B42318" }}>
+                    {tnErrors[step.key]}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        {/* ── Proof list ───────────────────────────────────────────────────── */}
+        <section style={{ border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
+          <h2 style={{ margin: "0 0 4px", fontSize: 20 }}>Don&apos;t take our word for it</h2>
+          <span style={{ fontSize: 14, color: "#4A5F5F" }}>
+            The full 7-step flow, recorded on Stellar Testnet.
+          </span>
+          <ol style={{ margin: "8px 0 0", padding: 0, listStyle: "none" }}>
+            {PROOF_TXS.map((tx, i) => (
+              <li
+                key={tx.hash}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "6px 16px",
+                  padding: "12px 0",
+                  borderBottom: i < PROOF_TXS.length - 1 ? "1px solid #D9E2E0" : "none",
+                }}
+              >
+                <span style={{ color: "#0B2323", fontSize: 14 }}>
+                  {i + 1}. {tx.label}
+                </span>
                 <a
                   href={`https://stellar.expert/explorer/testnet/tx/${tx.hash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-mono shrink-0 ml-3 hover:underline"
-                  style={{ color: "#0D7170" }}
+                  style={{ fontFamily: "var(--font-jetbrains, monospace)", fontSize: 13, color: "#083F3F" }}
                 >
-                  {tx.hash.slice(0, 6)}...{tx.hash.slice(-4)} &rarr;
+                  {hashShort(tx.hash)} ↗
                 </a>
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </section>
+
       </div>
     </div>
   );

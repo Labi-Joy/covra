@@ -504,7 +504,7 @@ export default function AppOverviewPage() {
                       Cover active · {fmt2(coveredAmt)} USDC
                     </span>
                   </div>
-                  <span className="text-xs font-mono shrink-0" style={{ color: "rgba(17,17,16,0.35)" }}>
+                  <span suppressHydrationWarning className="text-xs font-mono shrink-0" style={{ color: "rgba(17,17,16,0.35)" }}>
                     {fmtDuration(timeLeftSec)}
                   </span>
                 </div>
@@ -522,7 +522,7 @@ export default function AppOverviewPage() {
                         Loss event · b_rate {drop}%
                       </span>
                     </div>
-                    <span className="text-xs font-mono shrink-0" style={{ color: "rgba(17,17,16,0.35)" }}>
+                    <span suppressHydrationWarning className="text-xs font-mono shrink-0" style={{ color: "rgba(17,17,16,0.35)" }}>
                       {ageLabel}
                     </span>
                   </div>
