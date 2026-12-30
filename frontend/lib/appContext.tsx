@@ -6,6 +6,7 @@ import {
   fetchUVaultState,
   fetchPVaultState,
   fetchUsdcBalance,
+  fetchXlmBalance,
   fetchLenderPosition,
   MarketState,
   LossEvent,
@@ -29,6 +30,8 @@ interface AppContextValue {
   refresh: () => Promise<void>;
   walletAddress: string | null;
   usdcBalance: bigint;
+  xlmBalance: number;
+  walletDataLoading: boolean;
   claimable: bigint;
   lenderPosition: LenderPosition | null;
   connectError: string | null;
@@ -46,6 +49,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [chainError, setChainError] = useState<string | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [usdcBalance, setUsdcBalance] = useState<bigint>(0n);
+  const [xlmBalance, setXlmBalance] = useState<number>(0);
+  const [walletDataLoading, setWalletDataLoading] = useState(false);
   const [claimable, setClaimable] = useState<bigint>(0n);
   const [lenderPosition, setLenderPosition] = useState<LenderPosition | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -67,13 +72,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshWallet = useCallback(async (addr: string) => {
-    const [bal, pos] = await Promise.all([
-      fetchUsdcBalance(addr),
-      fetchLenderPosition(addr),
-    ]);
-    setUsdcBalance(bal);
-    setLenderPosition(pos);
-    setClaimable(pos?.claimable ?? 0n);
+    setWalletDataLoading(true);
+    try {
+      const [bal, pos, xlm] = await Promise.all([
+        fetchUsdcBalance(addr),
+        fetchLenderPosition(addr),
+        fetchXlmBalance(addr),
+      ]);
+      setUsdcBalance(bal);
+      setLenderPosition(pos);
+      setClaimable(pos?.claimable ?? 0n);
+      setXlmBalance(xlm);
+    } finally {
+      setWalletDataLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -102,6 +114,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function handleDisconnect() {
     setWalletAddress(null);
     setUsdcBalance(0n);
+    setXlmBalance(0);
     setLenderPosition(null);
     setClaimable(0n);
   }
@@ -117,6 +130,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refresh,
         walletAddress,
         usdcBalance,
+        xlmBalance,
+        walletDataLoading,
         claimable,
         lenderPosition,
         connectError,

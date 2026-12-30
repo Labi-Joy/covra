@@ -1,13 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useApp, ChainData } from "@/lib/appContext";
 import { claimPayout, depositToPVault, depositToUVault } from "@/lib/txbuilder";
 import { pokeMarket, mintTestUsdc } from "@/lib/simulate";
 import { calcPremium } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
 import { LenderPosition } from "@/lib/chain";
+
+// ── Checkmark icon ────────────────────────────────────────────────────────────
+
+function Check() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+      <path d="M2 5l2.5 2.5L8 2.5" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 // ── Active cover card ─────────────────────────────────────────────────────────
 
@@ -22,10 +31,7 @@ function ActiveCoverCard({ lenderPosition, data }: { lenderPosition: LenderPosit
   const coveredUsdc = data && lenderBTokens > 0n ? (lenderBTokens * data.bRate) / 1_000_000_000_000n : 0n;
 
   return (
-    <div
-      className="border rounded-xl p-5 bg-white"
-      style={{ borderColor: "rgba(13,113,112,0.2)" }}
-    >
+    <div className="border rounded-xl p-5 bg-white" style={{ borderColor: "rgba(13,113,112,0.2)" }}>
       <div className="flex items-center gap-2 mb-3">
         <span className="relative flex h-2 w-2">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#0D7170" }} />
@@ -50,10 +56,46 @@ function ActiveCoverCard({ lenderPosition, data }: { lenderPosition: LenderPosit
           <span
             className="text-xs font-mono font-medium"
             style={daysLeft <= 1 ? { color: "#F3521B" } : { color: "#111110" }}
+            suppressHydrationWarning
           >
             {expiryLabel} ({daysLeft}d left)
           </span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Step row in guide ─────────────────────────────────────────────────────────
+
+function StepRow({
+  num, done, active, label, desc, children,
+}: {
+  num: number; done: boolean; active: boolean; label: string; desc: string; children?: React.ReactNode;
+}) {
+  return (
+    <div className={`flex gap-3 items-start ${num < 4 ? "pb-5 border-b" : ""}`} style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+      <div
+        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[11px] font-mono font-bold"
+        style={
+          done
+            ? { background: "#0D7170", color: "#fff" }
+            : active
+            ? { background: "#F3521B", color: "#fff" }
+            : { border: "1px solid rgba(17,17,16,0.18)", color: "rgba(17,17,16,0.3)" }
+        }
+      >
+        {done ? <Check /> : num}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p
+          className={`text-sm font-sans font-medium mb-0.5 ${done ? "line-through" : ""}`}
+          style={done ? { color: "rgba(17,17,16,0.3)" } : { color: "#111110" }}
+        >
+          {label}
+        </p>
+        <p className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>{desc}</p>
+        {active && children && <div className="mt-2">{children}</div>}
       </div>
     </div>
   );
@@ -68,6 +110,8 @@ export default function DepositPage() {
     refresh,
     walletAddress,
     usdcBalance,
+    xlmBalance,
+    walletDataLoading,
     claimable,
     lenderPosition,
     handleConnect,
@@ -87,14 +131,17 @@ export default function DepositPage() {
   const [mintDone, setMintDone] = useState(false);
   const [mintError, setMintError] = useState<string | null>(null);
 
-  // Computed
+  // ── Computed ────────────────────────────────────────────────────────────────
+
   const depositAmountRaw = (() => {
     const n = parseFloat(depositInput);
     return !isNaN(n) && n > 0 ? BigInt(Math.floor(n * 10_000_000)) : 0n;
   })();
+
   const rateFloat = data ? Number(data.bRate) / 1e12 : 0;
   const cpFloat = data ? Number(data.marketState.checkpointRate) / 1e12 : 0;
   const rateChangeBps = cpFloat > 0 ? Math.round(((rateFloat - cpFloat) / cpFloat) * 10_000) : 0;
+
   const uvUsdc = data?.uvault.totalAssets ?? 0n;
   const pvUsdc =
     data && data.pvault.totalBTokens > 0n && data.bRate > 0n
@@ -104,7 +151,22 @@ export default function DepositPage() {
   const pvFloat = Number(pvUsdc) / 10_000_000;
   const coverageMult = pvFloat > 0 ? uvFloat / pvFloat : 0;
   const estUvApy = uvFloat > 0 && pvFloat > 0 ? (pvFloat * 0.03 / uvFloat) * 100 : null;
-  const barPct = pvFloat > 0 ? Math.min((uvFloat / pvFloat) * 100, 100) : 0;
+
+  // ── Guide logic ─────────────────────────────────────────────────────────────
+
+  const step1Done = !!walletAddress;
+  const step2Done = xlmBalance > 0;
+  const step3Done = usdcBalance > 0n || mintDone;
+  const allSetupDone = step1Done && step2Done && step3Done;
+  // Don't flash guide while balances are still loading for a connected wallet
+  const showGuide = !allSetupDone && !(walletAddress && walletDataLoading);
+  const nextStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
+
+  const friendbotUrl = walletAddress
+    ? `https://friendbot.stellar.org/?addr=${walletAddress}`
+    : "https://friendbot.stellar.org";
+
+  // ── Handlers ────────────────────────────────────────────────────────────────
 
   async function handleDeposit() {
     if (!walletAddress || depositAmountRaw === 0n) return;
@@ -120,13 +182,13 @@ export default function DepositPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (msg.includes("MarketRestricted") || msg.includes("InvalidAction"))
-        setDepositError("Deposits are blocked right now -- the market is in a restricted state. Use the 'Poke checkpoint' button above to reset it, then try again.");
+        setDepositError("Deposits are blocked — the market is restricted. Use 'Poke checkpoint' to reset it, then try again.");
       else if (msg.includes("cancelled") || msg.includes("rejected") || msg.includes("user"))
-        setDepositError("Transaction was cancelled in your wallet.");
+        setDepositError("Transaction cancelled in your wallet.");
       else if (msg.includes("insufficient") || msg.includes("balance"))
-        setDepositError("Not enough USDC. Mint test USDC first using the 'Mint USDC' button.");
+        setDepositError("Not enough USDC. Mint test USDC first.");
       else if (msg.includes("timed out"))
-        setDepositError("Transaction timed out. The network may be slow -- try again.");
+        setDepositError("Transaction timed out. The network may be slow — try again.");
       else
         setDepositError(msg || "Deposit failed. Please try again.");
     } finally {
@@ -142,7 +204,7 @@ export default function DepositPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (msg.includes("NothingToClaim"))
-        alert("Nothing to claim -- your payout may have already been claimed.");
+        alert("Nothing to claim — your payout may have already been claimed.");
       else if (msg.includes("cancelled") || msg.includes("rejected"))
         alert("Transaction was cancelled in your wallet.");
       else
@@ -180,7 +242,7 @@ export default function DepositPage() {
       if (msg.includes("cancelled") || msg.includes("rejected"))
         setPokeError("Cancelled in wallet.");
       else if (msg.includes("timed out"))
-        setPokeError("Timed out -- try again.");
+        setPokeError("Timed out — try again.");
       else
         setPokeError("Could not update checkpoint. Try again.");
     } finally {
@@ -190,10 +252,79 @@ export default function DepositPage() {
 
   const isDisabled = !!walletAddress && (depositAmountRaw === 0n || depositLoading);
 
-  return (
-    <div className="px-6 lg:px-8 py-7 max-w-4xl font-sans">
+  // ── Render ──────────────────────────────────────────────────────────────────
 
-      {/* Tab switcher */}
+  return (
+    <div className="px-6 lg:px-8 py-7 max-w-4xl font-sans overflow-x-hidden">
+
+      {/* ── Guide ─────────────────────────────────────────────────────────── */}
+      {showGuide && (
+        <div className="mb-6 rounded-2xl bg-white border p-6" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+          <p className="text-[13px] font-semibold font-sans mb-5" style={{ color: "#111110" }}>
+            Don't know where to start?
+          </p>
+          <div className="space-y-5">
+
+            <StepRow num={1} done={step1Done} active={nextStep === 1}
+              label="Connect wallet"
+              desc="Freighter, xBull, Lobstr, Rabet, and more."
+            >
+              <button
+                onClick={handleConnect}
+                className="px-4 py-1.5 rounded-full text-xs font-sans font-semibold transition-all"
+                style={{ background: "#083F3F", color: "#F2E0BC" }}
+              >
+                Connect wallet
+              </button>
+            </StepRow>
+
+            <StepRow num={2} done={step2Done} active={nextStep === 2}
+              label="Get testnet XLM"
+              desc="Required for network fees. Friendbot sends 10,000 XLM instantly."
+            >
+              <a
+                href={friendbotUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-sans font-semibold transition-all"
+                style={{ background: "#083F3F", color: "#F2E0BC" }}
+              >
+                Fund this wallet →
+              </a>
+            </StepRow>
+
+            <StepRow num={3} done={step3Done} active={nextStep === 3}
+              label="Get test USDC"
+              desc="Mint 1,000 test USDC to your wallet."
+            >
+              <div>
+                <button
+                  onClick={handleMintUsdc}
+                  disabled={minting || !walletAddress}
+                  className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-sans font-semibold transition-all disabled:opacity-40"
+                  style={{ background: "#083F3F", color: "#F2E0BC" }}
+                >
+                  {minting ? "Minting..." : "Mint USDC →"}
+                </button>
+                {mintError && (
+                  <div className="mt-2 text-xs font-sans space-y-0.5">
+                    <p style={{ color: "#EF4444" }}>Mint is admin-gated — only the deployer can call this.</p>
+                    <p style={{ color: "rgba(239,68,68,0.6)" }}>Contact the team for a manual USDC transfer.</p>
+                  </div>
+                )}
+              </div>
+            </StepRow>
+
+            <StepRow num={4} done={false} active={nextStep === 4}
+              label="Deposit"
+              desc="Choose cover (protect your Blend deposit) or underwriting (earn premiums)."
+            />
+
+          </div>
+        </div>
+      )}
+
+      {/* ── Tab switcher ──────────────────────────────────────────────────── */}
       <div className="flex gap-2 mb-6">
         {(["protect", "underwrite"] as const).map((t) => (
           <button
@@ -215,33 +346,30 @@ export default function DepositPage() {
 
       <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
 
-        {/* Left column: form */}
+        {/* ── Left column: form ──────────────────────────────────────────── */}
         <div>
 
           {/* Amount card */}
-          <div
-            className="border border-foreground/10 rounded-2xl bg-white p-6"
-          >
-            {/* Top row */}
+          <div className="border rounded-2xl bg-white p-6" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+
+            {/* Balance row */}
             <div className="flex justify-between items-center mb-4">
               <label className="text-[11px] font-mono uppercase tracking-[0.1em]" style={{ color: "rgba(17,17,16,0.4)" }}>
-                AMOUNT
+                Amount
               </label>
-              {walletAddress && (
-                <span
-                  className="text-[11px] font-mono px-2 py-0.5 rounded-full"
-                  style={{ background: "rgba(17,17,16,0.05)", color: "rgba(17,17,16,0.4)" }}
-                >
+              {walletAddress ? (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full" style={{ background: "rgba(17,17,16,0.05)", color: "rgba(17,17,16,0.4)" }}>
                   Balance: {fmt2(usdcBalance)} USDC
+                </span>
+              ) : (
+                <span className="text-[11px] font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>
+                  Connect to see your balance
                 </span>
               )}
             </div>
 
-            {/* Input row */}
-            <div
-              className="flex items-baseline gap-3 border-b pb-5 mb-4"
-              style={{ borderColor: "rgba(17,17,16,0.08)" }}
-            >
+            {/* Input */}
+            <div className="flex items-baseline gap-3 border-b pb-5 mb-4" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
               <input
                 type="text"
                 inputMode="decimal"
@@ -252,34 +380,45 @@ export default function DepositPage() {
                   if (v === "" || /^\d*\.?\d*$/.test(v)) setDepositInput(v);
                 }}
                 placeholder="0.00"
-                className="flex-1 text-[48px] font-bold font-mono bg-transparent outline-none placeholder:text-foreground/15"
-                style={{ color: depositInput ? "#111110" : undefined }}
+                className="flex-1 text-[48px] font-bold font-mono bg-transparent outline-none"
+                style={{ color: depositInput ? "#111110" : "rgba(17,17,16,0.12)" }}
               />
-              <span className="text-sm font-mono shrink-0 mb-2" style={{ color: "rgba(17,17,16,0.3)" }}>
-                USDC
-              </span>
+              <span className="text-sm font-mono shrink-0 mb-2" style={{ color: "rgba(17,17,16,0.3)" }}>USDC</span>
             </div>
 
-            {/* Quick amounts */}
+            {/* Quick amounts — disabled if above balance */}
             <div className="flex flex-wrap gap-2">
-              {["100", "500", "1000"].map((amt) => (
-                <button
-                  key={amt}
-                  onClick={() => setDepositInput(amt)}
-                  className="px-3 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer"
-                  style={{ borderColor: "rgba(17,17,16,0.12)", color: "rgba(17,17,16,0.45)" }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.5)";
-                    (e.currentTarget as HTMLElement).style.color = "#0D7170";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)";
-                    (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.45)";
-                  }}
-                >
-                  {amt}
-                </button>
-              ))}
+              {["100", "500", "1000"].map((amt) => {
+                const amtRaw = BigInt(parseFloat(amt) * 10_000_000);
+                const tooHigh = walletAddress && usdcBalance > 0n && amtRaw > usdcBalance;
+                return (
+                  <button
+                    key={amt}
+                    onClick={() => !tooHigh && setDepositInput(amt)}
+                    disabled={!!tooHigh}
+                    className="px-3 py-1.5 rounded-full text-xs font-mono border transition-all"
+                    style={
+                      tooHigh
+                        ? { borderColor: "rgba(17,17,16,0.06)", color: "rgba(17,17,16,0.2)", cursor: "not-allowed" }
+                        : { borderColor: "rgba(17,17,16,0.12)", color: "rgba(17,17,16,0.45)", cursor: "pointer" }
+                    }
+                    onMouseEnter={(e) => {
+                      if (!tooHigh) {
+                        (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.5)";
+                        (e.currentTarget as HTMLElement).style.color = "#0D7170";
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!tooHigh) {
+                        (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)";
+                        (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.45)";
+                      }
+                    }}
+                  >
+                    {amt}
+                  </button>
+                );
+              })}
               {walletAddress && usdcBalance > 0n && (
                 <button
                   onClick={() => setDepositInput((Number(usdcBalance) / 10_000_000).toString())}
@@ -298,30 +437,11 @@ export default function DepositPage() {
                 </button>
               )}
             </div>
-
-            {/* Cost/APY badge */}
-            {tab === "protect" ? (
-              <span
-                className="mt-3 inline-flex items-center gap-2 text-xs font-sans px-3 py-1.5 rounded-full"
-                style={{ background: "rgba(243,82,27,0.08)", color: "#F3521B" }}
-              >
-                Annual cost: 3.00% · 7-day cover window
-              </span>
-            ) : (
-              <span
-                className="mt-3 inline-flex items-center gap-2 text-xs font-sans px-3 py-1.5 rounded-full"
-                style={{ background: "rgba(13,113,112,0.08)", color: "#0D7170" }}
-              >
-                Est. APY: {estUvApy?.toFixed(2) ?? "—"}% · From lender premiums
-              </span>
-            )}
           </div>
 
           {/* Summary card */}
           {depositAmountRaw > 0n && (
-            <div
-              className="border border-foreground/8 rounded-xl p-5 bg-white mt-4"
-            >
+            <div className="border rounded-xl p-5 bg-white mt-4" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
               {tab === "protect" ? (
                 <>
                   <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
@@ -360,13 +480,8 @@ export default function DepositPage() {
 
           {/* Poke banner */}
           {walletAddress && data && rateChangeBps < 0 && (
-            <div
-              className="mb-4 p-4 border rounded-xl mt-4"
-              style={{ background: "rgba(245,158,11,0.06)", borderColor: "rgba(245,158,11,0.2)" }}
-            >
-              <p className="text-sm font-semibold font-sans mb-1" style={{ color: "#d97706" }}>
-                Market is restricted
-              </p>
+            <div className="mt-4 p-4 border rounded-xl" style={{ background: "rgba(245,158,11,0.06)", borderColor: "rgba(245,158,11,0.2)" }}>
+              <p className="text-sm font-semibold font-sans mb-1" style={{ color: "#d97706" }}>Market is restricted</p>
               <p className="text-xs font-sans mb-3" style={{ color: "rgba(217,119,6,0.7)" }}>
                 The b_rate is below the last checkpoint. New deposits are blocked until the checkpoint is updated.
               </p>
@@ -376,13 +491,13 @@ export default function DepositPage() {
                 className="px-4 py-1.5 text-xs font-sans font-medium border rounded-lg transition-all disabled:opacity-50"
                 style={{ borderColor: "rgba(245,158,11,0.4)", color: "#d97706" }}
               >
-                {poking ? "Poking..." : pokeDone ? "Checkpoint updated -- try depositing now" : "Poke checkpoint"}
+                {poking ? "Poking..." : pokeDone ? "Checkpoint updated — try depositing now" : "Poke checkpoint"}
               </button>
               {pokeError && <p className="mt-2 text-xs font-mono" style={{ color: "#EF4444" }}>{pokeError}</p>}
             </div>
           )}
 
-          {/* CTA button */}
+          {/* CTA */}
           <button
             onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
             disabled={isDisabled}
@@ -390,11 +505,11 @@ export default function DepositPage() {
             style={
               isDisabled
                 ? { background: "rgba(17,17,16,0.08)", color: "rgba(17,17,16,0.4)" }
-                : { background: "#F3521B", color: "#1A1A1A" }
+                : { background: "#F3521B", color: "#fff" }
             }
           >
             {!walletAddress
-              ? "Connect wallet to continue"
+              ? "Connect wallet"
               : depositLoading
               ? "Submitting..."
               : depositAmountRaw === 0n
@@ -412,21 +527,19 @@ export default function DepositPage() {
           )}
         </div>
 
-        {/* Right column: info */}
-        <div>
+        {/* ── Right column: info ─────────────────────────────────────────── */}
+        <div className="space-y-4">
 
-          {/* What you get */}
-          <div
-            className="border border-foreground/8 rounded-xl p-5 bg-white mb-4"
-          >
+          {/* Before you sign / How it works */}
+          <div className="border rounded-xl p-5 bg-white" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
             <p className="text-[13px] font-semibold font-sans mb-4" style={{ color: "#111110" }}>
-              {tab === "protect" ? "What you get" : "How it works"}
+              {tab === "protect" ? "Before you sign" : "How it works"}
             </p>
             <ul className="space-y-2.5">
               {(tab === "protect"
                 ? [
-                    "7-day rolling cover window",
-                    "On-chain payout -- no claim form, no committee",
+                    "7-day rolling cover window — renew any time",
+                    "On-chain payout, no claim form or committee",
                     "Pro-rata on any b_rate write-down of 10+ bps",
                     "Exit any time outside an active loss event",
                   ]
@@ -450,127 +563,10 @@ export default function DepositPage() {
             </ul>
           </div>
 
-          {/* Setup checklist */}
-          <div
-            className="border border-foreground/8 rounded-xl p-5 bg-white mb-4"
-          >
-            <p
-              className="text-[11px] font-mono uppercase tracking-[0.1em] mb-5"
-              style={{ color: "rgba(17,17,16,0.4)" }}
-            >
-              Setup
-            </p>
-            <div className="space-y-5">
-              {/* Step 1 */}
-              <div className="flex gap-3 items-start pb-5 border-b" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-                <div
-                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                  style={walletAddress ? { background: "#0D7170" } : { border: "1px solid rgba(17,17,16,0.2)" }}
-                >
-                  {walletAddress && (
-                    <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
-                      <path d="M2 5l2.5 2.5L8 2.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
-                </div>
-                <div className="flex-1">
-                  <p
-                    className={`text-sm font-sans font-medium mb-0.5 ${walletAddress ? "line-through" : ""}`}
-                    style={walletAddress ? { color: "rgba(17,17,16,0.3)" } : { color: "#111110" }}
-                  >
-                    Connect a wallet
-                  </p>
-                  <p className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>
-                    Varial, xBull, Lobstr, Rabet, and more.
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 2 */}
-              <div className="flex gap-3 items-start pb-5 border-b" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-                <div
-                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                  style={{ border: "1px solid rgba(17,17,16,0.2)" }}
-                />
-                <div className="flex-1">
-                  <p className="text-sm font-sans font-medium mb-0.5" style={{ color: "#111110" }}>
-                    Get testnet XLM
-                  </p>
-                  <p className="text-xs font-sans mb-1.5" style={{ color: "rgba(17,17,16,0.4)" }}>
-                    Required for gas fees.
-                  </p>
-                  <a
-                    href={walletAddress ? `https://friendbot.stellar.org/?addr=${walletAddress}` : "https://friendbot.stellar.org"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs font-mono hover:underline"
-                    style={{ color: "#0D7170" }}
-                  >
-                    {walletAddress ? "Fund this wallet" : "Open Friendbot"} &rarr;
-                  </a>
-                </div>
-              </div>
-
-              {/* Step 3 */}
-              <div className="flex gap-3 items-start">
-                <div
-                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                  style={
-                    usdcBalance > 0n || mintDone
-                      ? { background: "#0D7170" }
-                      : { border: "1px solid rgba(17,17,16,0.2)" }
-                  }
-                >
-                  {(usdcBalance > 0n || mintDone) && (
-                    <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
-                      <path d="M2 5l2.5 2.5L8 2.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
-                </div>
-                <div className="flex-1">
-                  <p
-                    className={`text-sm font-sans font-medium mb-0.5 ${usdcBalance > 0n || mintDone ? "line-through" : ""}`}
-                    style={
-                      usdcBalance > 0n || mintDone
-                        ? { color: "rgba(17,17,16,0.3)" }
-                        : { color: "#111110" }
-                    }
-                  >
-                    Get test USDC
-                  </p>
-                  <p className="text-xs font-sans mb-1.5" style={{ color: "rgba(17,17,16,0.4)" }}>
-                    Mint 1,000 test USDC to your wallet.
-                  </p>
-                  {!(usdcBalance > 0n || mintDone) && (
-                    <button
-                      onClick={handleMintUsdc}
-                      disabled={minting || !walletAddress}
-                      className="text-xs font-mono disabled:opacity-40 hover:underline"
-                      style={{ color: "#0D7170" }}
-                    >
-                      {minting ? "Minting..." : "Mint USDC"} &rarr;
-                    </button>
-                  )}
-                  {mintError && (
-                    <div className="mt-1.5 text-xs font-mono space-y-0.5">
-                      <p style={{ color: "#EF4444" }}>Mint is admin-gated -- only the deployer can call this.</p>
-                      <p style={{ color: "rgba(239,68,68,0.5)" }}>Contact the team for a manual USDC transfer.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Pool state */}
-          <div
-            className="border border-foreground/8 rounded-xl p-5 bg-white"
-          >
-            <p
-              className="text-[11px] font-mono uppercase tracking-[0.1em] mb-4"
-              style={{ color: "rgba(17,17,16,0.35)" }}
-            >
-              Pool state
+          {/* Who's backing you */}
+          <div className="border rounded-xl p-5 bg-white" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+            <p className="text-[11px] font-mono uppercase tracking-[0.1em] mb-4" style={{ color: "rgba(17,17,16,0.35)" }}>
+              Who's backing you
             </p>
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -578,7 +574,7 @@ export default function DepositPage() {
                 { label: "Underwriting capital", value: chainLoading ? "—" : `${fmt2(uvUsdc)} USDC`, accent: true },
                 {
                   label: "Coverage ratio",
-                  value: chainLoading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}x` : `${barPct.toFixed(0)}%`,
+                  value: chainLoading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}x` : `${((uvFloat / (pvFloat || 1)) * 100).toFixed(0)}%`,
                   accent: true,
                 },
                 { label: "Loss events", value: chainLoading ? "—" : String(data?.marketState.lossCount ?? 0), accent: false },
@@ -593,47 +589,26 @@ export default function DepositPage() {
             </div>
           </div>
 
-          {/* Active cover card (if position exists and no claimable) */}
+          {/* Active cover card */}
           {walletAddress && lenderPosition !== null && claimable === 0n && (
-            <div className="mt-4">
-              <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
-            </div>
+            <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
           )}
 
           {/* Payout card */}
           {walletAddress && claimable > 0n && (
-            <div
-              className="border-2 rounded-xl p-5 bg-white mt-4"
-              style={{ borderColor: "rgba(13,113,112,0.3)" }}
-            >
-              <p className="text-xs font-mono mb-1.5" style={{ color: "rgba(17,17,16,0.5)" }}>
-                Your payout is ready
-              </p>
-              <p className="text-3xl font-bold font-mono mb-4" style={{ color: "#0D7170" }}>
-                {fmt2(claimable)} USDC
-              </p>
+            <div className="border-2 rounded-xl p-5 bg-white" style={{ borderColor: "rgba(13,113,112,0.3)" }}>
+              <p className="text-xs font-mono mb-1.5" style={{ color: "rgba(17,17,16,0.5)" }}>Your payout is ready</p>
+              <p className="text-3xl font-bold font-mono mb-4" style={{ color: "#0D7170" }}>{fmt2(claimable)} USDC</p>
               <button
                 onClick={handleClaim}
                 className="w-full h-11 rounded-xl text-sm font-semibold font-sans transition-all hover:opacity-90"
-                style={{ background: "#F3521B", color: "#1A1A1A" }}
+                style={{ background: "#F3521B", color: "#fff" }}
               >
-                Claim payout &rarr;
+                Claim payout →
               </button>
             </div>
           )}
 
-          {/* USDC logo hint for context */}
-          <div className="flex items-center gap-2 mt-4 px-1">
-            <div
-              className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-              style={{ background: "rgba(13,113,112,0.1)", border: "1px solid rgba(13,113,112,0.2)" }}
-            >
-              <Image src="/usdc.png" alt="USDC" width={14} height={14} className="rounded-full" />
-            </div>
-            <span className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>
-              USDC · Stellar Testnet
-            </span>
-          </div>
         </div>
       </div>
     </div>

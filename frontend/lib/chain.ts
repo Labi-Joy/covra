@@ -92,6 +92,20 @@ export async function fetchPVaultState(): Promise<VaultState & { totalBTokens: b
   };
 }
 
+export async function fetchXlmBalance(address: string): Promise<number> {
+  try {
+    const res = await fetch(`https://horizon-testnet.stellar.org/accounts/${address}`);
+    if (!res.ok) return 0;
+    const json = await res.json();
+    const native = (json.balances ?? []).find(
+      (b: { asset_type: string; balance: string }) => b.asset_type === "native"
+    );
+    return native ? parseFloat(native.balance) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function fetchUsdcBalance(address: string): Promise<bigint> {
   const { xdr: Xdr, Address } = await import("@stellar/stellar-sdk");
   const bal = await simCall(
