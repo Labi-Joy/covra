@@ -184,10 +184,14 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     color: "#083F3F",
                   }}
                   onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "#f4fafa";
+                    (e.currentTarget as HTMLElement).style.background = "#FF9B85";
+                    (e.currentTarget as HTMLElement).style.borderColor = "#FF9B85";
+                    (e.currentTarget as HTMLElement).style.color = "#fff";
                   }}
                   onMouseLeave={(e) => {
                     (e.currentTarget as HTMLElement).style.background = "#fff";
+                    (e.currentTarget as HTMLElement).style.borderColor = "#083F3F";
+                    (e.currentTarget as HTMLElement).style.color = "#083F3F";
                   }}
                 >
                   Disconnect
