@@ -32,8 +32,8 @@ export function explain(raw: string, underwriting = false): string {
     const table = underwriting ? UNDERWRITING : MESSAGES;
     if (table[code]) return table[code];
   }
-  if (/trustline entry is missing|resulting balance is not within/i.test(raw)) {
-    return "Your wallet does not hold enough Blend test USDC. Get some from Blend's Testnet faucet.";
+  if (/trustline entry is missing|resulting balance is not within|Error\(Contract, #(6|8|13)\)/i.test(raw)) {
+    return "Your wallet has no test USDC balance. Visit testnet.blend.capital and use the faucet to get some, then try again.";
   }
   if (/declined|rejected|denied/i.test(raw)) return "You declined in your wallet. Nothing was sent.";
   return `The transaction was refused: ${raw.slice(0, 200)}`;
