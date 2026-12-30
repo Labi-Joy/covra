@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { rpc as SorobanRpc, TransactionBuilder, Networks, Contract, nativeToScVal, Keypair } from "@stellar/stellar-sdk";
 import { MARKETS, RPC_URL } from "@/lib/contracts";
+import { explainDrillApi } from "@/lib/errors";
 
 const server = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
 
@@ -33,8 +34,8 @@ export async function POST(req: NextRequest) {
 
     const sim = await server.simulateTransaction(tx);
     if (!SorobanRpc.Api.isSimulationSuccess(sim)) {
-      const error = SorobanRpc.Api.isSimulationError(sim) ? sim.error : "simulation failed";
-      return NextResponse.json({ error }, { status: 400 });
+      const raw = SorobanRpc.Api.isSimulationError(sim) ? sim.error : "simulation failed";
+      return NextResponse.json({ error: explainDrillApi(raw) }, { status: 400 });
     }
 
     const prepared = SorobanRpc.assembleTransaction(tx, sim).build();
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
 
     const res = await server.sendTransaction(prepared);
     if (res.status === "ERROR") {
-      return NextResponse.json({ error: JSON.stringify(res.errorResult) }, { status: 400 });
+      return NextResponse.json({ error: explainDrillApi(JSON.stringify(res.errorResult)) }, { status: 400 });
     }
 
     for (let i = 0; i < 30; i++) {
@@ -50,13 +51,13 @@ export async function POST(req: NextRequest) {
       const s = await server.getTransaction(res.hash);
       if (s.status === "SUCCESS") return NextResponse.json({ hash: res.hash });
       if (s.status === "FAILED") {
-        return NextResponse.json({ error: "transaction failed on chain" }, { status: 400 });
+        return NextResponse.json({ error: explainDrillApi("transaction failed on chain") }, { status: 400 });
       }
     }
 
     return NextResponse.json({ error: "transaction not confirmed in time" }, { status: 408 });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown error";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    const raw = e instanceof Error ? e.message : "unknown error";
+    return NextResponse.json({ error: explainDrillApi(raw) }, { status: 500 });
   }
 }
