@@ -1,149 +1,87 @@
 #!/usr/bin/env bash
-# Deploy all contracts to Testnet and run the full demo sequence.
-# Run once after `stellar contract build` succeeds.
+# Deploys Covra to Stellar Testnet with your own key.
 #
-# Usage: ./scripts/deploy.sh
+#   COVRA_DEPLOYER=<stellar CLI identity> ./scripts/deploy.sh
 #
-# Requires: stellar CLI v30+, funded blend-cover-deployer key on testnet.
-
+# Two markets are deployed:
+#   1. live   - on Blend's own Testnet pool (TestnetV2), USDC reserve. Deposits really go into Blend.
+#   2. drill  - on Covra's drill pool, whose admin can create bad debt, so a payout can be shown on
+#               Testnet. A real Blend default cannot be produced on Testnet (see README).
+# Addresses are written to deployments/testnet.json, which the frontend reads.
 set -euo pipefail
 
-NETWORK="testnet"
-DEPLOYER="blend-cover-deployer"
-WASM_DIR="target/wasm32-unknown-unknown/release"
+: "${COVRA_DEPLOYER:?set COVRA_DEPLOYER to a funded stellar CLI identity}"
+NETWORK="${COVRA_NETWORK:-testnet}"
+WASM="target/wasm32v1-none/release"
+ADMIN=$(stellar keys address "$COVRA_DEPLOYER")
 
-# Existing Testnet USDC (blend-utils deployment)
+# Blend v2 on Testnet: https://github.com/blend-capital/blend-utils/blob/main/testnet.contracts.json
+BLEND_POOL="CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+BLEND_BACKSTOP="CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA"
 USDC="CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
 
-echo "=== Deploying blend-cover contracts to Testnet ==="
-echo ""
+MARKET_PARAMS='{"min_loss":"100000000","min_backstop_threshold":"12500000","max_backstop_queue":"3000000"}'
+UNDERWRITING_PARAMS='{"cooldown":604800,"window":172800}'
+PROTECTED_PARAMS='{"coverage_bps":"9000","waiting":43200,"max_epochs_ahead":8,"max_util":"8000000","curve":{"f0":"100","fk":"300","fmax":"2000","uk":"8000000"}}'
 
-# 1. Deploy demo pool
-echo "[1/5] Deploying demo-pool..."
-DEMO_POOL=$(stellar contract deploy \
-  --network "$NETWORK" \
-  --source-account "$DEPLOYER" \
-  --wasm "$WASM_DIR/demo_pool.wasm" \
-  2>&1 | grep -v "^ℹ" | head -1)
-echo "  demo-pool: $DEMO_POOL"
+stellar contract build
 
-# 2. Deploy market
-echo "[2/5] Deploying market..."
-MARKET=$(stellar contract deploy \
-  --network "$NETWORK" \
-  --source-account "$DEPLOYER" \
-  --wasm "$WASM_DIR/market.wasm" \
-  2>&1 | grep -v "^ℹ" | head -1)
-echo "  market: $MARKET"
+deploy() {
+  local wasm="$1"; shift
+  stellar contract deploy --network "$NETWORK" --source-account "$COVRA_DEPLOYER" --wasm "$WASM/$wasm.wasm" -- "$@"
+}
 
-# 3. Deploy underwriting vault
-echo "[3/5] Deploying underwriting-vault..."
-UVAULT=$(stellar contract deploy \
-  --network "$NETWORK" \
-  --source-account "$DEPLOYER" \
-  --wasm "$WASM_DIR/underwriting_vault.wasm" \
-  2>&1 | grep -v "^ℹ" | head -1)
-echo "  underwriting-vault: $UVAULT"
+invoke() {
+  local id="$1"; shift
+  stellar contract invoke --network "$NETWORK" --source-account "$COVRA_DEPLOYER" --send=yes --id "$id" -- "$@"
+}
 
-# 4. Deploy protected vault
-echo "[4/5] Deploying protected-vault..."
-PVAULT=$(stellar contract deploy \
-  --network "$NETWORK" \
-  --source-account "$DEPLOYER" \
-  --wasm "$WASM_DIR/protected_vault.wasm" \
-  2>&1 | grep -v "^ℹ" | head -1)
-echo "  protected-vault: $PVAULT"
+market_set() {
+  local pool="$1" backstop="$2"
+  local market uv pv
+  market=$(deploy market --pool "$pool" --asset "$USDC" --backstop "$backstop" --params "$MARKET_PARAMS")
+  uv=$(deploy underwriting_vault --admin "$ADMIN" --asset "$USDC" --market "$market" --params "$UNDERWRITING_PARAMS")
+  pv=$(deploy protected_vault --admin "$ADMIN" --asset "$USDC" --market "$market" --pool "$pool" --underwriting "$uv" --params "$PROTECTED_PARAMS")
+  invoke "$uv" set_protected_vault --protected "$pv" >/dev/null
+  echo "$market $uv $pv"
+}
 
-# 5. Deploy registry
-echo "[5/5] Deploying registry..."
-REGISTRY=$(stellar contract deploy \
-  --network "$NETWORK" \
-  --source-account "$DEPLOYER" \
-  --wasm "$WASM_DIR/registry.wasm" \
-  2>&1 | grep -v "^ℹ" | head -1)
-echo "  registry: $REGISTRY"
+echo "Live market on Blend TestnetV2"
+read -r LIVE_MARKET LIVE_UV LIVE_PV <<<"$(market_set "$BLEND_POOL" "$BLEND_BACKSTOP")"
 
-DEPLOYER_ADDR=$(stellar keys address "$DEPLOYER")
+echo "Drill market on Covra's drill pool"
+DRILL_POOL=$(deploy drill_pool --admin "$ADMIN" --asset "$USDC")
+read -r DRILL_MARKET DRILL_UV DRILL_PV <<<"$(market_set "$DRILL_POOL" "$DRILL_POOL")"
 
-echo ""
-echo "=== Initializing contracts ==="
+REGISTRY=$(deploy registry --admin "$ADMIN")
+entry() {
+  printf '{"pool":"%s","asset":"%s","market":"%s","protected_vault":"%s","underwriting_vault":"%s","drill":%s}' "$@"
+}
+invoke "$REGISTRY" register_market --entry "$(entry "$BLEND_POOL" "$USDC" "$LIVE_MARKET" "$LIVE_PV" "$LIVE_UV" false)" >/dev/null
+invoke "$REGISTRY" register_market --entry "$(entry "$DRILL_POOL" "$USDC" "$DRILL_MARKET" "$DRILL_PV" "$DRILL_UV" true)" >/dev/null
 
-# Initialize demo pool
-echo "[1] Initializing demo-pool..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes \
-  --id "$DEMO_POOL" -- initialize \
-  --admin "$DEPLOYER_ADDR" \
-  --asset "$USDC" 2>&1 | grep -v "^ℹ"
-
-# Initialize market (10 bps min loss threshold)
-echo "[2] Initializing market..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes \
-  --id "$MARKET" -- initialize \
-  --pool "$DEMO_POOL" \
-  --asset "$USDC" \
-  --backstop "$DEMO_POOL" \
-  --min_loss_bps 10 2>&1 | grep -v "^ℹ"
-
-# Initialize underwriting vault
-echo "[3] Initializing underwriting-vault..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes \
-  --id "$UVAULT" -- initialize \
-  --asset "$USDC" \
-  --market "$MARKET" 2>&1 | grep -v "^ℹ"
-
-# Initialize protected vault
-echo "[4] Initializing protected-vault..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes \
-  --id "$PVAULT" -- initialize \
-  --asset "$USDC" \
-  --market "$MARKET" \
-  --blend_pool "$DEMO_POOL" \
-  --uvault "$UVAULT" 2>&1 | grep -v "^ℹ"
-
-# Wire protected vault to underwriting vault
-echo "[5] Registering protected-vault in underwriting-vault..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes \
-  --id "$UVAULT" -- set_protected_vault \
-  --pv "$PVAULT" 2>&1 | grep -v "^ℹ"
-
-# Register market in registry
-echo "[6] Registering market..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes \
-  --id "$REGISTRY" -- initialize \
-  --admin "$DEPLOYER_ADDR" 2>&1 | grep -v "^ℹ"
-
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes \
-  --id "$REGISTRY" -- register_market \
-  --entry "{\"pool\":\"$DEMO_POOL\",\"asset\":\"$USDC\",\"market\":\"$MARKET\",\"protected_vault\":\"$PVAULT\",\"underwriting_vault\":\"$UVAULT\"}" \
-  2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "=== Deployment complete ==="
-echo ""
-echo "Contract IDs:"
-echo "  demo-pool:          $DEMO_POOL"
-echo "  market:             $MARKET"
-echo "  protected-vault:    $PVAULT"
-echo "  underwriting-vault: $UVAULT"
-echo "  registry:           $REGISTRY"
-echo ""
-echo "Save these IDs to .env.testnet"
-
-cat > .env.testnet <<EOF
-DEMO_POOL=$DEMO_POOL
-MARKET=$MARKET
-PVAULT=$PVAULT
-UVAULT=$UVAULT
-REGISTRY=$REGISTRY
-USDC=$USDC
-DEPLOYER=$DEPLOYER_ADDR
-EOF
-
-echo "Written to .env.testnet"
+mkdir -p deployments
+cat > deployments/testnet.json <<JSON
+{
+  "network": "testnet",
+  "usdc": "$USDC",
+  "registry": "$REGISTRY",
+  "admin": "$ADMIN",
+  "live": {
+    "pool": "$BLEND_POOL",
+    "backstop": "$BLEND_BACKSTOP",
+    "market": "$LIVE_MARKET",
+    "underwriting": "$LIVE_UV",
+    "protected": "$LIVE_PV"
+  },
+  "drill": {
+    "pool": "$DRILL_POOL",
+    "backstop": "$DRILL_POOL",
+    "market": "$DRILL_MARKET",
+    "underwriting": "$DRILL_UV",
+    "protected": "$DRILL_PV"
+  }
+}
+JSON
+cp deployments/testnet.json frontend/lib/deployment.json
+echo "Wrote deployments/testnet.json and frontend/lib/deployment.json"

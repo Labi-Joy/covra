@@ -1,0 +1,19 @@
+[package]
+name = "integration-tests"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+blend-contract-sdk = { workspace = true, features = ["testutils"] }
+sep-40-oracle = { workspace = true, features = ["testutils"] }
+covra-common = { workspace = true }
+market = { path = "../market" }
+protected-vault = { path = "../protected-vault" }
+underwriting-vault = { path = "../underwriting-vault" }
+drill-pool = { path = "../drill-pool" }

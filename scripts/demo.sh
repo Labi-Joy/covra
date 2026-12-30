@@ -1,98 +1,31 @@
 #!/usr/bin/env bash
-# Run the full demo sequence: deposit, default, trigger, claim.
-# Run after deploy.sh. Requires .env.testnet.
+# Runs the drill market's full cycle on Testnet and prints each transaction hash:
+# underwriter deposit, protected deposit, waiting period, bad debt, trigger, payout, claim.
 #
-# Usage: ./scripts/demo.sh
-
+#   COVRA_DEPLOYER=<admin identity> COVRA_UNDERWRITER=<identity> COVRA_LENDER=<identity> ./scripts/demo.sh
+#
+# Each identity needs Testnet XLM (Friendbot) and Blend's test USDC (https://testnet.blend.capital faucet).
+# The lender's cover starts 12 hours after the deposit; run the script with STEP=deposit first, then
+# STEP=loss at least 12 hours later.
 set -euo pipefail
+: "${COVRA_DEPLOYER:?}" "${COVRA_UNDERWRITER:?}" "${COVRA_LENDER:?}"
+NETWORK="${COVRA_NETWORK:-testnet}"
+D=deployments/testnet.json
+get() { python3 -c "import json,sys;print(json.load(open('$D'))$1)"; }
+POOL=$(get "['drill']['pool']"); MARKET=$(get "['drill']['market']"); UV=$(get "['drill']['underwriting']"); PV=$(get "['drill']['protected']")
+run() { local who="$1"; shift; stellar contract invoke --network "$NETWORK" --source-account "$who" --send=yes "$@"; }
+EPOCH=$(( $(date +%s) / 604800 ))
 
-source .env.testnet
-
-NETWORK="testnet"
-DEPLOYER="blend-cover-deployer"
-DEPLOYER_ADDR=$(stellar keys address blend-cover-deployer)
-
-echo "=== Blend Cover Demo ==="
-echo ""
-echo "Pool (demo):  $DEMO_POOL"
-echo "Market:       $MARKET"
-echo "P-Vault:      $PVAULT"
-echo "U-Vault:      $UVAULT"
-echo "USDC:         $USDC"
-echo ""
-
-echo "[0] Reading initial b_rate from demo pool..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" \
-  --id "$DEMO_POOL" -- get_b_rate 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[1] Underwriter deposits 10,000 USDC..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes --inclusion-fee 100000 \
-  --id "$UVAULT" -- deposit \
-  --from "$DEPLOYER_ADDR" \
-  --amount 100000000000 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[2] Lender deposits 1,000 USDC with cover..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes --inclusion-fee 100000 \
-  --id "$PVAULT" -- deposit \
-  --from "$DEPLOYER_ADDR" \
-  --amount 10000000000 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[3] Poke market - checkpoint at current b_rate..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes --inclusion-fee 100000 \
-  --id "$MARKET" -- poke 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[4] Simulate a 50% default on the demo pool..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes --inclusion-fee 100000 \
-  --id "$DEMO_POOL" -- simulate_default \
-  --rate_drop 500000000000 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[5] Read b_rate after default..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" \
-  --id "$DEMO_POOL" -- get_b_rate 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[6] Trigger market - detects b_rate drop, records loss event..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes --inclusion-fee 100000 \
-  --id "$MARKET" -- trigger 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[7] Market state after trigger..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" \
-  --id "$MARKET" -- get_state 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[8] Loss event 0..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" \
-  --id "$MARKET" -- get_loss_event --index 0 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[9] Process loss event in protected vault..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes --inclusion-fee 100000 \
-  --id "$PVAULT" -- process_loss_event \
-  --loss_index 0 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "[10] Lender claims payout..."
-stellar contract invoke \
-  --network "$NETWORK" --source-account "$DEPLOYER" --send=yes --inclusion-fee 1000000 \
-  --id "$PVAULT" -- claim_payout \
-  --to "$DEPLOYER_ADDR" 2>&1 | grep -v "^ℹ"
-
-echo ""
-echo "=== Demo complete ==="
-echo "The payout arrived automatically from Blend's own accounting."
+case "${STEP:-deposit}" in
+  deposit)
+    run "$COVRA_UNDERWRITER" --id "$UV" -- deposit --from "$(stellar keys address "$COVRA_UNDERWRITER")" --amount 1000000000
+    run "$COVRA_LENDER" --id "$PV" -- deposit --from "$(stellar keys address "$COVRA_LENDER")" --amount 500000000 --through_epoch $((EPOCH + 2))
+    echo "Cover starts in 12 hours. Then run STEP=loss."
+    ;;
+  loss)
+    run "$COVRA_DEPLOYER" --id "$POOL" -- drill_bad_debt --amount 100000000
+    run "$COVRA_DEPLOYER" --id "$MARKET" -- trigger
+    run "$COVRA_DEPLOYER" --id "$PV" -- process_losses
+    run "$COVRA_LENDER" --id "$PV" -- claim --owner "$(stellar keys address "$COVRA_LENDER")"
+    ;;
+esac

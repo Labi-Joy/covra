@@ -1,16 +1,20 @@
 [workspace]
 members = [
+    "contracts/common",
     "contracts/market",
     "contracts/protected-vault",
     "contracts/underwriting-vault",
     "contracts/registry",
-    "contracts/demo-pool",
-    "contracts/test-token",
+    "contracts/integration-tests",
+    "contracts/drill-pool",
 ]
 resolver = "2"
 
 [workspace.dependencies]
-soroban-sdk = { version = "22.0.11", features = ["testutils"] }
+soroban-sdk = "=22.0.11"
+blend-contract-sdk = "=2.22.0"
+sep-40-oracle = "=1.2.2"
+covra-common = { path = "contracts/common" }
 
 [profile.release]
 opt-level = "z"
