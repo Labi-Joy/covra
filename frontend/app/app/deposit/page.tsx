@@ -16,7 +16,7 @@ import {
 import { currentEpoch, fetchQuote, LenderPosition, Quote, UnderwriterPosition, valueOf } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
 import { useNow } from "@/lib/useNow";
-import { BLEND_FAUCET_URL, MAX_WEEKS_AHEAD, MarketKind } from "@/lib/contracts";
+import { BLEND_FAUCET_URL, MARKET_PARAMS, MAX_WEEKS_AHEAD, MarketKind } from "@/lib/contracts";
 
 // ── Shared button styles ──────────────────────────────────────────────────────
 
@@ -152,7 +152,7 @@ function UnderwriterCard({
       {request && <Row label="Withdrawal opens" value={day(request.unlocksAt)} />}
       {request && <Row label="Window closes" value={day(request.expiresAt)} />}
       <p style={{ fontSize: 12, color: "#4A5F5F", margin: "10px 0 0" }}>
-        Withdrawals wait 7 days, then stay open for 2 days. Your capital stays exposed to losses while it waits.
+        {MARKET_PARAMS[market].cooldownLabel}. Your capital stays exposed to losses while it waits.
       </p>
       <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
         {!request && (
@@ -196,12 +196,18 @@ export default function DepositPage() {
     refreshWallet,
   } = useApp();
 
-  const [tab, setTab] = useState<"protect" | "underwrite">("protect");
+  const [tab, setTabRaw] = useState<"protect" | "underwrite">("protect");
+  const setTab = (t: "protect" | "underwrite") => {
+    setTabRaw(t);
+    setDepositInput("");
+    setDepositError(null);
+    setDepositTxHash(null);
+  };
   const [depositInput, setDepositInput] = useState("");
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositTxHash, setDepositTxHash] = useState<string | null>(null);
   const [depositError, setDepositError] = useState<string | null>(null);
-  const [weeks, setWeeks] = useState(4);
+  const [weeks, setWeeks] = useState(market === "drill" ? 1 : 4);
   const [quoted, setQuoted] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
   const [processing, setProcessing] = useState(false);
 
@@ -231,6 +237,7 @@ export default function DepositPage() {
   const lossCount = data?.marketState.lossCount ?? 0;
 
   const nowSeconds = useNow();
+  useEffect(() => { setWeeks(market === "drill" ? 1 : 4); }, [market]);
   const liveCover = !!lenderPosition && lenderPosition.heldB > 0n && lenderPosition.expiryEpoch >= currentEpoch(nowSeconds);
   const throughEpoch = liveCover && lenderPosition ? lenderPosition.expiryEpoch : currentEpoch(nowSeconds) + weeks;
   const unpaidLosses = data ? data.marketState.lossCount - data.pvault.eventsProcessed : 0;
@@ -275,7 +282,7 @@ export default function DepositPage() {
     : "https://friendbot.stellar.org";
 
   const balanceLabel = walletAddress
-    ? `Amount in USDC · balance ${(Number(usdcBalance) / 1e7).toFixed(2)}`
+    ? `${(Number(usdcBalance) / 1e7).toFixed(2)} USDC in your wallet`
     : "Amount in USDC";
 
   // ── Handlers ────────────────────────────────────────────────────────────────
@@ -530,7 +537,11 @@ export default function DepositPage() {
             {tab === "protect" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 <label htmlFor="weeks" style={{ fontSize: 14, color: "#4A5F5F" }}>
-                  {liveCover ? "Added to your current cover, which ends the same week" : "Cover length"}
+                  {liveCover
+                    ? "Added to your current cover, which ends the same week"
+                    : market === "drill"
+                    ? "Cover length · week 1 recommended for testing"
+                    : "Cover length"}
                 </label>
                 <select
                   id="weeks"
@@ -633,7 +644,7 @@ export default function DepositPage() {
                   </b>
                 </div>
                 <span style={{ fontSize: 14, lineHeight: 1.6, color: "#4A5F5F" }}>
-                  Blend supplies your USDC and you keep its yield. If Blend writes bad debt off against lenders, you are paid 90% of your loss. Cover starts 12 hours after you deposit, and the premium is paid on top of your deposit.
+                  Blend supplies your USDC and you keep its yield. If Blend writes bad debt off against lenders, you are paid 90% of your loss. {MARKET_PARAMS[market].coverStartsLabel} The premium is paid on top of your deposit.
                 </span>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
                   <li>Paid in proportion to your cover for any write-down of 1 basis point or more</li>
@@ -666,7 +677,7 @@ export default function DepositPage() {
                 </span>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
                   <li>Earn the premiums lenders pay, released to you over each cover&apos;s term</li>
-                  <li>Withdraw after a 7-day cooldown, while no warning signal is on and your capital is not backing live cover</li>
+                  <li>{MARKET_PARAMS[market].withdrawLabel}</li>
                 </ul>
               </>
             )}
