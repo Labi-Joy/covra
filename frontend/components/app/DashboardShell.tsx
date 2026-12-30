@@ -143,25 +143,48 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         <div className="flex-1" />
 
         {/* Wallet */}
-        <div className="px-4 pb-5">
+        <div className="mt-auto px-4 pb-6">
           {walletAddress ? (
             <>
-              <div className="rounded-2xl p-4" style={{ background: "#F2E0BC" }}>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: "#6EE7B7" }} />
-                  <span className="text-[12px] font-sans" style={{ color: "#111110" }}>
+              <div
+                className="flex flex-col gap-2 p-3"
+                style={{ background: "#FBF3E2", borderRadius: "14px" }}
+              >
+                {/* Status row */}
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ background: "#0D7170" }}
+                  />
+                  <span
+                    className="text-[12px] font-sans font-bold"
+                    style={{ color: "#0D7170" }}
+                  >
                     Wallet connected
                   </span>
                 </div>
-                <p className="text-[16px] font-mono font-bold mb-4" style={{ color: "#111110" }}>
-                  {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)}
+
+                {/* Address */}
+                <p
+                  className="text-[14px] font-mono font-bold leading-none"
+                  style={{ color: "#0D7170" }}
+                >
+                  {walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}
                 </p>
+
+                {/* Disconnect button */}
                 <button
                   onClick={handleDisconnect}
-                  className="w-full py-2.5 rounded-full text-[13px] font-sans font-semibold transition-all"
-                  style={{ border: "1.5px solid #0D7170", color: "#0D7170", background: "#fff" }}
+                  className="w-full font-sans font-bold text-[14px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{
+                    minHeight: "44px",
+                    background: "#fff",
+                    border: "1px solid #083F3F",
+                    borderRadius: "12px",
+                    color: "#083F3F",
+                  }}
                   onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "#f0fafa";
+                    (e.currentTarget as HTMLElement).style.background = "#f4fafa";
                   }}
                   onMouseLeave={(e) => {
                     (e.currentTarget as HTMLElement).style.background = "#fff";
@@ -170,17 +193,32 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                   Disconnect
                 </button>
               </div>
-              <p className="text-[12px] font-mono mt-3 text-center" style={{ color: "#0D7170" }}>
+
+              {/* Stellar Testnet — below card */}
+              <p
+                className="font-mono text-[12px] mt-1.5"
+                style={{ color: "#F6E7C8", paddingLeft: "14px" }}
+              >
                 Stellar Testnet
               </p>
             </>
           ) : (
             <button
               onClick={handleConnect}
-              className="w-full py-3 rounded-xl text-[14px] font-sans font-bold border transition-all"
-              style={{ border: "1px solid rgba(242,224,188,0.2)", color: "#F2E0BC", background: "transparent" }}
-              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(242,224,188,0.07)")}
-              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "transparent")}
+              className="w-full font-sans font-bold text-[14px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{
+                minHeight: "44px",
+                background: "#FBF3E2",
+                border: "1px solid #083F3F",
+                borderRadius: "12px",
+                color: "#083F3F",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.background = "#f4fafa";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.background = "#FBF3E2";
+              }}
             >
               Connect wallet
             </button>

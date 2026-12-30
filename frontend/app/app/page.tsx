@@ -46,7 +46,7 @@ function WriteDownSimulator({
   const withCovra = withoutCovra + pay - premium;
 
   return (
-    <div className="rounded-2xl p-6 lg:p-8 mt-5" style={{ background: "#FEF9EE" }}>
+    <div className="rounded-2xl p-6 lg:p-8 mt-5" style={{ background: "#FBF3E2" }}>
       <div className="flex items-start justify-between gap-4 mb-1">
         <h2 className="text-lg font-bold font-sans" style={{ color: "#111110" }}>
           What if the pool breaks?
