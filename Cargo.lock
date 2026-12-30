@@ -182,6 +182,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
+name = "blend-contract-sdk"
+version = "2.22.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b9fa8851b658984376dba54e84794b39b19f8bbcafe8d487a9be6f095eae6f2"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "block-buffer"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -265,6 +274,13 @@ name = "core-foundation-sys"
 version = "0.8.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
+
+[[package]]
+name = "covra-common"
+version = "0.2.0"
+dependencies = [
+ "soroban-sdk",
+]
 
 [[package]]
 name = "cpufeatures"
@@ -454,13 +470,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
-name = "demo-pool"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
-]
-
-[[package]]
 name = "der"
 version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -528,6 +537,15 @@ name = "downcast-rs"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
+
+[[package]]
+name = "drill-pool"
+version = "0.2.0"
+dependencies = [
+ "blend-contract-sdk",
+ "covra-common",
+ "soroban-sdk",
+]
 
 [[package]]
 name = "dyn-clone"
@@ -835,6 +853,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8e04e2fd2b8188ea827b32ef11de88377086d690286ab35747ef7f9bf3ccb590"
 
 [[package]]
+name = "integration-tests"
+version = "0.2.0"
+dependencies = [
+ "blend-contract-sdk",
+ "covra-common",
+ "drill-pool",
+ "market",
+ "protected-vault",
+ "sep-40-oracle",
+ "soroban-sdk",
+ "underwriting-vault",
+]
+
+[[package]]
 name = "itertools"
 version = "0.10.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1005,8 +1037,10 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "market"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "blend-contract-sdk",
+ "covra-common",
  "soroban-sdk",
 ]
 
@@ -1161,8 +1195,10 @@ dependencies = [
 
 [[package]]
 name = "protected-vault"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "blend-contract-sdk",
+ "covra-common",
  "soroban-sdk",
 ]
 
@@ -1233,8 +1269,9 @@ dependencies = [
 
 [[package]]
 name = "registry"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "covra-common",
  "soroban-sdk",
 ]
 
@@ -1305,6 +1342,15 @@ name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
+
+[[package]]
+name = "sep-40-oracle"
+version = "1.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c74effc5087a6b91b28ca5d429efed3eccf2d70cb9fd1cde544a7faf0723a63"
+dependencies = [
+ "soroban-sdk",
+]
 
 [[package]]
 name = "serde"
@@ -1716,13 +1762,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "test-token"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
-]
-
-[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1786,8 +1825,9 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "underwriting-vault"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "covra-common",
  "soroban-sdk",
 ]
 

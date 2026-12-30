@@ -1,68 +1,99 @@
 #![no_std]
 
-use soroban_sdk::{contract, contractimpl, contracttype, panic_with_error, Address, Env, Vec};
+use covra_common::{TTL_EXTEND_TO, TTL_THRESHOLD};
+use soroban_sdk::{
+    contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, Vec,
+};
 
-mod storage;
+const MAX_PAGE: u32 = 20;
 
 #[contracttype]
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MarketEntry {
     pub pool: Address,
     pub asset: Address,
     pub market: Address,
     pub protected_vault: Address,
     pub underwriting_vault: Address,
+    /// True for a Testnet drill pool rather than a real Blend pool.
+    pub drill: bool,
 }
 
 #[contracterror]
-#[derive(Copy, Clone, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[repr(u32)]
 pub enum RegistryError {
-    AlreadyInitialized = 1,
+    NotFound = 1,
     NotInitialized = 2,
-    Unauthorized = 3,
 }
 
-use soroban_sdk::contracterror;
+#[contracttype]
+enum Key {
+    Admin,
+    Count,
+    Market(u32),
+}
 
 #[contract]
 pub struct Registry;
 
 #[contractimpl]
 impl Registry {
-    pub fn initialize(e: Env, admin: Address) {
-        if storage::has_admin(&e) {
-            panic_with_error!(&e, RegistryError::AlreadyInitialized);
+    pub fn __constructor(e: Env, admin: Address) {
+        e.storage().instance().set(&Key::Admin, &admin);
+        e.storage().instance().set(&Key::Count, &0u32);
+    }
+
+    pub fn register_market(e: Env, entry: MarketEntry) -> u32 {
+        admin(&e).require_auth();
+        let index = count(&e);
+        let key = Key::Market(index);
+        e.storage().persistent().set(&key, &entry);
+        e.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        e.storage().instance().set(&Key::Count, &(index + 1));
+        index
+    }
+
+    pub fn market(e: Env, index: u32) -> MarketEntry {
+        let key = Key::Market(index);
+        match e.storage().persistent().get::<_, MarketEntry>(&key) {
+            Some(entry) => {
+                e.storage()
+                    .persistent()
+                    .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+                entry
+            }
+            None => panic_with_error!(&e, RegistryError::NotFound),
         }
-        storage::set_admin(&e, &admin);
-        storage::set_market_count(&e, 0);
     }
 
-    pub fn register_market(e: Env, entry: MarketEntry) {
-        let admin = storage::get_admin(&e);
-        admin.require_auth();
-        let count = storage::get_market_count(&e);
-        storage::set_market_entry(&e, count, &entry);
-        storage::set_market_count(&e, count + 1);
-    }
-
-    pub fn get_market(e: Env, index: u32) -> MarketEntry {
-        storage::get_market_entry(&e, index)
-    }
-
-    pub fn get_all_markets(e: Env) -> Vec<MarketEntry> {
-        let count = storage::get_market_count(&e);
-        let mut markets = Vec::new(&e);
-        for i in 0..count {
-            markets.push_back(storage::get_market_entry(&e, i));
-        }
-        markets
-    }
-
-    pub fn get_admin(e: Env) -> Address {
-        storage::get_admin(&e)
+    pub fn markets(e: Env, start: u32, limit: u32) -> Vec<MarketEntry> {
+        covra_common::page(&e, count(&e), start, limit, MAX_PAGE, |i| {
+            Self::market(e.clone(), i)
+        })
     }
 
     pub fn market_count(e: Env) -> u32 {
-        storage::get_market_count(&e)
+        count(&e)
     }
+
+    pub fn admin(e: Env) -> Address {
+        admin(&e)
+    }
+}
+
+fn admin(e: &Env) -> Address {
+    e.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+    e.storage()
+        .instance()
+        .get(&Key::Admin)
+        .unwrap_or_else(|| panic_with_error!(e, RegistryError::NotInitialized))
+}
+
+fn count(e: &Env) -> u32 {
+    e.storage().instance().get(&Key::Count).unwrap_or(0)
 }
