@@ -242,6 +242,17 @@ export default function DepositPage() {
   const throughEpoch = liveCover && lenderPosition ? lenderPosition.expiryEpoch : currentEpoch(nowSeconds) + weeks;
   const unpaidLosses = data ? data.marketState.lossCount - data.pvault.eventsProcessed : 0;
 
+  // ── Journey step for covered depositors ─────────────────────────────────────
+  const coverPending = !!lenderPosition && lenderPosition.activeB === 0n && lenderPosition.pendingB > 0n;
+  const coverActive = !!lenderPosition && lenderPosition.activeB > 0n;
+  const journeyStep: null | "pending" | "ready_to_simulate" | "process_needed" | "payout_ready" =
+    !lenderPosition ? null :
+    claimable > 0n ? "payout_ready" :
+    unpaidLosses > 0 ? "process_needed" :
+    coverActive ? "ready_to_simulate" :
+    coverPending ? "pending" :
+    null;
+
   const quoteKey = `${market}:${depositAmountRaw}:${throughEpoch}`;
   const wantsQuote = tab === "protect" && depositAmountRaw > 0n && !!data;
   useEffect(() => {
@@ -416,6 +427,95 @@ export default function DepositPage() {
               </li>
 
             </ol>
+          </section>
+        )}
+
+        {/* ── Journey banner ─────────────────────────────────────────────── */}
+        {walletAddress && journeyStep !== null && claimable === 0n && (
+          <section style={{ background: "#fff", border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
+            <p style={{ margin: "0 0 14px", fontSize: 15, fontWeight: 700, color: "#0B2323" }}>Your cover, step by step</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              {[
+                {
+                  done: journeyStep !== "pending",
+                  active: journeyStep === "pending",
+                  label: "Wait for cover to activate",
+                  detail: journeyStep === "pending" && lenderPosition
+                    ? `Your deposit is pending. Cover starts ${new Date(Number(lenderPosition.pendingFrom) * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}. Nothing to do yet.`
+                    : "Cover is active.",
+                  action: null,
+                },
+                {
+                  done: journeyStep === "process_needed" || journeyStep === "payout_ready",
+                  active: journeyStep === "ready_to_simulate",
+                  label: "Simulate a loss",
+                  detail: journeyStep === "ready_to_simulate"
+                    ? "Your cover is active. Run all 4 steps on the Simulate page, then come back here."
+                    : journeyStep === "pending"
+                    ? "Available once cover is active."
+                    : "Loss recorded.",
+                  action: journeyStep === "ready_to_simulate" ? { href: "/app/simulate", label: "Go to Simulate →" } : null,
+                },
+                {
+                  done: journeyStep === "payout_ready",
+                  active: journeyStep === "process_needed",
+                  label: "Process the recorded loss",
+                  detail: journeyStep === "process_needed"
+                    ? `${unpaidLosses} loss event${unpaidLosses > 1 ? "s" : ""} recorded. Click Process below.`
+                    : "Waiting for a loss.",
+                  action: null,
+                },
+                {
+                  done: false,
+                  active: false,
+                  label: "Claim your payout",
+                  detail: "The claim button appears here once your payout is ready.",
+                  action: null,
+                },
+              ].map((s, i) => (
+                <div
+                  key={i}
+                  style={{
+                    flex: "1 1 180px",
+                    background: s.active ? "#FBF3E2" : s.done ? "#F4FBF9" : "#FAFAFA",
+                    border: `1px solid ${s.active ? "#F3521B" : s.done ? "#0D7170" : "#D9E2E0"}`,
+                    borderRadius: 14,
+                    padding: 14,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{
+                      flexShrink: 0, width: 22, height: 22, borderRadius: "50%",
+                      background: s.done ? "#0D7170" : s.active ? "#F3521B" : "#D9E2E0",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 11, fontWeight: 700, color: s.done || s.active ? "#fff" : "#4A5F5F",
+                    }}>
+                      {s.done ? "✓" : i + 1}
+                    </span>
+                    <b style={{ fontSize: 13, fontWeight: 700, color: s.active ? "#F3521B" : s.done ? "#0D7170" : "#4A5F5F" }}>
+                      {s.label}
+                    </b>
+                  </div>
+                  <p style={{ margin: 0, fontSize: 12, color: "#4A5F5F", lineHeight: 1.5 }} suppressHydrationWarning>
+                    {s.detail}
+                  </p>
+                  {s.action && (
+                    <a
+                      href={s.action.href}
+                      style={{
+                        marginTop: 4, display: "inline-block", fontSize: 13, fontWeight: 700,
+                        color: "#0D7170", textDecoration: "none",
+                      }}
+                    >
+                      {s.action.label}
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
           </section>
         )}
 
