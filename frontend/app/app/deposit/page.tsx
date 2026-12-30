@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useApp, ChainData } from "@/lib/appContext";
 import { claimPayout, depositToPVault, depositToUVault } from "@/lib/txbuilder";
-import { pokeMarket, mintTestUsdc } from "@/lib/simulate";
+import { pokeMarket } from "@/lib/simulate";
 import { calcPremium } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
 import { LenderPosition } from "@/lib/chain";
@@ -93,9 +93,6 @@ export default function DepositPage() {
   const [poking, setPoking] = useState(false);
   const [pokeDone, setPokeDone] = useState(false);
   const [pokeError, setPokeError] = useState<string | null>(null);
-  const [minting, setMinting] = useState(false);
-  const [mintDone, setMintDone] = useState(false);
-  const [mintError, setMintError] = useState<string | null>(null);
 
   // ── Computed ────────────────────────────────────────────────────────────────
 
@@ -126,7 +123,7 @@ export default function DepositPage() {
 
   const step1Done = !!walletAddress;
   const step2Done = xlmBalance > 0;
-  const step3Done = usdcBalance > 0n || mintDone;
+  const step3Done = usdcBalance > 0n;
   const allSetupDone = step1Done && step2Done && step3Done;
   const showGuide = !allSetupDone && !(walletAddress && walletDataLoading);
   const nextStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
@@ -182,21 +179,6 @@ export default function DepositPage() {
     }
   }
 
-  async function handleMintUsdc() {
-    if (!walletAddress) return;
-    setMinting(true);
-    setMintError(null);
-    setMintDone(false);
-    try {
-      await mintTestUsdc(walletAddress, sign);
-      await refreshWallet(walletAddress);
-      setMintDone(true);
-    } catch {
-      setMintError("mint-failed");
-    } finally {
-      setMinting(false);
-    }
-  }
 
   async function handlePoke() {
     if (!walletAddress) return;
@@ -272,19 +254,11 @@ export default function DepositPage() {
               {/* Step 3 */}
               <li style={{ flex: "1 1 180px", background: "#fff", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
                 <b style={{ fontWeight: 700 }}>{stepLabel(3, step3Done, "Get test USDC")}</b>
-                <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>Free practice money to deposit.</span>
-                {nextStep === 3 && (
-                  <div>
-                    <button onClick={handleMintUsdc} disabled={minting || !walletAddress} style={{ ...ACT, opacity: minting || !walletAddress ? 0.4 : 1 }}>
-                      {minting ? "Minting…" : "Mint USDC"}
-                    </button>
-                    {mintError && (
-                      <p style={{ margin: "8px 0 0", fontSize: 12, color: "#B42318" }}>
-                        Mint is admin-gated — contact the team for a USDC transfer.
-                      </p>
-                    )}
-                  </div>
-                )}
+                <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>
+                  {nextStep === 3
+                    ? "Contact the team on Discord — they'll send test USDC to your wallet."
+                    : "Free practice money to deposit."}
+                </span>
               </li>
 
               {/* Step 4 */}
