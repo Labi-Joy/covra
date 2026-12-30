@@ -62,6 +62,7 @@ export default function SimulatePage() {
   });
   const [tnRunning, setTnRunning] = useState(false);
   const [tnStatusMsg, setTnStatusMsg] = useState<string>("");
+  const [drillAmount, setDrillAmount] = useState("100");
 
   // ── Derived demo values
   const demoRate = demoStep >= 2 ? 0.5 : 1.0;
@@ -144,7 +145,8 @@ export default function SimulatePage() {
     const ok1 = await run("poke", () => pokeMarket("drill", walletAddress, sign));
     if (!ok1) { setTnRunning(false); return; }
 
-    await run("default", () => drillBadDebt(walletAddress, 1_000_000_000n, sign), true);
+    const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
+    await run("default", () => drillBadDebt(walletAddress, drillRaw, sign), true);
 
     const ok3 = await run("trigger", () => triggerMarket("drill", walletAddress, sign));
     if (!ok3) { setTnRunning(false); return; }
@@ -153,7 +155,7 @@ export default function SimulatePage() {
     );
 
     if (ok4) {
-      setTnStatusMsg("All steps done. Check the Dashboard to claim your payout.");
+      setTnStatusMsg("All steps done. Go to the Deposit page to claim your payout.");
       refresh();
     }
     setTnRunning(false);
@@ -267,13 +269,13 @@ export default function SimulatePage() {
               ) : (
                 <button
                   onClick={() => { setMode("testnet"); if (!tnRunning && !tnSequenceDone) runTestnet(); }}
-                  disabled={tnRunning}
+                  disabled={tnRunning || tnSequenceDone}
                   style={{
                     minHeight: 48, padding: "0 24px",
-                    background: "transparent", color: "#F6E7C8",
-                    border: "1px solid #F6E7C8", borderRadius: 999,
+                    background: "transparent", color: tnSequenceDone ? "rgba(246,231,200,0.45)" : "#F6E7C8",
+                    border: `1px solid ${tnSequenceDone ? "rgba(246,231,200,0.25)" : "#F6E7C8"}`, borderRadius: 999,
                     font: "700 16px var(--font-sans, sans-serif)",
-                    cursor: tnRunning ? "default" : "pointer",
+                    cursor: tnRunning || tnSequenceDone ? "default" : "pointer",
                     opacity: tnRunning ? 0.6 : 1,
                   }}
                 >
@@ -284,8 +286,9 @@ export default function SimulatePage() {
 
             {/* Status message */}
             <span role="status" style={{ fontSize: 13, color: "#6EE7B7", minHeight: 20 }}>
-              {tnStatusMsg}
-            </span>
+              {tnSequenceDone ? (
+                <>All steps done. <a href="/app/deposit" style={{ color: "#6EE7B7", textDecoration: "underline" }}>Go to Deposit page to claim your payout →</a></>
+              ) : tnStatusMsg}</span>
           </div>
 
           {/* Right column — b_rate display */}
@@ -332,6 +335,30 @@ export default function SimulatePage() {
           </div>
         </section>
 
+        {/* ── Drill amount input ───────────────────────────────────────────── */}
+        {showTestnetPanel && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <label style={{ fontSize: 14, color: "#4A5F5F", whiteSpace: "nowrap" }}>
+              Bad debt amount (USDC)
+            </label>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={drillAmount}
+              onChange={(e) => { const v = e.target.value; if (v === "" || /^\d*\.?\d*$/.test(v)) setDrillAmount(v); }}
+              style={{
+                width: 120, minHeight: 40,
+                border: "2px solid #083F3F", borderRadius: 10,
+                padding: "0 12px", fontFamily: "var(--font-jetbrains, monospace)",
+                fontWeight: 700, fontSize: 16, color: "#0B2323", background: "#fff", outline: "none",
+              }}
+            />
+            <span style={{ fontSize: 13, color: "#4A5F5F" }}>
+              This is how much bad debt gets written into the drill pool.
+            </span>
+          </div>
+        )}
+
         {/* ── Step cards ───────────────────────────────────────────────────── */}
         <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 12 }}>
           {STEPS.map((step, i) => {
@@ -363,16 +390,47 @@ export default function SimulatePage() {
                 <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>{step.note}</span>
                 <code style={{ fontSize: 12 }}>{step.who}</code>
 
-                {/* Admin error message */}
-                {step.adminOnly && status === "error" && mode === "testnet" && (
-                  <p style={{ margin: 0, fontSize: 12, color: "#B42318" }}>
-                    Your wallet isn&apos;t the admin. Watch the demo to see this step.
-                  </p>
+                {/* Per-step run button */}
+                {showTestnetPanel && status !== "success" && (
+                  <button
+                    disabled={tnRunning}
+                    onClick={async () => {
+                      if (!walletAddress || tnRunning) return;
+                      setTnRunning(true);
+                      setTnErrors((p) => ({ ...p, [step.key]: null }));
+                      setTnStatuses((p) => ({ ...p, [step.key]: "loading" }));
+                      try {
+                        const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
+                        if (step.key === "poke") await pokeMarket("drill", walletAddress, sign);
+                        else if (step.key === "default") await drillBadDebt(walletAddress, drillRaw, sign);
+                        else if (step.key === "trigger") await triggerMarket("drill", walletAddress, sign);
+                        else if (step.key === "process") await processLosses("drill", walletAddress, sign);
+                        setTnStatuses((p) => ({ ...p, [step.key]: "success" }));
+                        refresh();
+                      } catch (e) {
+                        setTnStatuses((p) => ({ ...p, [step.key]: "error" }));
+                        setTnErrors((p) => ({ ...p, [step.key]: e instanceof Error ? e.message : "Failed" }));
+                      } finally {
+                        setTnRunning(false);
+                      }
+                    }}
+                    style={{
+                      marginTop: 6, minHeight: 36, padding: "0 14px",
+                      border: "1px solid #083F3F", borderRadius: 8,
+                      background: "#fff", color: "#083F3F",
+                      fontFamily: "inherit", fontWeight: 700, fontSize: 13,
+                      cursor: tnRunning ? "default" : "pointer",
+                      opacity: tnRunning ? 0.5 : 1,
+                    }}
+                  >
+                    {tnStatuses[step.key] === "loading" ? "Running…" : `Run step ${i + 1}`}
+                  </button>
                 )}
-                {/* General error */}
-                {!step.adminOnly && status === "error" && mode === "testnet" && (
+
+                {/* Error messages */}
+                {status === "error" && mode === "testnet" && (
                   <p style={{ margin: 0, fontSize: 12, color: "#B42318" }}>
-                    {tnErrors[step.key]}
+                    {tnErrors[step.key] || (step.adminOnly ? "Your wallet is not the drill pool admin." : "Step failed.")}
                   </p>
                 )}
               </li>
