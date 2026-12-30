@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp, ChainData } from "@/lib/appContext";
-import { claimPayout, depositToPVault, depositToUVault } from "@/lib/txbuilder";
-import { pokeMarket } from "@/lib/simulate";
-import { calcPremium } from "@/lib/chain";
+import {
+  cancelUnderwritingRequest,
+  claimPayout,
+  depositUnderwriting,
+  depositWithCover,
+  extendCover,
+  processLosses,
+  requestUnderwritingWithdraw,
+  withdrawProtected,
+  withdrawUnderwriting,
+} from "@/lib/txbuilder";
+import { currentEpoch, fetchQuote, LenderPosition, Quote, UnderwriterPosition, valueOf } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
-import { LenderPosition } from "@/lib/chain";
+import { useNow } from "@/lib/useNow";
+import { BLEND_FAUCET_URL, MAX_WEEKS_AHEAD, MarketKind } from "@/lib/contracts";
 
 // ── Shared button styles ──────────────────────────────────────────────────────
 
@@ -25,44 +35,143 @@ const ACT: React.CSSProperties = {
 
 // ── Active cover card ─────────────────────────────────────────────────────────
 
-function ActiveCoverCard({ lenderPosition, data }: { lenderPosition: LenderPosition; data: ChainData | null }) {
-  const expiryTs = Number(lenderPosition.coverExpiry);
-  const daysLeft = Math.max(0, Math.ceil((expiryTs - Date.now() / 1000) / 86400));
-  const expiryLabel = new Date(expiryTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const lenderBTokens =
-    data && data.pvault.totalShares > 0n
-      ? (lenderPosition.shares * data.pvault.totalBTokens) / data.pvault.totalShares
-      : 0n;
-  const coveredUsdc = data && lenderBTokens > 0n ? (lenderBTokens * data.bRate) / 1_000_000_000_000n : 0n;
+function Row({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #D9E2E0" }}>
+      <span style={{ fontSize: 13, color: "#4A5F5F" }}>{label}</span>
+      <span style={{ fontSize: 13, fontFamily: "var(--font-jetbrains), monospace", color: warn ? "#F3521B" : "#0B2323" }} suppressHydrationWarning>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+const day = (ts: bigint) => new Date(Number(ts) * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function ActiveCoverCard({
+  lenderPosition,
+  data,
+  market,
+  walletAddress,
+  sign,
+  done,
+}: {
+  lenderPosition: LenderPosition;
+  data: ChainData | null;
+  market: MarketKind;
+  walletAddress: string;
+  sign: (xdr: string) => Promise<string>;
+  done: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const nowSeconds = useNow();
+  const now = BigInt(nowSeconds);
+  const live = lenderPosition.expiryEpoch >= currentEpoch(nowSeconds);
+  const waiting = lenderPosition.pendingB > 0n && lenderPosition.pendingFrom > now;
+  const value = data ? valueOf(lenderPosition.heldB, data.bRate) : 0n;
+  const status = !live ? "Cover expired" : waiting ? `Cover starts ${day(lenderPosition.pendingFrom)}` : "Cover active";
+
+  async function act(run: () => Promise<string>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await run();
+      await done();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That did not go through. Nothing moved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const nextEnd = Math.min(currentEpoch(nowSeconds) + MAX_WEEKS_AHEAD, (live ? lenderPosition.expiryEpoch : currentEpoch(nowSeconds)) + 1);
 
   return (
     <div style={{ border: "1px solid #D9E2E0", borderRadius: 20, padding: 20, background: "#fff" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-        <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#0D7170", display: "inline-block" }} />
-        <span style={{ fontSize: 12, fontFamily: "var(--font-jetbrains)", color: "#0D7170" }}>Cover active</span>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: live ? "#0D7170" : "#F3521B", display: "inline-block" }} />
+        <span style={{ fontSize: 12, fontFamily: "var(--font-jetbrains), monospace", color: live ? "#0D7170" : "#F3521B" }} suppressHydrationWarning>
+          {status}
+        </span>
       </div>
-      <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "#0B2323" }}>Your deposit is covered</p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-        {coveredUsdc > 0n && (
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #D9E2E0" }}>
-            <span style={{ fontSize: 13, color: "#4A5F5F" }}>Amount covered</span>
-            <span style={{ fontSize: 13, fontFamily: "var(--font-jetbrains)", color: "#0B2323" }}>{fmt2(coveredUsdc)} USDC</span>
-          </div>
+      <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "#0B2323" }}>Your protected deposit</p>
+      <Row label="Value now" value={`${fmt2(value)} USDC`} />
+      <Row label={live ? "Cover ends" : "Cover ended"} value={day(lenderPosition.coverExpiry)} warn={!live} />
+      {lenderPosition.claimable > 0n && <Row label="Payout to claim" value={`${fmt2(lenderPosition.claimable)} USDC`} />}
+      <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+        <button style={ACT} disabled={busy || (nextEnd <= lenderPosition.expiryEpoch && live)} onClick={() => act(() => extendCover(market, walletAddress, nextEnd, sign))}>
+          {live ? "Extend one week" : "Renew for one week"}
+        </button>
+        <button style={ACT} disabled={busy} onClick={() => act(() => withdrawProtected(market, walletAddress, lenderPosition.heldB, sign))}>
+          Withdraw all
+        </button>
+      </div>
+      {error && <p style={{ margin: "10px 0 0", fontSize: 13, color: "#B42318" }}>{error}</p>}
+    </div>
+  );
+}
+
+function UnderwriterCard({
+  position,
+  market,
+  walletAddress,
+  sign,
+  done,
+}: {
+  position: UnderwriterPosition;
+  market: MarketKind;
+  walletAddress: string;
+  sign: (xdr: string) => Promise<string>;
+  done: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const nowSeconds = useNow();
+  const now = BigInt(nowSeconds);
+  const request = position.request;
+  const open = request !== null && now >= request.unlocksAt && now < request.expiresAt;
+
+  async function act(run: () => Promise<string>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await run();
+      await done();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That did not go through. Nothing moved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ border: "1px solid #D9E2E0", borderRadius: 20, padding: 20, background: "#fff" }}>
+      <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "#0B2323" }}>Your underwriting</p>
+      <Row label="Value now" value={`${fmt2(position.assets)} USDC`} />
+      {request && <Row label="Withdrawal opens" value={day(request.unlocksAt)} />}
+      {request && <Row label="Window closes" value={day(request.expiresAt)} />}
+      <p style={{ fontSize: 12, color: "#4A5F5F", margin: "10px 0 0" }}>
+        Withdrawals wait 7 days, then stay open for 2 days. Your capital stays exposed to losses while it waits.
+      </p>
+      <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+        {!request && (
+          <button style={ACT} disabled={busy} onClick={() => act(() => requestUnderwritingWithdraw(market, walletAddress, position.shares, sign))}>
+            Request withdrawal
+          </button>
         )}
-        <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #D9E2E0" }}>
-          <span style={{ fontSize: 13, color: "#4A5F5F" }}>Premium paid</span>
-          <span style={{ fontSize: 13, fontFamily: "var(--font-jetbrains)", color: "#0B2323" }}>{fmt2(lenderPosition.premiumPaid)} USDC</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0" }}>
-          <span style={{ fontSize: 13, color: "#4A5F5F" }}>Cover expires</span>
-          <span
-            style={{ fontSize: 13, fontFamily: "var(--font-jetbrains)", color: daysLeft <= 1 ? "#F3521B" : "#0B2323" }}
-            suppressHydrationWarning
-          >
-            {expiryLabel} ({daysLeft}d left)
-          </span>
-        </div>
+        {open && (
+          <button style={ACT} disabled={busy} onClick={() => act(() => withdrawUnderwriting(market, walletAddress, sign))}>
+            Withdraw now
+          </button>
+        )}
+        {request && (
+          <button style={ACT} disabled={busy} onClick={() => act(() => cancelUnderwritingRequest(market, walletAddress, sign))}>
+            Cancel request
+          </button>
+        )}
       </div>
+      {error && <p style={{ margin: "10px 0 0", fontSize: 13, color: "#B42318" }}>{error}</p>}
     </div>
   );
 }
@@ -74,12 +183,14 @@ export default function DepositPage() {
     data,
     chainLoading,
     refresh,
+    market,
     walletAddress,
     usdcBalance,
     xlmBalance,
     walletDataLoading,
     claimable,
     lenderPosition,
+    underwriterPosition,
     handleConnect,
     sign,
     refreshWallet,
@@ -90,9 +201,9 @@ export default function DepositPage() {
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositTxHash, setDepositTxHash] = useState<string | null>(null);
   const [depositError, setDepositError] = useState<string | null>(null);
-  const [poking, setPoking] = useState(false);
-  const [pokeDone, setPokeDone] = useState(false);
-  const [pokeError, setPokeError] = useState<string | null>(null);
+  const [weeks, setWeeks] = useState(4);
+  const [quoted, setQuoted] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
+  const [processing, setProcessing] = useState(false);
 
   // ── Computed ────────────────────────────────────────────────────────────────
 
@@ -104,6 +215,7 @@ export default function DepositPage() {
   const rateFloat = data ? Number(data.bRate) / 1e12 : 0;
   const cpFloat = data ? Number(data.marketState.checkpointRate) / 1e12 : 0;
   const rateChangeBps = cpFloat > 0 ? Math.round(((rateFloat - cpFloat) / cpFloat) * 10_000) : 0;
+  void rateChangeBps;
 
   const uvUsdc = data?.uvault.totalAssets ?? 0n;
   const pvUsdc =
@@ -113,10 +225,40 @@ export default function DepositPage() {
   const uvFloat = Number(uvUsdc) / 10_000_000;
   const pvFloat = Number(pvUsdc) / 10_000_000;
   const coverageMult = pvFloat > 0 ? uvFloat / pvFloat : 0;
-  const estUvApy = uvFloat > 0 && pvFloat > 0 ? (pvFloat * 0.03 / uvFloat) * 100 : null;
+  const use = uvFloat > 0 ? Math.min(1, pvFloat / uvFloat) : 0;
+  const rateAtUse = use <= 0.8 ? 1 + (2 * use) / 0.8 : 3 + (17 * (use - 0.8)) / 0.2;
+  const estUvApy = uvFloat > 0 && pvFloat > 0 ? rateAtUse * use : null;
   const lossCount = data?.marketState.lossCount ?? 0;
 
-  const premium = depositAmountRaw > 0n ? calcPremium(depositAmountRaw) : 0n;
+  const nowSeconds = useNow();
+  const liveCover = !!lenderPosition && lenderPosition.heldB > 0n && lenderPosition.expiryEpoch >= currentEpoch(nowSeconds);
+  const throughEpoch = liveCover && lenderPosition ? lenderPosition.expiryEpoch : currentEpoch(nowSeconds) + weeks;
+  const unpaidLosses = data ? data.marketState.lossCount - data.pvault.eventsProcessed : 0;
+
+  const quoteKey = `${market}:${depositAmountRaw}:${throughEpoch}`;
+  const wantsQuote = tab === "protect" && depositAmountRaw > 0n && !!data;
+  useEffect(() => {
+    if (!wantsQuote) return;
+    let cancelled = false;
+    const id = setTimeout(() => {
+      fetchQuote(market, depositAmountRaw, throughEpoch)
+        .then((quote) => !cancelled && setQuoted({ key: quoteKey, quote, error: null }))
+        .catch(
+          () =>
+            !cancelled &&
+            setQuoted({ key: quoteKey, quote: null, error: "No quote: there may not be enough underwriting capacity for this amount." })
+        );
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+  }, [wantsQuote, quoteKey, market, depositAmountRaw, throughEpoch]);
+  const current = wantsQuote && quoted?.key === quoteKey ? quoted : null;
+  const quote = current?.quote ?? null;
+  const quoteError = current?.error ?? null;
+
+  const premium = quote?.premium ?? 0n;
   const premiumFloat = Number(premium) / 1e7;
 
   // ── Guide logic ─────────────────────────────────────────────────────────────
@@ -144,23 +286,13 @@ export default function DepositPage() {
     setDepositError(null);
     setDepositTxHash(null);
     try {
-      if (tab === "protect") await depositToPVault(walletAddress, depositAmountRaw, sign);
-      else await depositToUVault(walletAddress, depositAmountRaw, sign);
+      if (tab === "protect") await depositWithCover(market, walletAddress, depositAmountRaw, throughEpoch, sign);
+      else await depositUnderwriting(market, walletAddress, depositAmountRaw, sign);
       setDepositTxHash("submitted");
       setDepositInput("");
       await Promise.all([refresh(), refreshWallet(walletAddress)]);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      if (msg.includes("MarketRestricted") || msg.includes("InvalidAction"))
-        setDepositError("Deposits are blocked — the market is restricted. Use 'Poke checkpoint' to reset it, then try again.");
-      else if (msg.includes("cancelled") || msg.includes("rejected") || msg.includes("user"))
-        setDepositError("Transaction cancelled in your wallet.");
-      else if (msg.includes("insufficient") || msg.includes("balance"))
-        setDepositError("Not enough USDC. Mint test USDC first.");
-      else if (msg.includes("timed out"))
-        setDepositError("Transaction timed out — try again.");
-      else
-        setDepositError(msg || "Deposit failed. Please try again.");
+      setDepositError(e instanceof Error ? e.message : "The deposit did not go through. Nothing moved.");
     } finally {
       setDepositLoading(false);
     }
@@ -169,34 +301,29 @@ export default function DepositPage() {
   async function handleClaim() {
     if (!walletAddress) return;
     try {
-      await claimPayout(walletAddress, sign);
+      await claimPayout(market, walletAddress, sign);
       await refreshWallet(walletAddress);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      if (msg.includes("NothingToClaim")) alert("Nothing to claim.");
-      else if (msg.includes("cancelled") || msg.includes("rejected")) alert("Transaction cancelled.");
-      else alert("Claim failed. Please try again.");
+      alert(e instanceof Error ? e.message : "The claim did not go through. Nothing moved.");
     }
   }
 
-
-  async function handlePoke() {
+  async function handleProcess() {
     if (!walletAddress) return;
-    setPoking(true);
-    setPokeError(null);
-    setPokeDone(false);
+    setProcessing(true);
     try {
-      await pokeMarket(walletAddress, sign);
-      await refresh();
-      setPokeDone(true);
+      await processLosses(market, walletAddress, sign);
+      await Promise.all([refresh(), refreshWallet(walletAddress)]);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      if (msg.includes("cancelled") || msg.includes("rejected")) setPokeError("Cancelled in wallet.");
-      else if (msg.includes("timed out")) setPokeError("Timed out — try again.");
-      else setPokeError("Could not update checkpoint. Try again.");
+      setDepositError(e instanceof Error ? e.message : "Losses could not be processed.");
     } finally {
-      setPoking(false);
+      setProcessing(false);
     }
+  }
+
+  async function reloadAll() {
+    await refresh();
+    if (walletAddress) await refreshWallet(walletAddress);
   }
 
   const ctaDisabled = !!walletAddress && (depositAmountRaw === 0n || depositLoading);
@@ -226,7 +353,7 @@ export default function DepositPage() {
         {showGuide && (
           <section style={{ background: "#FBF3E2", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#0B2323" }}>Don't know where to start?</h2>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#0B2323" }}>Don&apos;t know where to start?</h2>
               <span style={{ fontSize: 14, color: "#4A5F5F" }}>Almost there. Finish the next step.</span>
             </div>
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -255,9 +382,17 @@ export default function DepositPage() {
               <li style={{ flex: "1 1 180px", background: "#fff", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
                 <b style={{ fontWeight: 700 }}>{stepLabel(3, step3Done, "Get test USDC")}</b>
                 <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>
-                  {nextStep === 3
-                    ? "Contact the team on Discord — they'll send test USDC to your wallet."
-                    : "Free practice money to deposit."}
+                  {nextStep === 3 ? (
+                    <>
+                      Get Blend&apos;s test USDC from the{" "}
+                      <a href={BLEND_FAUCET_URL} target="_blank" rel="noreferrer" style={{ color: "#0D7170" }}>
+                        Blend Testnet faucet
+                      </a>
+                      . It also adds USDC to your wallet.
+                    </>
+                  ) : (
+                    "Blend's test USDC, the asset this market covers."
+                  )}
                 </span>
               </li>
 
@@ -385,22 +520,49 @@ export default function DepositPage() {
               {depositError ?? ""}
             </span>
 
-            {/* Poke banner */}
-            {walletAddress && data && rateChangeBps < 0 && (
-              <div style={{ padding: 14, border: "1px solid rgba(245,158,11,0.4)", borderRadius: 14, background: "rgba(245,158,11,0.06)" }}>
-                <p style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 600, color: "#d97706" }}>Market is restricted</p>
-                <p style={{ margin: "0 0 10px", fontSize: 13, color: "rgba(217,119,6,0.8)" }}>
-                  Deposits are blocked until the checkpoint is updated.
-                </p>
-                <button
-                  onClick={handlePoke}
-                  disabled={poking || pokeDone}
-                  style={{ ...ACT, opacity: poking || pokeDone ? 0.5 : 1, fontSize: 13 }}
+            {/* Weeks of cover */}
+            {tab === "protect" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label htmlFor="weeks" style={{ fontSize: 14, color: "#4A5F5F" }}>
+                  {liveCover ? "Added to your current cover, which ends the same week" : "Cover length"}
+                </label>
+                <select
+                  id="weeks"
+                  value={weeks}
+                  disabled={liveCover}
+                  onChange={(e) => setWeeks(Number(e.target.value))}
+                  style={{ ...ACT, minHeight: 48, fontSize: 15 }}
                 >
-                  {poking ? "Poking…" : pokeDone ? "Checkpoint updated" : "Poke checkpoint"}
-                </button>
-                {pokeError && <p style={{ margin: "8px 0 0", fontSize: 12, color: "#B42318" }}>{pokeError}</p>}
+                  {Array.from({ length: MAX_WEEKS_AHEAD }, (_, i) => i + 1).map((w) => (
+                    <option key={w} value={w}>
+                      Through week {w} from now
+                    </option>
+                  ))}
+                </select>
               </div>
+            )}
+
+            {/* Warnings */}
+            {data && data.warnings.any && (
+              <div style={{ padding: 14, border: "1px solid rgba(245,158,11,0.4)", borderRadius: 14, background: "rgba(245,158,11,0.06)" }}>
+                <p style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 600, color: "#d97706" }}>New cover is paused</p>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "rgba(217,119,6,0.9)" }}>
+                  {data.warnings.backstopHasLiabilities && <li>Blend&apos;s backstop holds bad debt.</li>}
+                  {data.warnings.badDebtAuctionLive && <li>A bad-debt auction is running.</li>}
+                  {data.warnings.backstopThin && <li>The backstop is thin.</li>}
+                  {data.warnings.backstopQueueHigh && <li>Many backstop deposits are queued to leave.</li>}
+                  {data.warnings.poolStatusAboveOne && <li>The pool is on ice or frozen.</li>}
+                  {data.warnings.rateBelowCheckpoint && <li>The rate is below its last checkpoint.</li>}
+                </ul>
+                <p style={{ margin: "8px 0 0", fontSize: 12, color: "rgba(217,119,6,0.8)" }}>
+                  Cover cannot be bought, and underwriters cannot leave, while a loss may be coming. Withdrawals and claims still work.
+                </p>
+              </div>
+            )}
+            {walletAddress && unpaidLosses > 0 && (
+              <button onClick={handleProcess} disabled={processing} style={{ ...ACT, fontSize: 13 }}>
+                {processing ? "Processing…" : `Process ${unpaidLosses} recorded loss${unpaidLosses > 1 ? "es" : ""}`}
+              </button>
             )}
 
             {/* CTA */}
@@ -447,34 +609,37 @@ export default function DepositPage() {
             {tab === "protect" ? (
               <>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
-                  <span style={{ fontSize: 15, color: "#0B2323" }}>7-day premium</span>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>Premium</span>
                   <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>
-                    {premiumFloat.toFixed(4)} USDC
+                    {quote ? `${premiumFloat.toFixed(4)} USDC` : quoteError ?? "Enter an amount"}
                   </b>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
                   <span style={{ fontSize: 15, color: "#0B2323" }}>You pay today</span>
                   <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>
-                    {premiumFloat.toFixed(2)} USDC
+                    {quote ? `${((Number(depositAmountRaw) + Number(premium)) / 1e7).toFixed(2)} USDC` : "—"}
                   </b>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
-                  <span style={{ fontSize: 15, color: "#0B2323" }}>Cover lasts</span>
-                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>7 days</b>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>Cover runs</span>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }} suppressHydrationWarning>
+                    {quote ? `${day(quote.coverStarts)} to ${day(quote.coverEnds)}` : "—"}
+                  </b>
                 </div>
                 <span style={{ fontSize: 14, lineHeight: 1.6, color: "#4A5F5F" }}>
-                  Payout is up to 90% of your share of a write-down. The premium is paid upfront.
+                  Blend supplies your USDC and you keep its yield. If Blend writes bad debt off against lenders, you are paid 90% of your loss. Cover starts 12 hours after you deposit, and the premium is paid on top of your deposit.
                 </span>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
-                  <li>Pro-rata on any b_rate write-down of 10+ bps</li>
-                  <li>Exit any time outside an active loss event</li>
+                  <li>Paid in proportion to your cover for any write-down of 1 basis point or more</li>
+                  <li>Withdraw any time, even while new cover is paused</li>
+                  <li>Not covered: liquidity freezes, depegs, frozen USDC, or bad debt Blend&apos;s backstop still holds</li>
                 </ul>
               </>
             ) : (
               <>
                 {estUvApy !== null && (
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
-                    <span style={{ fontSize: 15, color: "#0B2323" }}>Est. APY</span>
+                    <span style={{ fontSize: 15, color: "#0B2323" }}>Premium yield at today&apos;s use</span>
                     <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>
                       {estUvApy.toFixed(2)}%
                     </b>
@@ -487,29 +652,41 @@ export default function DepositPage() {
                   </b>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
-                  <span style={{ fontSize: 15, color: "#0B2323" }}>Premium source</span>
-                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>3% / yr</b>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>Premium rate</span>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>1% to 20% a year, by use</b>
                 </div>
                 <span style={{ fontSize: 14, lineHeight: 1.6, color: "#4A5F5F" }}>
                   Your capital absorbs up to 90% of lender losses. You earn premiums in return.
                 </span>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
-                  <li>Earn 3% annual premium from covered lenders</li>
-                  <li>Withdraw when pool signals are clear</li>
+                  <li>Earn the premiums lenders pay, released to you over each cover&apos;s term</li>
+                  <li>Withdraw after a 7-day cooldown, while no warning signal is on and your capital is not backing live cover</li>
                 </ul>
               </>
             )}
 
             {/* Active cover card */}
             {walletAddress && lenderPosition !== null && claimable === 0n && (
-              <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
+              <ActiveCoverCard
+                lenderPosition={lenderPosition}
+                data={data}
+                market={market}
+                walletAddress={walletAddress}
+                sign={sign}
+                done={reloadAll}
+              />
+            )}
+
+            {/* Underwriter card */}
+            {walletAddress && underwriterPosition !== null && (
+              <UnderwriterCard position={underwriterPosition} market={market} walletAddress={walletAddress} sign={sign} done={reloadAll} />
             )}
 
             {/* Payout */}
             {walletAddress && claimable > 0n && (
               <div style={{ border: "2px solid rgba(13,113,112,0.3)", borderRadius: 16, padding: 16, background: "#fff" }}>
-                <p style={{ margin: "0 0 6px", fontSize: 12, fontFamily: "var(--font-jetbrains)", color: "#4A5F5F" }}>Your payout is ready</p>
-                <p style={{ margin: "0 0 14px", fontSize: 28, fontWeight: 700, fontFamily: "var(--font-jetbrains)", color: "#0D7170" }}>
+                <p style={{ margin: "0 0 6px", fontSize: 12, fontFamily: "var(--font-jetbrains), monospace", color: "#4A5F5F" }}>Your payout is ready</p>
+                <p style={{ margin: "0 0 14px", fontSize: 28, fontWeight: 700, fontFamily: "var(--font-jetbrains), monospace", color: "#0D7170" }}>
                   {fmt2(claimable)} USDC
                 </p>
                 <button
@@ -525,7 +702,7 @@ export default function DepositPage() {
 
         {/* ── Who's backing you ──────────────────────────────────────────── */}
         <div>
-          <h2 style={{ margin: "4px 0 12px", fontSize: 18, fontWeight: 700, color: "#0B2323" }}>Who's backing you</h2>
+          <h2 style={{ margin: "4px 0 12px", fontSize: 18, fontWeight: 700, color: "#0B2323" }}>Who&apos;s backing you</h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             {[
               { label: "Covered deposits", value: chainLoading ? "—" : pvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
