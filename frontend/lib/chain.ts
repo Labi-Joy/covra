@@ -1,29 +1,21 @@
-import { rpc as SorobanRpc, Contract, xdr, scValToNative } from "@stellar/stellar-sdk";
-import { CONTRACTS, RPC_URL, SCALAR_12, SCALAR_7 } from "./contracts";
+import { rpc as SorobanRpc, Contract, xdr, scValToNative, Address, nativeToScVal } from "@stellar/stellar-sdk";
+import { MARKETS, MarketKind, RPC_URL, SCALAR_12, SCALAR_7, EPOCH_SECONDS, USDC } from "./contracts";
 
 const server = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
+const READER = "GBJLEOX2A3N3PND6MAULG3QH7PSWKAG2HEHZAMUNBVDL3Y4Y6M7Z7LWI";
 
-async function simCall(contractId: string, method: string, args: xdr.ScVal[] = []) {
+export async function simCall(contractId: string, method: string, args: xdr.ScVal[] = []) {
   const { Account, TransactionBuilder, Networks } = await import("@stellar/stellar-sdk");
-  const contract = new Contract(contractId);
-  const op = contract.call(method, ...args);
-  const account = new Account(
-    "GBJLEOX2A3N3PND6MAULG3QH7PSWKAG2HEHZAMUNBVDL3Y4Y6M7Z7LWI",
-    "0"
-  );
-  const tx = new TransactionBuilder(account, {
-    fee: "100",
-    networkPassphrase: Networks.TESTNET,
-  })
-    .addOperation(op)
+  const tx = new TransactionBuilder(new Account(READER, "0"), { fee: "100", networkPassphrase: Networks.TESTNET })
+    .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(30)
     .build();
-
   const result = await server.simulateTransaction(tx);
   if (SorobanRpc.Api.isSimulationSuccess(result) && result.result) {
     return scValToNative(result.result.retval);
   }
-  throw new Error("Simulation failed");
+  const error = SorobanRpc.Api.isSimulationError(result) ? result.error : "no result";
+  throw new Error(`${method} could not be read: ${error}`);
 }
 
 export interface MarketState {
@@ -39,112 +31,198 @@ export interface LossEvent {
   timestamp: bigint;
 }
 
-export interface VaultState {
-  totalShares: bigint;
+export interface Warnings {
+  poolStatusAboveOne: boolean;
+  backstopHasLiabilities: boolean;
+  badDebtAuctionLive: boolean;
+  backstopThin: boolean;
+  backstopQueueHigh: boolean;
+  rateBelowCheckpoint: boolean;
+  any: boolean;
+}
+
+export interface UnderwritingState {
   totalAssets: bigint;
+  totalShares: bigint;
+  unreleased: bigint;
 }
 
-export async function fetchMarketData() {
-  const [bRate, state] = await Promise.all([
-    simCall(CONTRACTS.DEMO_POOL, "get_b_rate"),
-    simCall(CONTRACTS.MARKET, "get_state"),
+export interface ProtectedState {
+  totalBTokens: bigint;
+  eventsProcessed: number;
+  payoutReserve: bigint;
+  coveredValue: bigint;
+  requiredCapital: bigint;
+}
+
+export interface Payout {
+  index: number;
+  coveredB: bigint;
+  gross: bigint;
+  paid: bigint;
+}
+
+const big = (v: unknown) => BigInt((v as string | number | bigint | undefined) ?? 0);
+
+export async function fetchMarketData(kind: MarketKind) {
+  const m = MARKETS[kind];
+  const [bRate, checkpoint, w] = await Promise.all([
+    simCall(m.market, "b_rate"),
+    simCall(m.market, "checkpoint"),
+    simCall(m.market, "warning_signals"),
   ]);
-
   const marketState: MarketState = {
-    checkpointRate: BigInt(state.checkpoint_rate),
-    checkpointTime: BigInt(state.checkpoint_time),
-    lossCount: Number(state.loss_count),
+    checkpointRate: big(checkpoint.rate),
+    checkpointTime: big(checkpoint.timestamp),
+    lossCount: Number(checkpoint.loss_count),
   };
-
   const lossEvents: LossEvent[] = [];
-  for (let i = 0; i < marketState.lossCount; i++) {
-    const ev = await simCall(
-      CONTRACTS.MARKET,
-      "get_loss_event",
-      [xdr.ScVal.scvU32(i)]
-    );
-    lossEvents.push({
-      index: i,
-      rateBefore: BigInt(ev.rate_before),
-      rateAfter:  BigInt(ev.rate_after),
-      timestamp:  BigInt(ev.timestamp),
-    });
+  for (let start = 0; start < marketState.lossCount; start += 20) {
+    const page = await simCall(m.market, "loss_events", [xdr.ScVal.scvU32(start), xdr.ScVal.scvU32(20)]);
+    for (const ev of page as Array<Record<string, unknown>>) {
+      lossEvents.push({
+        index: Number(ev.index),
+        rateBefore: big(ev.rate_before),
+        rateAfter: big(ev.rate_after),
+        timestamp: big(ev.timestamp),
+      });
+    }
   }
-
-  return { bRate: BigInt(bRate), marketState, lossEvents };
+  const warnings: Warnings = {
+    poolStatusAboveOne: Boolean(w.pool_status_above_one),
+    backstopHasLiabilities: Boolean(w.backstop_has_liabilities),
+    badDebtAuctionLive: Boolean(w.bad_debt_auction_live),
+    backstopThin: Boolean(w.backstop_thin),
+    backstopQueueHigh: Boolean(w.backstop_queue_high),
+    rateBelowCheckpoint: Boolean(w.rate_below_checkpoint),
+    any: false,
+  };
+  warnings.any = Object.entries(warnings).some(([k, v]) => k !== "any" && v);
+  return { bRate: big(bRate), marketState, lossEvents, warnings };
 }
 
-export async function fetchUVaultState(): Promise<VaultState> {
-  const state = await simCall(CONTRACTS.UVAULT, "get_share_state");
+export async function fetchUnderwritingState(kind: MarketKind): Promise<UnderwritingState> {
+  const v = await simCall(MARKETS[kind].underwriting, "vault");
+  return { totalAssets: big(v.total_assets), totalShares: big(v.total_shares), unreleased: big(v.unreleased) };
+}
+
+export async function fetchProtectedState(kind: MarketKind): Promise<ProtectedState> {
+  const id = MARKETS[kind].protected;
+  const [t, covered, required] = await Promise.all([
+    simCall(id, "totals"),
+    simCall(id, "covered_value"),
+    simCall(id, "required_capital"),
+  ]);
   return {
-    totalShares: BigInt(state.total_shares),
-    totalAssets: BigInt(state.total_assets),
+    totalBTokens: big(t.vault_b),
+    eventsProcessed: Number(t.events_processed),
+    payoutReserve: big(t.payout_reserve),
+    coveredValue: big(covered),
+    requiredCapital: big(required),
   };
 }
 
-export async function fetchPVaultState(): Promise<VaultState & { totalBTokens: bigint; nextLossIndex: number }> {
-  const state = await simCall(CONTRACTS.PVAULT, "get_share_state");
+export async function fetchPayout(kind: MarketKind, index: number): Promise<Payout | null> {
+  const p = await simCall(MARKETS[kind].protected, "payout", [xdr.ScVal.scvU32(index)]);
+  if (!p) return null;
+  return { index, coveredB: big(p.covered_b), gross: big(p.gross), paid: big(p.paid) };
+}
+
+export interface Quote {
+  premium: bigint;
+  coverStarts: bigint;
+  coverEnds: bigint;
+  utilizationAfter: bigint;
+}
+
+export async function fetchQuote(kind: MarketKind, amount: bigint, throughEpoch: number): Promise<Quote> {
+  const q = await simCall(MARKETS[kind].protected, "quote", [
+    nativeToScVal(amount, { type: "i128" }),
+    xdr.ScVal.scvU32(throughEpoch),
+  ]);
   return {
-    totalShares: BigInt(state.total_shares),
-    totalAssets: BigInt(state.total_assets ?? 0),
-    totalBTokens: BigInt(state.total_b_tokens ?? 0),
-    nextLossIndex: Number(state.next_loss_index ?? 0),
+    premium: big(q.premium),
+    coverStarts: big(q.cover_starts),
+    coverEnds: big(q.cover_ends),
+    utilizationAfter: big(q.utilization_after),
   };
 }
 
 export async function fetchXlmBalance(address: string): Promise<number> {
-  try {
-    const res = await fetch(`https://horizon-testnet.stellar.org/accounts/${address}`);
-    if (!res.ok) return 0;
-    const json = await res.json();
-    const native = (json.balances ?? []).find(
-      (b: { asset_type: string; balance: string }) => b.asset_type === "native"
-    );
-    return native ? parseFloat(native.balance) : 0;
-  } catch {
-    return 0;
-  }
+  const res = await fetch(`https://horizon-testnet.stellar.org/accounts/${address}`);
+  if (res.status === 404) return 0;
+  if (!res.ok) throw new Error(`Horizon answered ${res.status}`);
+  const json = await res.json();
+  const native = (json.balances ?? []).find((b: { asset_type: string }) => b.asset_type === "native");
+  return native ? parseFloat(native.balance) : 0;
 }
 
 export async function fetchUsdcBalance(address: string): Promise<bigint> {
-  const { xdr: Xdr, Address } = await import("@stellar/stellar-sdk");
-  const bal = await simCall(
-    CONTRACTS.USDC,
-    "balance",
-    [Address.fromString(address).toScVal()]
-  );
-  return BigInt(bal ?? 0);
+  try {
+    return big(await simCall(USDC, "balance", [Address.fromString(address).toScVal()]));
+  } catch {
+    return 0n;
+  }
 }
 
 export interface LenderPosition {
-  shares: bigint;
-  coverStart: bigint;
+  activeB: bigint;
+  pendingB: bigint;
+  pendingFrom: bigint;
+  expiryEpoch: number;
   coverExpiry: bigint;
-  lastLossIndexClaimed: number;
-  premiumPaid: bigint;
   claimable: bigint;
+  heldB: bigint;
 }
 
-export async function fetchLenderPosition(address: string): Promise<LenderPosition | null> {
-  try {
-    const { Address } = await import("@stellar/stellar-sdk");
-    const pos = await simCall(
-      CONTRACTS.PVAULT,
-      "get_lender_position",
-      [Address.fromString(address).toScVal()]
-    );
-    if (!pos || BigInt(pos.shares ?? 0) === 0n) return null;
-    return {
-      shares: BigInt(pos.shares ?? 0),
-      coverStart: BigInt(pos.cover_start ?? 0),
-      coverExpiry: BigInt(pos.cover_expiry ?? 0),
-      lastLossIndexClaimed: Number(pos.last_loss_index_claimed ?? 0),
-      premiumPaid: BigInt(pos.premium_paid ?? 0),
-      claimable: BigInt(pos.claimable ?? 0),
-    };
-  } catch {
-    return null;
-  }
+export async function fetchLenderPosition(kind: MarketKind, address: string): Promise<LenderPosition | null> {
+  const p = await simCall(MARKETS[kind].protected, "position", [Address.fromString(address).toScVal()]);
+  const activeB = big(p.active_b);
+  const pendingB = big(p.pending_b);
+  const claimable = big(p.claimable);
+  if (activeB + pendingB === 0n && claimable === 0n) return null;
+  const expiryEpoch = Number(p.expiry);
+  return {
+    activeB,
+    pendingB,
+    pendingFrom: big(p.pending_from),
+    expiryEpoch,
+    coverExpiry: (BigInt(expiryEpoch) + 1n) * EPOCH_SECONDS,
+    claimable,
+    heldB: activeB + pendingB,
+  };
+}
+
+export interface UnderwriterPosition {
+  shares: bigint;
+  assets: bigint;
+  request: { shares: bigint; unlocksAt: bigint; expiresAt: bigint } | null;
+}
+
+export async function fetchUnderwriterPosition(kind: MarketKind, address: string): Promise<UnderwriterPosition | null> {
+  const id = MARKETS[kind].underwriting;
+  const who = Address.fromString(address).toScVal();
+  const [shares, assets, request] = await Promise.all([
+    simCall(id, "shares", [who]),
+    simCall(id, "assets_of", [who]),
+    simCall(id, "request", [who]),
+  ]);
+  if (big(shares) === 0n) return null;
+  return {
+    shares: big(shares),
+    assets: big(assets),
+    request: request
+      ? { shares: big(request.shares), unlocksAt: big(request.unlocks_at), expiresAt: big(request.expires_at) }
+      : null,
+  };
+}
+
+export function currentEpoch(nowSeconds = Math.floor(Date.now() / 1000)): number {
+  return Math.floor(nowSeconds / Number(EPOCH_SECONDS));
+}
+
+export function valueOf(bTokens: bigint, bRate: bigint): bigint {
+  return (bTokens * bRate) / SCALAR_12;
 }
 
 export function formatUsdc(raw: bigint): string {
@@ -155,11 +233,71 @@ export function formatUsdc(raw: bigint): string {
 }
 
 export function formatRate(raw: bigint): string {
-  // b_rate is 12-decimal; 1e12 = 1.000000
-  const pct = Number(raw) / Number(SCALAR_12) * 100;
-  return pct.toFixed(4) + "%";
+  return (Number(raw) / Number(SCALAR_12)).toFixed(6);
 }
 
-export function calcPremium(amount: bigint): bigint {
-  return amount * 300n * 604800n / (10000n * 31536000n);
+export interface ActivityEvent {
+  id: string;
+  kind: "deposit" | "loss" | "claim" | "withdraw" | "cover" | "underwriting";
+  label: string;
+  sublabel: string;
+  txHash: string;
+  ts: number;
+  participant: string | null;
+}
+
+const ACTIVITY_LEDGERS = 100_000;
+
+function describe(topics: unknown[], value: unknown): Omit<ActivityEvent, "id" | "txHash" | "ts"> | null {
+  const [scope, action, who] = topics.map((t) => (typeof t === "string" ? t : String(t)));
+  const v = Array.isArray(value) ? value : [value];
+  const usdc = (x: unknown) => `${formatUsdc(BigInt((x as bigint | number | string) ?? 0))} USDC`;
+  const participant = typeof who === "string" && /^[GC][A-Z2-7]{55}$/.test(who) ? who : null;
+  switch (`${scope}:${action}`) {
+    case "pvault:deposit":
+      return { kind: "deposit", label: `${usdc(v[0])} deposited with cover`, sublabel: "Protected lender", participant };
+    case "pvault:extend":
+      return { kind: "cover", label: "Cover extended", sublabel: "Protected lender", participant };
+    case "pvault:withdraw":
+      return { kind: "withdraw", label: `${usdc(v[0])} withdrawn from Blend`, sublabel: "Protected lender", participant };
+    case "pvault:claim":
+      return { kind: "claim", label: `${usdc(v[0] ?? value)} payout claimed`, sublabel: "Protected lender", participant };
+    case "pvault:payout":
+      return { kind: "loss", label: `Loss #${who} paid: ${usdc(v[2])}`, sublabel: "Underwriting vault to lenders", participant: null };
+    case "market:loss":
+      return { kind: "loss", label: `Loss #${who} recorded`, sublabel: "Blend wrote bad debt off", participant: null };
+    case "uvault:deposit":
+      return { kind: "underwriting", label: `${usdc(v[0])} underwritten`, sublabel: "Underwriter", participant };
+    case "uvault:request":
+      return { kind: "underwriting", label: "Withdrawal requested", sublabel: "Underwriter", participant };
+    case "uvault:withdraw":
+      return { kind: "withdraw", label: `${usdc(v[0])} withdrawn`, sublabel: "Underwriter", participant };
+    default:
+      return null;
+  }
+}
+
+/** Covra's own contract events from the last ~6 days that public RPC still keeps. */
+export async function fetchRecentActivity(kind: MarketKind): Promise<ActivityEvent[]> {
+  const m = MARKETS[kind];
+  const latest = await server.getLatestLedger();
+  const startLedger = Math.max(1, latest.sequence - ACTIVITY_LEDGERS);
+  const res = await server.getEvents({
+    startLedger,
+    filters: [{ type: "contract", contractIds: [m.market, m.protected, m.underwriting] }],
+    limit: 200,
+  });
+  const out: ActivityEvent[] = [];
+  for (const ev of res.events) {
+    const topics = ev.topic.map((t) => scValToNative(t));
+    const described = describe(topics, scValToNative(ev.value));
+    if (!described) continue;
+    out.push({
+      id: ev.id,
+      txHash: ev.txHash,
+      ts: Math.floor(new Date(ev.ledgerClosedAt).getTime() / 1000),
+      ...described,
+    });
+  }
+  return out.reverse();
 }
