@@ -302,7 +302,7 @@ export default function AppOverviewPage() {
           className="self-start mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
           style={{ background: "#F3521B", color: "#F2E0BC" }}
         >
-          Renew cover · {fmt2(renewalCost)} USDC
+          Extend cover
         </Link>
       );
     return (

@@ -1,6 +1,6 @@
 "use client";
 import { rpc as SorobanRpc, TransactionBuilder, Networks, Contract, Address, xdr, nativeToScVal } from "@stellar/stellar-sdk";
-import { CONTRACTS, RPC_URL } from "./contracts";
+import { MARKETS, RPC_URL } from "./contracts";
 
 const server = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
 
@@ -39,17 +39,17 @@ async function call(
 
 // Sets a new b_rate checkpoint. Public function -- any wallet can call.
 export async function pokeMarket(from: string, sign: (xdr: string) => Promise<string>) {
-  return call(from, CONTRACTS.MARKET, "poke", [], sign);
+  return call(from, MARKETS.live.market, "poke", [], sign);
 }
 
 // Drops b_rate by 50%. ADMIN ONLY -- will fail for non-deployer wallets.
 export async function simulateDefault(from: string, sign: (xdr: string) => Promise<string>) {
-  return call(from, CONTRACTS.DEMO_POOL, "simulate_default", [], sign);
+  return call(from, MARKETS.live.pool, "simulate_default", [], sign);
 }
 
 // Records a loss event if b_rate dropped from checkpoint. Public.
 export async function triggerMarket(from: string, sign: (xdr: string) => Promise<string>) {
-  return call(from, CONTRACTS.MARKET, "trigger", [], sign);
+  return call(from, MARKETS.live.market, "trigger", [], sign);
 }
 
 // Processes loss event at index. Public.
@@ -58,13 +58,13 @@ export async function processLossEvent(
   index: number,
   sign: (xdr: string) => Promise<string>
 ) {
-  return call(from, CONTRACTS.MARKET, "process_loss_event", [xdr.ScVal.scvU32(index)], sign);
+  return call(from, MARKETS.live.market, "process_loss_event", [xdr.ScVal.scvU32(index)], sign);
 }
 
 // Mints 1,000 test USDC to the caller. Only works if caller is the contract admin.
 export async function mintTestUsdc(to: string, sign: (xdr: string) => Promise<string>) {
   const amount = 1_000n * 10_000_000n; // 1,000 USDC (7 decimals)
-  return call(to, CONTRACTS.USDC, "mint", [
+  return call(to, MARKETS.live.protected, "mint", [
     Address.fromString(to).toScVal(),
     nativeToScVal(amount, { type: "i128" }),
   ], sign);

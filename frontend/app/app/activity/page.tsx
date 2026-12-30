@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useApp } from "@/lib/appContext";
-import { CONTRACTS } from "@/lib/contracts";
+import { MARKETS, USDC, REGISTRY } from "@/lib/contracts";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -99,13 +99,13 @@ const HISTORICAL: ActivityItem[] = [
 
 // ── Contract metadata ─────────────────────────────────────────────────────────
 
-const CONTRACT_META: { key: keyof typeof CONTRACTS; name: string; desc: string }[] = [
-  { key: "MARKET",   name: "Market",             desc: "Watches b_rate" },
-  { key: "PVAULT",   name: "Protected vault",     desc: "Holds covered deposits" },
-  { key: "UVAULT",   name: "Underwriting vault",  desc: "Backs the payouts" },
-  { key: "DEMO_POOL",name: "Demo pool",           desc: "Reference Blend pool" },
-  { key: "REGISTRY", name: "Registry",            desc: "Asset registry" },
-  { key: "USDC",     name: "USDC",                desc: "Test USDC token" },
+const CONTRACT_META: { addr: string; name: string; desc: string }[] = [
+  { addr: MARKETS.live.market,      name: "Market",            desc: "Watches b_rate" },
+  { addr: MARKETS.live.protected,   name: "Protected vault",   desc: "Holds covered deposits" },
+  { addr: MARKETS.live.underwriting,name: "Underwriting vault",desc: "Backs the payouts" },
+  { addr: MARKETS.live.pool,        name: "Blend pool",        desc: "Reference Blend pool" },
+  { addr: REGISTRY,                 name: "Registry",          desc: "Asset registry" },
+  { addr: USDC,                     name: "USDC",              desc: "Test USDC token" },
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -360,10 +360,10 @@ export default function ActivityPage() {
 
             <ul style={{ margin: "8px 0", padding: 0, listStyle: "none" }}>
               {contractsToShow.map((c, i) => {
-                const addr = CONTRACTS[c.key];
+                const addr = c.addr;
                 return (
                   <li
-                    key={c.key}
+                    key={c.addr}
                     style={{
                       padding: "12px 0",
                       borderBottom: i < contractsToShow.length - 1 ? "1px solid #EADFC4" : "none",

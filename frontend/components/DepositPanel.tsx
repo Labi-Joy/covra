@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { formatUsdc, calcPremium } from "@/lib/chain";
+import { formatUsdc } from "@/lib/chain";
+const calcPremium = (amount: bigint) => amount * 300n * 604800n / (10000n * 31536000n);
 import { SCALAR_7 } from "@/lib/contracts";
 
 interface DepositPanelProps {

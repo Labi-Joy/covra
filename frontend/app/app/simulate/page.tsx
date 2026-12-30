@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/appContext";
-import { pokeMarket, simulateDefault, triggerMarket, processLossEvent } from "@/lib/simulate";
-import { fetchPVaultState } from "@/lib/chain";
+import { drillBadDebt, pokeMarket, processLosses, triggerMarket } from "@/lib/txbuilder";
+import { isDeployed } from "@/lib/contracts";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -24,7 +24,7 @@ type StepStatus = "idle" | "loading" | "success" | "error";
 
 const STEPS: { key: SimStep; label: string; note: string; who: string; adminOnly?: boolean }[] = [
   { key: "poke",    label: "1. Poke checkpoint",  note: "Saves today's b_rate as the reference.", who: "Anyone" },
-  { key: "default", label: "2. Simulate default", note: "Drops b_rate by 50%.",                  who: "Admin key only", adminOnly: true },
+  { key: "default", label: "2. Create bad debt",  note: "The drill pool moves 100 USDC out as bad debt held by its backstop.", who: "Drill pool admin only", adminOnly: true },
   { key: "trigger", label: "3. Trigger market",   note: "Spots the drop and records the loss.",   who: "Anyone" },
   { key: "process", label: "4. Process loss",     note: "Moves the payout from the underwriting vault.", who: "Anyone" },
 ];
@@ -130,23 +130,26 @@ export default function SimulatePage() {
         setTnStatuses((p) => ({ ...p, [key]: "error" }));
         setTnErrors((p) => ({ ...p, [key]: msg }));
         if (adminOnly) {
-          setTnStatusMsg("Step 2 is admin-only — your wallet can't call simulate_default. Watch the demo to see this step play out.");
+          setTnStatusMsg("Step 2 needs the drill pool's admin key. Steps 3 and 4 are open to anyone once bad debt exists.");
         }
         return adminOnly; // only continue if adminOnly (expected failure)
       }
     };
 
-    const ok1 = await run("poke", () => pokeMarket(walletAddress, sign));
+    if (!isDeployed("drill")) {
+      setTnStatusMsg("The drill market is not deployed yet. Run scripts/deploy.sh first.");
+      setTnRunning(false);
+      return;
+    }
+    const ok1 = await run("poke", () => pokeMarket("drill", walletAddress, sign));
     if (!ok1) { setTnRunning(false); return; }
 
-    await run("default", () => simulateDefault(walletAddress, sign), true);
+    await run("default", () => drillBadDebt(walletAddress, 1_000_000_000n, sign), true);
 
-    const ok3 = await run("trigger", () => triggerMarket(walletAddress, sign));
+    const ok3 = await run("trigger", () => triggerMarket("drill", walletAddress, sign));
     if (!ok3) { setTnRunning(false); return; }
 
-    const pvState = await fetchPVaultState().catch(() => null);
-    const ok4 = await run("process", () =>
-      processLossEvent(walletAddress, pvState?.nextLossIndex ?? 0, sign)
+    const ok4 = await run("process", () => processLosses("drill", walletAddress, sign)
     );
 
     if (ok4) {
