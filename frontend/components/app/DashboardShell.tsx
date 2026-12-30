@@ -154,11 +154,11 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
-                    style={{ background: "#0D7170" }}
+                    style={{ background: "#083F3F" }}
                   />
                   <span
                     className="text-[12px] font-sans"
-                    style={{ color: "#0D7170" }}
+                    style={{ color: "#083F3F" }}
                   >
                     Wallet connected
                   </span>
