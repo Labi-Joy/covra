@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/appContext";
-import { drillBadDebt, pokeMarket, processLosses, triggerMarket } from "@/lib/txbuilder";
+import { pokeMarket, processLosses, triggerMarket } from "@/lib/txbuilder";
 import { isDeployed } from "@/lib/contracts";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -24,7 +24,7 @@ type StepStatus = "idle" | "loading" | "success" | "error";
 
 const STEPS: { key: SimStep; label: string; note: string; who: string; adminOnly?: boolean }[] = [
   { key: "poke",    label: "1. Poke checkpoint",  note: "Saves today's b_rate as the reference.", who: "Anyone" },
-  { key: "default", label: "2. Create bad debt",  note: "The drill pool moves 100 USDC out as bad debt held by its backstop.", who: "Drill pool admin only", adminOnly: true },
+  { key: "default", label: "2. Create bad debt",  note: "The drill pool moves USDC out as bad debt — signed by the demo admin key automatically.", who: "Demo admin (server-signed)" },
   { key: "trigger", label: "3. Trigger market",   note: "Spots the drop and records the loss.",   who: "Anyone" },
   { key: "process", label: "4. Process loss",     note: "Moves the payout from the underwriting vault.", who: "Anyone" },
 ];
@@ -146,7 +146,18 @@ export default function SimulatePage() {
     if (!ok1) { setTnRunning(false); return; }
 
     const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
-    await run("default", () => drillBadDebt(walletAddress, drillRaw, sign), true);
+    const ok2 = await run("default", async () => {
+      const res = await fetch("/api/drill-bad-debt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: drillRaw.toString() }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to create bad debt");
+      }
+    });
+    if (!ok2) { setTnRunning(false); return; }
 
     const ok3 = await run("trigger", () => triggerMarket("drill", walletAddress, sign));
     if (!ok3) { setTnRunning(false); return; }
@@ -162,7 +173,7 @@ export default function SimulatePage() {
   }
 
   const tnAllDone = Object.values(tnStatuses).every((s) => s === "success" || (s === "error" && STEPS.find((st) => st.adminOnly)));
-  const tnSequenceDone = tnStatuses.poke === "success" && tnStatuses.trigger === "success" && tnStatuses.process === "success";
+  const tnSequenceDone = tnStatuses.poke === "success" && tnStatuses.default === "success" && tnStatuses.trigger === "success" && tnStatuses.process === "success";
 
   // ── Demo step status helper
   function demoStepStatus(idx: number): StepStatus {
@@ -402,7 +413,17 @@ export default function SimulatePage() {
                       try {
                         const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
                         if (step.key === "poke") await pokeMarket("drill", walletAddress, sign);
-                        else if (step.key === "default") await drillBadDebt(walletAddress, drillRaw, sign);
+                        else if (step.key === "default") {
+                          const res = await fetch("/api/drill-bad-debt", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ amount: drillRaw.toString() }),
+                          });
+                          if (!res.ok) {
+                            const data = await res.json().catch(() => ({}));
+                            throw new Error(data.error || "Failed to create bad debt");
+                          }
+                        }
                         else if (step.key === "trigger") await triggerMarket("drill", walletAddress, sign);
                         else if (step.key === "process") await processLosses("drill", walletAddress, sign);
                         setTnStatuses((p) => ({ ...p, [step.key]: "success" }));
@@ -430,7 +451,7 @@ export default function SimulatePage() {
                 {/* Error messages */}
                 {status === "error" && mode === "testnet" && (
                   <p style={{ margin: 0, fontSize: 12, color: "#B42318" }}>
-                    {tnErrors[step.key] || (step.adminOnly ? "Your wallet is not the drill pool admin." : "Step failed.")}
+                    {tnErrors[step.key] || "Step failed."}
                   </p>
                 )}
               </li>
