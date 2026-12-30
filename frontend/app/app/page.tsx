@@ -157,23 +157,20 @@ export default function AppOverviewPage() {
   const bRateFloat = Number(bRate) / 1e12;
   const cpFloat = Number(checkpointRate) / 1e12;
 
-  const BAR_MIN = 0.4;
   const triggerFloat = cpFloat * 0.999;
   const isAboveTrigger = bRateFloat >= triggerFloat || bRateFloat === 0;
 
-  // Simulated b_rate always starts from checkpoint, not current rate
-  // (simulates "what if a write-down of X% occurred from the healthy baseline")
+  // Simulated b_rate always starts from checkpoint baseline
   const displayBRateFloat = isSimulating
     ? cpFloat * (1 - simPct / 100)
     : bRateFloat;
-  const displayIsAboveTrigger = displayBRateFloat >= triggerFloat || displayBRateFloat === 0;
+  const displayIsAboveTrigger = !isSimulating && (displayBRateFloat >= triggerFloat || displayBRateFloat === 0)
+    || isSimulating && displayBRateFloat >= triggerFloat;
 
-  // Rate bar fill based on displayed (possibly simulated) rate
-  const displayBarPct = cpFloat > BAR_MIN
-    ? Math.max(0, Math.min(100, ((displayBRateFloat - BAR_MIN) / (cpFloat - BAR_MIN)) * 100))
-    : 50;
+  // Bar drains linearly with slider: 0% drop = full, 100% drop = empty
+  const displayBarPct = Math.max(0, Math.min(100, (1 - simPct / 100) * 100));
 
-  // Tone: green when safe, salmon when in loss territory — matches concept
+  // Tone: green when safe, salmon when in loss territory
   const rateTone = displayIsAboveTrigger ? "#6EE7B7" : "#FF9B85";
 
   // Vault health
@@ -341,11 +338,11 @@ export default function AppOverviewPage() {
 
       {/* ── Hero Card ────────────────────────────────────────────────────────── */}
       <div className="rounded-2xl overflow-hidden" style={{ background: "#083F3F" }}>
-        <div className="grid lg:grid-cols-[1fr_360px]">
+        <div className="grid lg:grid-cols-2 lg:gap-8 p-8 items-start">
 
           {/* Left: status + headline + CTA */}
-          <div className="p-10 lg:p-14 flex flex-col justify-center min-h-[280px]">
-            <div className="flex items-center gap-2 mb-6">
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2 mb-5">
               <span className="w-2 h-2 rounded-full shrink-0" style={{ background: badgeDot }} />
               <span className="text-[11px] font-mono uppercase tracking-widest" style={{ color: badgeTextColor }}>
                 {badgeText}
@@ -360,7 +357,7 @@ export default function AppOverviewPage() {
             ) : (
               <>
                 <h1
-                  className="text-4xl lg:text-[52px] font-bold font-sans leading-tight"
+                  className="text-[40px] font-bold font-sans leading-tight"
                   style={{ color: "#F2E0BC", letterSpacing: "-0.02em" }}
                 >
                   {heroHeadline}
@@ -373,9 +370,9 @@ export default function AppOverviewPage() {
             )}
           </div>
 
-          {/* Right: b_rate — updates with simulator slider */}
-          <div className="p-10 lg:p-14 flex flex-col justify-center min-h-[280px]">
-            <div className="flex items-center gap-2 mb-4">
+          {/* Right: b_rate — drains with slider */}
+          <div className="flex flex-col mt-8 lg:mt-0">
+            <div className="flex items-center gap-2 mb-5">
               <p
                 className="text-[11px] font-mono uppercase tracking-widest"
                 style={{ color: "rgba(242,224,188,0.6)" }}
@@ -393,10 +390,10 @@ export default function AppOverviewPage() {
             </div>
 
             {chainLoading ? (
-              <div className="h-14 w-44 rounded-xl animate-pulse" style={{ background: "rgba(242,224,188,0.08)" }} />
+              <div className="h-16 w-44 rounded-xl animate-pulse" style={{ background: "rgba(242,224,188,0.08)" }} />
             ) : (
               <p
-                className="text-[64px] font-bold font-mono leading-none transition-all duration-150"
+                className="text-[72px] font-bold font-mono leading-none transition-all duration-150"
                 style={{ color: rateTone }}
               >
                 {displayBRateFloat.toFixed(4)}
@@ -404,20 +401,21 @@ export default function AppOverviewPage() {
             )}
 
             {!chainLoading && data && (
-              <div className="mt-6">
+              <div className="mt-6 w-full">
                 <div
-                  className="relative h-2 rounded-full overflow-hidden"
+                  className="relative h-2 rounded-full overflow-hidden w-full"
                   style={{ background: "rgba(242,224,188,0.12)" }}
                 >
                   <div
                     className="absolute left-0 top-0 h-full rounded-full transition-all duration-150"
                     style={{ width: `${displayBarPct}%`, background: rateTone }}
                   />
-                  {cpFloat > BAR_MIN && (
+                  {/* trigger marker — at triggerFloat/cpFloat along the bar */}
+                  {cpFloat > 0 && (
                     <div
                       className="absolute top-0 bottom-0 w-px opacity-60"
                       style={{
-                        left: `${((triggerFloat - BAR_MIN) / (cpFloat - BAR_MIN)) * 100}%`,
+                        left: `${(triggerFloat / cpFloat) * 100}%`,
                         background: "#F3521B",
                       }}
                     />
@@ -425,16 +423,11 @@ export default function AppOverviewPage() {
                 </div>
                 <div className="flex items-start justify-between mt-2.5 gap-2">
                   <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.55)" }}>
-                    {BAR_MIN.toFixed(4)}
+                    {(cpFloat * (1 - 100 / 100)).toFixed(4)}
                   </span>
-                  <div className="text-right space-y-0.5">
-                    <div className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.55)" }}>
-                      trigger {triggerFloat.toFixed(4)}
-                    </div>
-                    <div className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.4)" }}>
-                      checkpoint {cpFloat.toFixed(4)}
-                    </div>
-                  </div>
+                  <span className="text-[11px] font-mono text-right" style={{ color: "rgba(242,224,188,0.55)" }}>
+                    trigger {triggerFloat.toFixed(4)} · checkpoint {cpFloat.toFixed(4)}
+                  </span>
                 </div>
               </div>
             )}
