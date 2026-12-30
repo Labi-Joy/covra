@@ -157,7 +157,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     style={{ background: "#0D7170" }}
                   />
                   <span
-                    className="text-[12px] font-sans font-bold"
+                    className="text-[12px] font-sans"
                     style={{ color: "#0D7170" }}
                   >
                     Wallet connected
@@ -166,8 +166,8 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
 
                 {/* Address */}
                 <p
-                  className="text-[14px] font-mono font-bold leading-none"
-                  style={{ color: "#0D7170" }}
+                  className="text-[14px] font-mono leading-none mt-2"
+                  style={{ color: "#0D7170", fontWeight: 800 }}
                 >
                   {walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}
                 </p>
