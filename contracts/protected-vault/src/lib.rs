@@ -291,7 +291,7 @@ impl ProtectedVault {
                 value,
                 utilization(&e, covered, assets),
                 u1,
-                now,
+                starts,
                 epoch_end(through_epoch),
             )
         };
@@ -839,7 +839,7 @@ fn quote_new(e: &Env, config: &Config, amount: i128, through_epoch: u32) -> Quot
     let covered = covered_value(e, config);
     let u1 = check_capacity(e, config, add(e, covered, amount), assets);
     let u0 = utilization(e, covered, assets);
-    let premium = premium::price(e, &config.params.curve, amount, u0, u1, now, ends);
+    let premium = premium::price(e, &config.params.curve, amount, u0, u1, starts, ends);
     Quote {
         premium,
         cover_starts: starts,
