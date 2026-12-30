@@ -167,7 +167,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                 {/* Address */}
                 <p
                   className="text-[14px] font-mono leading-none mt-2"
-                  style={{ color: "#0D7170", fontWeight: 800 }}
+                  style={{ color: "#111110", fontWeight: 800 }}
                 >
                   {walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}
                 </p>
