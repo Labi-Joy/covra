@@ -8,15 +8,20 @@ import { calcPremium } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
 import { LenderPosition } from "@/lib/chain";
 
-// ── Checkmark icon ────────────────────────────────────────────────────────────
+// ── Shared button styles ──────────────────────────────────────────────────────
 
-function Check() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-      <path d="M2 5l2.5 2.5L8 2.5" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+const ACT: React.CSSProperties = {
+  minHeight: 44,
+  border: "1px solid #083F3F",
+  borderRadius: 12,
+  background: "#fff",
+  color: "#083F3F",
+  fontFamily: "inherit",
+  fontWeight: 700,
+  fontSize: 14,
+  cursor: "pointer",
+  padding: "0 14px",
+};
 
 // ── Active cover card ─────────────────────────────────────────────────────────
 
@@ -31,71 +36,32 @@ function ActiveCoverCard({ lenderPosition, data }: { lenderPosition: LenderPosit
   const coveredUsdc = data && lenderBTokens > 0n ? (lenderBTokens * data.bRate) / 1_000_000_000_000n : 0n;
 
   return (
-    <div className="border rounded-xl p-5 bg-white" style={{ borderColor: "rgba(13,113,112,0.2)" }}>
-      <div className="flex items-center gap-2 mb-3">
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#0D7170" }} />
-          <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#0D7170" }} />
-        </span>
-        <span className="text-xs font-mono" style={{ color: "#0D7170" }}>Cover active</span>
+    <div style={{ border: "1px solid #D9E2E0", borderRadius: 20, padding: 20, background: "#fff" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#0D7170", display: "inline-block" }} />
+        <span style={{ fontSize: 12, fontFamily: "var(--font-jetbrains)", color: "#0D7170" }}>Cover active</span>
       </div>
-      <p className="text-sm font-semibold font-sans mb-3" style={{ color: "#111110" }}>Your deposit is covered</p>
-      <div className="space-y-1.5">
+      <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: "#0B2323" }}>Your deposit is covered</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
         {coveredUsdc > 0n && (
-          <div className="flex justify-between py-1.5 border-b" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-            <span className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Amount covered</span>
-            <span className="text-xs font-mono" style={{ color: "#111110" }}>{fmt2(coveredUsdc)} USDC</span>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #D9E2E0" }}>
+            <span style={{ fontSize: 13, color: "#4A5F5F" }}>Amount covered</span>
+            <span style={{ fontSize: 13, fontFamily: "var(--font-jetbrains)", color: "#0B2323" }}>{fmt2(coveredUsdc)} USDC</span>
           </div>
         )}
-        <div className="flex justify-between py-1.5 border-b" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-          <span className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Premium paid</span>
-          <span className="text-xs font-mono" style={{ color: "#111110" }}>{fmt2(lenderPosition.premiumPaid)} USDC</span>
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #D9E2E0" }}>
+          <span style={{ fontSize: 13, color: "#4A5F5F" }}>Premium paid</span>
+          <span style={{ fontSize: 13, fontFamily: "var(--font-jetbrains)", color: "#0B2323" }}>{fmt2(lenderPosition.premiumPaid)} USDC</span>
         </div>
-        <div className="flex justify-between py-1.5">
-          <span className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>Cover expires</span>
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0" }}>
+          <span style={{ fontSize: 13, color: "#4A5F5F" }}>Cover expires</span>
           <span
-            className="text-xs font-mono font-medium"
-            style={daysLeft <= 1 ? { color: "#F3521B" } : { color: "#111110" }}
+            style={{ fontSize: 13, fontFamily: "var(--font-jetbrains)", color: daysLeft <= 1 ? "#F3521B" : "#0B2323" }}
             suppressHydrationWarning
           >
             {expiryLabel} ({daysLeft}d left)
           </span>
         </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Step row in guide ─────────────────────────────────────────────────────────
-
-function StepRow({
-  num, done, active, label, desc, children,
-}: {
-  num: number; done: boolean; active: boolean; label: string; desc: string; children?: React.ReactNode;
-}) {
-  return (
-    <div className={`flex gap-3 items-start ${num < 4 ? "pb-5 border-b" : ""}`} style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-      <div
-        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[11px] font-mono font-bold"
-        style={
-          done
-            ? { background: "#0D7170", color: "#fff" }
-            : active
-            ? { background: "#F3521B", color: "#fff" }
-            : { border: "1px solid rgba(17,17,16,0.18)", color: "rgba(17,17,16,0.3)" }
-        }
-      >
-        {done ? <Check /> : num}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p
-          className={`text-sm font-sans font-medium mb-0.5 ${done ? "line-through" : ""}`}
-          style={done ? { color: "rgba(17,17,16,0.3)" } : { color: "#111110" }}
-        >
-          {label}
-        </p>
-        <p className="text-xs font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>{desc}</p>
-        {active && children && <div className="mt-2">{children}</div>}
       </div>
     </div>
   );
@@ -151,6 +117,10 @@ export default function DepositPage() {
   const pvFloat = Number(pvUsdc) / 10_000_000;
   const coverageMult = pvFloat > 0 ? uvFloat / pvFloat : 0;
   const estUvApy = uvFloat > 0 && pvFloat > 0 ? (pvFloat * 0.03 / uvFloat) * 100 : null;
+  const lossCount = data?.marketState.lossCount ?? 0;
+
+  const premium = depositAmountRaw > 0n ? calcPremium(depositAmountRaw) : 0n;
+  const premiumFloat = Number(premium) / 1e7;
 
   // ── Guide logic ─────────────────────────────────────────────────────────────
 
@@ -158,13 +128,16 @@ export default function DepositPage() {
   const step2Done = xlmBalance > 0;
   const step3Done = usdcBalance > 0n || mintDone;
   const allSetupDone = step1Done && step2Done && step3Done;
-  // Don't flash guide while balances are still loading for a connected wallet
   const showGuide = !allSetupDone && !(walletAddress && walletDataLoading);
   const nextStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
 
   const friendbotUrl = walletAddress
     ? `https://friendbot.stellar.org/?addr=${walletAddress}`
     : "https://friendbot.stellar.org";
+
+  const balanceLabel = walletAddress
+    ? `Amount in USDC · balance ${(Number(usdcBalance) / 1e7).toFixed(2)}`
+    : "Amount in USDC";
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
@@ -188,7 +161,7 @@ export default function DepositPage() {
       else if (msg.includes("insufficient") || msg.includes("balance"))
         setDepositError("Not enough USDC. Mint test USDC first.");
       else if (msg.includes("timed out"))
-        setDepositError("Transaction timed out. The network may be slow — try again.");
+        setDepositError("Transaction timed out — try again.");
       else
         setDepositError(msg || "Deposit failed. Please try again.");
     } finally {
@@ -203,12 +176,9 @@ export default function DepositPage() {
       await refreshWallet(walletAddress);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      if (msg.includes("NothingToClaim"))
-        alert("Nothing to claim — your payout may have already been claimed.");
-      else if (msg.includes("cancelled") || msg.includes("rejected"))
-        alert("Transaction was cancelled in your wallet.");
-      else
-        alert("Claim failed. Please try again.");
+      if (msg.includes("NothingToClaim")) alert("Nothing to claim.");
+      else if (msg.includes("cancelled") || msg.includes("rejected")) alert("Transaction cancelled.");
+      else alert("Claim failed. Please try again.");
     }
   }
 
@@ -239,156 +209,184 @@ export default function DepositPage() {
       setPokeDone(true);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      if (msg.includes("cancelled") || msg.includes("rejected"))
-        setPokeError("Cancelled in wallet.");
-      else if (msg.includes("timed out"))
-        setPokeError("Timed out — try again.");
-      else
-        setPokeError("Could not update checkpoint. Try again.");
+      if (msg.includes("cancelled") || msg.includes("rejected")) setPokeError("Cancelled in wallet.");
+      else if (msg.includes("timed out")) setPokeError("Timed out — try again.");
+      else setPokeError("Could not update checkpoint. Try again.");
     } finally {
       setPoking(false);
     }
   }
 
-  const isDisabled = !!walletAddress && (depositAmountRaw === 0n || depositLoading);
+  const ctaDisabled = !!walletAddress && (depositAmountRaw === 0n || depositLoading);
+  const ctaLabel = !walletAddress
+    ? "Connect wallet"
+    : depositLoading
+    ? "Submitting…"
+    : depositAmountRaw === 0n
+    ? tab === "protect" ? "Deposit and get covered" : "Deposit to underwrite"
+    : tab === "protect"
+    ? "Deposit and get covered"
+    : "Deposit to underwrite";
+
+  // ── Step card helper ─────────────────────────────────────────────────────────
+
+  function stepLabel(num: number, done: boolean, label: string) {
+    return done ? `✓ ${label}` : `${num}. ${label}`;
+  }
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="px-6 lg:px-8 py-7 max-w-4xl font-sans overflow-x-hidden">
+    <div style={{ padding: "0 24px 24px", color: "#0B2323", overflowX: "hidden" }}>
+      <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
 
-      {/* ── Guide ─────────────────────────────────────────────────────────── */}
-      {showGuide && (
-        <div className="mb-6 rounded-2xl bg-white border p-6" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-          <p className="text-[13px] font-semibold font-sans mb-5" style={{ color: "#111110" }}>
-            Don't know where to start?
-          </p>
-          <div className="space-y-5">
+        {/* ── Guide ──────────────────────────────────────────────────────── */}
+        {showGuide && (
+          <section style={{ background: "#FBF3E2", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#0B2323" }}>Don't know where to start?</h2>
+              <span style={{ fontSize: 14, color: "#4A5F5F" }}>Almost there. Finish the next step.</span>
+            </div>
+            <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 10 }}>
 
-            <StepRow num={1} done={step1Done} active={nextStep === 1}
-              label="Connect wallet"
-              desc="Freighter, xBull, Lobstr, Rabet, and more."
-            >
-              <button
-                onClick={handleConnect}
-                className="px-4 py-1.5 rounded-full text-xs font-sans font-semibold transition-all"
-                style={{ background: "#083F3F", color: "#F2E0BC" }}
-              >
-                Connect wallet
-              </button>
-            </StepRow>
+              {/* Step 1 */}
+              <li style={{ flex: "1 1 180px", background: "#fff", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+                <b style={{ fontWeight: 700 }}>{stepLabel(1, step1Done, "Connect wallet")}</b>
+                <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>So Covra knows which account is yours.</span>
+                {nextStep === 1 && (
+                  <button onClick={handleConnect} style={ACT}>Connect wallet</button>
+                )}
+              </li>
 
-            <StepRow num={2} done={step2Done} active={nextStep === 2}
-              label="Get testnet XLM"
-              desc="Required for network fees. Friendbot sends 10,000 XLM instantly."
-            >
-              <a
-                href={friendbotUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-sans font-semibold transition-all"
-                style={{ background: "#083F3F", color: "#F2E0BC" }}
-              >
-                Fund this wallet →
-              </a>
-            </StepRow>
+              {/* Step 2 */}
+              <li style={{ flex: "1 1 180px", background: "#fff", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+                <b style={{ fontWeight: 700 }}>{stepLabel(2, step2Done, "Get testnet XLM")}</b>
+                <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>Free. It pays the network fees.</span>
+                {nextStep === 2 && (
+                  <a href={friendbotUrl} target="_blank" rel="noopener noreferrer" style={{ ...ACT, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+                    Fund this wallet →
+                  </a>
+                )}
+              </li>
 
-            <StepRow num={3} done={step3Done} active={nextStep === 3}
-              label="Get test USDC"
-              desc="Mint 1,000 test USDC to your wallet."
-            >
-              <div>
-                <button
-                  onClick={handleMintUsdc}
-                  disabled={minting || !walletAddress}
-                  className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-sans font-semibold transition-all disabled:opacity-40"
-                  style={{ background: "#083F3F", color: "#F2E0BC" }}
-                >
-                  {minting ? "Minting..." : "Mint USDC →"}
-                </button>
-                {mintError && (
-                  <div className="mt-2 text-xs font-sans space-y-0.5">
-                    <p style={{ color: "#EF4444" }}>Mint is admin-gated — only the deployer can call this.</p>
-                    <p style={{ color: "rgba(239,68,68,0.6)" }}>Contact the team for a manual USDC transfer.</p>
+              {/* Step 3 */}
+              <li style={{ flex: "1 1 180px", background: "#fff", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+                <b style={{ fontWeight: 700 }}>{stepLabel(3, step3Done, "Get test USDC")}</b>
+                <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>Free practice money to deposit.</span>
+                {nextStep === 3 && (
+                  <div>
+                    <button onClick={handleMintUsdc} disabled={minting || !walletAddress} style={{ ...ACT, opacity: minting || !walletAddress ? 0.4 : 1 }}>
+                      {minting ? "Minting…" : "Mint USDC"}
+                    </button>
+                    {mintError && (
+                      <p style={{ margin: "8px 0 0", fontSize: 12, color: "#B42318" }}>
+                        Mint is admin-gated — contact the team for a USDC transfer.
+                      </p>
+                    )}
                   </div>
                 )}
-              </div>
-            </StepRow>
+              </li>
 
-            <StepRow num={4} done={false} active={nextStep === 4}
-              label="Deposit"
-              desc="Choose cover (protect your Blend deposit) or underwriting (earn premiums)."
-            />
+              {/* Step 4 */}
+              <li style={{ flex: "1 1 180px", background: "#fff", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+                <b style={{ fontWeight: 700 }}>4. Deposit</b>
+                <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>Pick cover or underwriting below.</span>
+              </li>
 
-          </div>
-        </div>
-      )}
+            </ol>
+          </section>
+        )}
 
-      {/* ── Tab switcher ──────────────────────────────────────────────────── */}
-      <div className="flex gap-2 mb-6">
-        {(["protect", "underwrite"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold font-sans transition-all"
-            style={
-              tab === t
-                ? t === "protect"
-                  ? { background: "#0D7170", color: "#fff" }
-                  : { background: "#F3521B", color: "#fff" }
-                : { border: "1px solid rgba(17,17,16,0.15)", color: "rgba(17,17,16,0.5)" }
-            }
-          >
-            {t === "protect" ? "Get covered" : "Underwrite"}
-          </button>
-        ))}
-      </div>
+        {/* ── Form + Before you sign ─────────────────────────────────────── */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
 
-      <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
+          {/* Form card */}
+          <div style={{
+            boxSizing: "border-box",
+            minWidth: 0,
+            flex: "1 1 min(420px, 100%)",
+            border: "1px solid #D9E2E0",
+            borderRadius: 24,
+            padding: 24,
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+            background: "#fff",
+          }}>
 
-        {/* ── Left column: form ──────────────────────────────────────────── */}
-        <div>
-
-          {/* Amount card */}
-          <div className="border rounded-2xl bg-white p-6" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-
-            {/* Balance row */}
-            <div className="flex justify-between items-center mb-4">
-              <label className="text-[11px] font-mono uppercase tracking-[0.1em]" style={{ color: "rgba(17,17,16,0.4)" }}>
-                Amount
-              </label>
-              {walletAddress ? (
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full" style={{ background: "rgba(17,17,16,0.05)", color: "rgba(17,17,16,0.4)" }}>
-                  Balance: {fmt2(usdcBalance)} USDC
-                </span>
-              ) : (
-                <span className="text-[11px] font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>
-                  Connect to see your balance
-                </span>
-              )}
+            {/* Role toggle */}
+            <div role="group" aria-label="Role" style={{ display: "flex", gap: 8 }}>
+              {(["protect", "underwrite"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTab(t)}
+                  aria-pressed={tab === t}
+                  style={{
+                    flex: 1,
+                    minHeight: 44,
+                    border: "1px solid #083F3F",
+                    borderRadius: 999,
+                    background: tab === t ? "#083F3F" : "#fff",
+                    color: tab === t ? "#F6E7C8" : "#083F3F",
+                    fontFamily: "inherit",
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: "pointer",
+                  }}
+                >
+                  {t === "protect" ? "Get covered" : "Earn as underwriter"}
+                </button>
+              ))}
             </div>
 
-            {/* Input */}
-            <div className="flex items-baseline gap-3 border-b pb-5 mb-4" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
+            {/* Title */}
+            <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: "#0B2323", lineHeight: 1.2 }}>
+              {tab === "protect" ? "Protect your deposit" : "Earn as underwriter"}
+            </h1>
+
+            {/* Amount label */}
+            <label htmlFor="dep-amt" style={{ fontSize: 14, color: "#4A5F5F" }}>
+              {balanceLabel}
+            </label>
+
+            {/* Input row */}
+            <div style={{ display: "flex", gap: 10 }}>
               <input
+                id="dep-amt"
                 type="text"
                 inputMode="decimal"
-                pattern="[0-9]*\.?[0-9]*"
                 value={depositInput}
                 onChange={(e) => {
                   const v = e.target.value;
                   if (v === "" || /^\d*\.?\d*$/.test(v)) setDepositInput(v);
                 }}
-                placeholder="0.00"
-                className="flex-1 text-[48px] font-bold font-mono bg-transparent outline-none"
-                style={{ color: depositInput ? "#111110" : "rgba(17,17,16,0.12)" }}
+                placeholder="0"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 64,
+                  border: "2px solid #083F3F",
+                  borderRadius: 14,
+                  padding: "0 16px",
+                  fontFamily: "var(--font-jetbrains), monospace",
+                  fontWeight: 700,
+                  fontSize: 30,
+                  color: "#0B2323",
+                  background: "#fff",
+                  outline: "none",
+                }}
               />
-              <span className="text-sm font-mono shrink-0 mb-2" style={{ color: "rgba(17,17,16,0.3)" }}>USDC</span>
+              <button
+                onClick={() => walletAddress && usdcBalance > 0n && setDepositInput((Number(usdcBalance) / 1e7).toFixed(2))}
+                style={ACT}
+              >
+                Max
+              </button>
             </div>
 
-            {/* Quick amounts — disabled if above balance */}
-            <div className="flex flex-wrap gap-2">
-              {["100", "500", "1000"].map((amt) => {
+            {/* Quick amounts */}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {["100", "250", "500"].map((amt) => {
                 const amtRaw = BigInt(parseFloat(amt) * 10_000_000);
                 const tooHigh = walletAddress && usdcBalance > 0n && amtRaw > usdcBalance;
                 return (
@@ -396,220 +394,181 @@ export default function DepositPage() {
                     key={amt}
                     onClick={() => !tooHigh && setDepositInput(amt)}
                     disabled={!!tooHigh}
-                    className="px-3 py-1.5 rounded-full text-xs font-mono border transition-all"
-                    style={
-                      tooHigh
-                        ? { borderColor: "rgba(17,17,16,0.06)", color: "rgba(17,17,16,0.2)", cursor: "not-allowed" }
-                        : { borderColor: "rgba(17,17,16,0.12)", color: "rgba(17,17,16,0.45)", cursor: "pointer" }
-                    }
-                    onMouseEnter={(e) => {
-                      if (!tooHigh) {
-                        (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.5)";
-                        (e.currentTarget as HTMLElement).style.color = "#0D7170";
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!tooHigh) {
-                        (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)";
-                        (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.45)";
-                      }
+                    style={{
+                      ...ACT,
+                      opacity: tooHigh ? 0.35 : 1,
+                      cursor: tooHigh ? "not-allowed" : "pointer",
                     }}
                   >
                     {amt}
                   </button>
                 );
               })}
-              {walletAddress && usdcBalance > 0n && (
+            </div>
+
+            {/* Error */}
+            <span role="status" style={{ fontSize: 14, minHeight: 20, color: "#B42318" }}>
+              {depositError ?? ""}
+            </span>
+
+            {/* Poke banner */}
+            {walletAddress && data && rateChangeBps < 0 && (
+              <div style={{ padding: 14, border: "1px solid rgba(245,158,11,0.4)", borderRadius: 14, background: "rgba(245,158,11,0.06)" }}>
+                <p style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 600, color: "#d97706" }}>Market is restricted</p>
+                <p style={{ margin: "0 0 10px", fontSize: 13, color: "rgba(217,119,6,0.8)" }}>
+                  Deposits are blocked until the checkpoint is updated.
+                </p>
                 <button
-                  onClick={() => setDepositInput((Number(usdcBalance) / 10_000_000).toString())}
-                  className="px-3 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer"
-                  style={{ borderColor: "rgba(17,17,16,0.12)", color: "rgba(17,17,16,0.45)" }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.5)";
-                    (e.currentTarget as HTMLElement).style.color = "#0D7170";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(17,17,16,0.12)";
-                    (e.currentTarget as HTMLElement).style.color = "rgba(17,17,16,0.45)";
-                  }}
+                  onClick={handlePoke}
+                  disabled={poking || pokeDone}
+                  style={{ ...ACT, opacity: poking || pokeDone ? 0.5 : 1, fontSize: 13 }}
                 >
-                  Max
+                  {poking ? "Poking…" : pokeDone ? "Checkpoint updated" : "Poke checkpoint"}
                 </button>
-              )}
-            </div>
+                {pokeError && <p style={{ margin: "8px 0 0", fontSize: 12, color: "#B42318" }}>{pokeError}</p>}
+              </div>
+            )}
+
+            {/* CTA */}
+            <button
+              onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
+              disabled={ctaDisabled}
+              style={{
+                minHeight: 56,
+                border: 0,
+                borderRadius: 999,
+                background: ctaDisabled ? "#D9E2E0" : "#083F3F",
+                color: ctaDisabled ? "#0B2323" : "#F6E7C8",
+                fontFamily: "inherit",
+                fontWeight: 700,
+                fontSize: 17,
+                cursor: ctaDisabled ? "default" : "pointer",
+              }}
+            >
+              {ctaLabel}
+            </button>
+
+            {/* Success */}
+            {depositTxHash && (
+              <span role="status" style={{ fontSize: 14, color: "#0D7170" }}>Transaction submitted successfully.</span>
+            )}
           </div>
-
-          {/* Summary card */}
-          {depositAmountRaw > 0n && (
-            <div className="border rounded-xl p-5 bg-white mt-4" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-              {tab === "protect" ? (
-                <>
-                  <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Cover window</span>
-                    <span className="font-mono font-medium" style={{ color: "#111110" }}>7 days</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Premium (3% annual)</span>
-                    <span className="font-mono font-medium" style={{ color: "#F3521B" }}>{fmt2(calcPremium(depositAmountRaw))} USDC</span>
-                  </div>
-                  <div className="flex justify-between py-2 text-sm">
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Net deposit</span>
-                    <span className="font-mono font-semibold" style={{ color: "#111110" }}>{fmt2(depositAmountRaw - calcPremium(depositAmountRaw))} USDC</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {estUvApy !== null && (
-                    <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                      <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Est. current APY</span>
-                      <span className="font-mono font-medium" style={{ color: "#0D7170" }}>{estUvApy.toFixed(2)}%</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between py-2 border-b text-sm" style={{ borderColor: "rgba(17,17,16,0.06)" }}>
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Max loss exposure</span>
-                    <span className="font-mono font-medium" style={{ color: "#EF4444" }}>up to 90% of lender loss</span>
-                  </div>
-                  <div className="flex justify-between py-2 text-sm">
-                    <span className="font-sans" style={{ color: "rgba(17,17,16,0.45)" }}>Premium source</span>
-                    <span className="font-mono font-medium" style={{ color: "rgba(17,17,16,0.6)" }}>3% / yr from lenders</span>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Poke banner */}
-          {walletAddress && data && rateChangeBps < 0 && (
-            <div className="mt-4 p-4 border rounded-xl" style={{ background: "rgba(245,158,11,0.06)", borderColor: "rgba(245,158,11,0.2)" }}>
-              <p className="text-sm font-semibold font-sans mb-1" style={{ color: "#d97706" }}>Market is restricted</p>
-              <p className="text-xs font-sans mb-3" style={{ color: "rgba(217,119,6,0.7)" }}>
-                The b_rate is below the last checkpoint. New deposits are blocked until the checkpoint is updated.
-              </p>
-              <button
-                onClick={handlePoke}
-                disabled={poking || pokeDone}
-                className="px-4 py-1.5 text-xs font-sans font-medium border rounded-lg transition-all disabled:opacity-50"
-                style={{ borderColor: "rgba(245,158,11,0.4)", color: "#d97706" }}
-              >
-                {poking ? "Poking..." : pokeDone ? "Checkpoint updated — try depositing now" : "Poke checkpoint"}
-              </button>
-              {pokeError && <p className="mt-2 text-xs font-mono" style={{ color: "#EF4444" }}>{pokeError}</p>}
-            </div>
-          )}
-
-          {/* CTA */}
-          <button
-            onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
-            disabled={isDisabled}
-            className="w-full h-[52px] rounded-xl text-[15px] font-semibold font-sans mt-4 transition-all"
-            style={
-              isDisabled
-                ? { background: "rgba(17,17,16,0.08)", color: "rgba(17,17,16,0.4)" }
-                : { background: "#F3521B", color: "#fff" }
-            }
-          >
-            {!walletAddress
-              ? "Connect wallet"
-              : depositLoading
-              ? "Submitting..."
-              : depositAmountRaw === 0n
-              ? "Enter an amount"
-              : tab === "protect"
-              ? "Deposit and get covered"
-              : "Deposit to underwrite"}
-          </button>
-
-          {depositError && (
-            <p className="mt-3 text-sm font-sans" style={{ color: "#EF4444" }}>{depositError}</p>
-          )}
-          {depositTxHash && (
-            <p className="mt-3 text-sm font-sans" style={{ color: "#0D7170" }}>Transaction submitted successfully.</p>
-          )}
-        </div>
-
-        {/* ── Right column: info ─────────────────────────────────────────── */}
-        <div className="space-y-4">
 
           {/* Before you sign / How it works */}
-          <div className="border rounded-xl p-5 bg-white" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-            <p className="text-[13px] font-semibold font-sans mb-4" style={{ color: "#111110" }}>
-              {tab === "protect" ? "Before you sign" : "How it works"}
-            </p>
-            <ul className="space-y-2.5">
-              {(tab === "protect"
-                ? [
-                    "7-day rolling cover window — renew any time",
-                    "On-chain payout, no claim form or committee",
-                    "Pro-rata on any b_rate write-down of 10+ bps",
-                    "Exit any time outside an active loss event",
-                  ]
-                : [
-                    "Earn 3% annual premium from covered lenders",
-                    "Capital absorbs up to 90% of lender loss on default",
-                    "Withdraw when pool signals are clear",
-                    "APY rises as more lenders deposit for cover",
-                  ]
-              ).map((text) => (
-                <li key={text} className="flex items-start gap-2.5">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
-                    style={{ background: tab === "protect" ? "#0D7170" : "#F3521B" }}
-                  />
-                  <span className="text-sm font-sans leading-relaxed" style={{ color: "rgba(17,17,16,0.55)" }}>
-                    {text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <div style={{
+            boxSizing: "border-box",
+            minWidth: 0,
+            flex: "1 1 min(320px, 100%)",
+            background: "#FBF3E2",
+            borderRadius: 24,
+            padding: 24,
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}>
+            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#0B2323" }}>
+              {tab === "protect" ? "Before you sign" : "Before you deposit"}
+            </h2>
 
-          {/* Who's backing you */}
-          <div className="border rounded-xl p-5 bg-white" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-            <p className="text-[11px] font-mono uppercase tracking-[0.1em] mb-4" style={{ color: "rgba(17,17,16,0.35)" }}>
-              Who's backing you
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: "Covered deposits", value: chainLoading ? "—" : `${fmt2(pvUsdc)} USDC`, accent: false },
-                { label: "Underwriting capital", value: chainLoading ? "—" : `${fmt2(uvUsdc)} USDC`, accent: true },
-                {
-                  label: "Coverage ratio",
-                  value: chainLoading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}x` : `${((uvFloat / (pvFloat || 1)) * 100).toFixed(0)}%`,
-                  accent: true,
-                },
-                { label: "Loss events", value: chainLoading ? "—" : String(data?.marketState.lossCount ?? 0), accent: false },
-              ].map((s) => (
-                <div key={s.label} className="px-3 py-2.5 border rounded-lg" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-                  <p className="text-xs font-mono mb-1" style={{ color: "rgba(17,17,16,0.35)" }}>{s.label}</p>
-                  <p className="text-sm font-bold font-mono" style={s.accent ? { color: "#0D7170" } : { color: "#111110" }}>
-                    {s.value}
-                  </p>
+            {tab === "protect" ? (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>7-day premium</span>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>
+                    {premiumFloat.toFixed(4)} USDC
+                  </b>
                 </div>
-              ))}
-            </div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>You pay today</span>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>
+                    {premiumFloat.toFixed(2)} USDC
+                  </b>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>Cover lasts</span>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>7 days</b>
+                </div>
+                <span style={{ fontSize: 14, lineHeight: 1.6, color: "#4A5F5F" }}>
+                  Payout is up to 90% of your share of a write-down. The premium is paid upfront.
+                </span>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
+                  <li>Pro-rata on any b_rate write-down of 10+ bps</li>
+                  <li>Exit any time outside an active loss event</li>
+                </ul>
+              </>
+            ) : (
+              <>
+                {estUvApy !== null && (
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
+                    <span style={{ fontSize: 15, color: "#0B2323" }}>Est. APY</span>
+                    <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>
+                      {estUvApy.toFixed(2)}%
+                    </b>
+                  </div>
+                )}
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>Max loss exposure</span>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#B42318" }}>
+                    up to 90%
+                  </b>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>Premium source</span>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>3% / yr</b>
+                </div>
+                <span style={{ fontSize: 14, lineHeight: 1.6, color: "#4A5F5F" }}>
+                  Your capital absorbs up to 90% of lender losses. You earn premiums in return.
+                </span>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
+                  <li>Earn 3% annual premium from covered lenders</li>
+                  <li>Withdraw when pool signals are clear</li>
+                </ul>
+              </>
+            )}
+
+            {/* Active cover card */}
+            {walletAddress && lenderPosition !== null && claimable === 0n && (
+              <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
+            )}
+
+            {/* Payout */}
+            {walletAddress && claimable > 0n && (
+              <div style={{ border: "2px solid rgba(13,113,112,0.3)", borderRadius: 16, padding: 16, background: "#fff" }}>
+                <p style={{ margin: "0 0 6px", fontSize: 12, fontFamily: "var(--font-jetbrains)", color: "#4A5F5F" }}>Your payout is ready</p>
+                <p style={{ margin: "0 0 14px", fontSize: 28, fontWeight: 700, fontFamily: "var(--font-jetbrains)", color: "#0D7170" }}>
+                  {fmt2(claimable)} USDC
+                </p>
+                <button
+                  onClick={handleClaim}
+                  style={{ ...ACT, width: "100%", borderRadius: 999, minHeight: 44, background: "#F3521B", border: "none", color: "#fff" }}
+                >
+                  Claim payout →
+                </button>
+              </div>
+            )}
           </div>
-
-          {/* Active cover card */}
-          {walletAddress && lenderPosition !== null && claimable === 0n && (
-            <ActiveCoverCard lenderPosition={lenderPosition} data={data} />
-          )}
-
-          {/* Payout card */}
-          {walletAddress && claimable > 0n && (
-            <div className="border-2 rounded-xl p-5 bg-white" style={{ borderColor: "rgba(13,113,112,0.3)" }}>
-              <p className="text-xs font-mono mb-1.5" style={{ color: "rgba(17,17,16,0.5)" }}>Your payout is ready</p>
-              <p className="text-3xl font-bold font-mono mb-4" style={{ color: "#0D7170" }}>{fmt2(claimable)} USDC</p>
-              <button
-                onClick={handleClaim}
-                className="w-full h-11 rounded-xl text-sm font-semibold font-sans transition-all hover:opacity-90"
-                style={{ background: "#F3521B", color: "#fff" }}
-              >
-                Claim payout →
-              </button>
-            </div>
-          )}
-
         </div>
+
+        {/* ── Who's backing you ──────────────────────────────────────────── */}
+        <div>
+          <h2 style={{ margin: "4px 0 12px", fontSize: 18, fontWeight: 700, color: "#0B2323" }}>Who's backing you</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+            {[
+              { label: "Covered deposits", value: chainLoading ? "—" : pvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+              { label: "Underwriting capital", value: chainLoading ? "—" : uvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+              { label: "Coverage ratio", value: chainLoading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}×` : `${((uvFloat / (pvFloat || 1)) * 100).toFixed(0)}%` },
+              { label: "Loss events so far", value: chainLoading ? "—" : String(lossCount) },
+            ].map((s) => (
+              <div key={s.label} style={{ flex: "1 1 120px", border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
+                <div style={{ fontSize: 13, color: "#4A5F5F", marginBottom: 6 }}>{s.label}</div>
+                <b style={{ fontFamily: "var(--font-jetbrains), monospace", fontSize: 22, fontWeight: 700, color: "#0B2323" }}>
+                  {s.value}
+                </b>
+              </div>
+            ))}
+          </div>
+        </div>
+
       </div>
     </div>
   );
