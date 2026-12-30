@@ -1,125 +1,71 @@
 "use client";
 
-import {
-  rpc as SorobanRpc,
-  TransactionBuilder,
-  Networks,
-  Contract,
-  Address,
-  xdr,
-  nativeToScVal,
-} from "@stellar/stellar-sdk";
-import { CONTRACTS, RPC_URL } from "./contracts";
+import { rpc as SorobanRpc, TransactionBuilder, Networks, Contract, Address, xdr, nativeToScVal } from "@stellar/stellar-sdk";
+import { MARKETS, MarketKind, RPC_URL } from "./contracts";
+import { explain } from "./errors";
 
 const server = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
+type Sign = (xdr: string) => Promise<string>;
 
-async function buildAndSign(
-  sourceAddress: string,
-  contractId: string,
-  method: string,
-  args: xdr.ScVal[],
-  signFn: (xdr: string) => Promise<string>
-): Promise<string> {
-  const account = await server.getAccount(sourceAddress);
-  const contract = new Contract(contractId);
-  const tx = new TransactionBuilder(account, {
-    fee: "1000000",
-    networkPassphrase: Networks.TESTNET,
-  })
-    .addOperation(contract.call(method, ...args))
+async function call(from: string, contractId: string, method: string, args: xdr.ScVal[], sign: Sign, underwriting = false): Promise<string> {
+  const account = await server.getAccount(from);
+  const tx = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: Networks.TESTNET })
+    .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(300)
     .build();
-
-  const simResult = await server.simulateTransaction(tx);
-  if (!SorobanRpc.Api.isSimulationSuccess(simResult)) {
-    const err = (simResult as SorobanRpc.Api.SimulateTransactionErrorResponse).error;
-    throw new Error(`Simulation failed: ${err}`);
+  const sim = await server.simulateTransaction(tx);
+  if (!SorobanRpc.Api.isSimulationSuccess(sim)) {
+    const error = SorobanRpc.Api.isSimulationError(sim) ? sim.error : "the network could not check this transaction";
+    throw new Error(explain(error, underwriting));
   }
-
-  const prepared = SorobanRpc.assembleTransaction(tx, simResult).build();
-  const signed = await signFn(prepared.toXDR());
-
-  const submittable = TransactionBuilder.fromXDR(signed, Networks.TESTNET);
-  const response = await server.sendTransaction(submittable);
-
-  if (response.status === "ERROR") {
-    throw new Error("Transaction failed: " + JSON.stringify(response.errorResult));
+  const prepared = SorobanRpc.assembleTransaction(tx, sim).build();
+  const signed = await sign(prepared.toXDR());
+  const res = await server.sendTransaction(TransactionBuilder.fromXDR(signed, Networks.TESTNET));
+  if (res.status === "ERROR") throw new Error(explain(JSON.stringify(res.errorResult), underwriting));
+  for (let i = 0; i < 30; i++) {
+    await new Promise<void>((r) => setTimeout(r, 1500));
+    const s = await server.getTransaction(res.hash);
+    if (s.status === "SUCCESS") return res.hash;
+    if (s.status === "FAILED") throw new Error("The transaction failed on chain. Nothing moved.");
   }
-
-  // Poll for result
-  const hash = response.hash;
-  for (let i = 0; i < 20; i++) {
-    await new Promise((r) => setTimeout(r, 1500));
-    const status = await server.getTransaction(hash);
-    if (status.status === "SUCCESS") return hash;
-    if (status.status === "FAILED") throw new Error("Transaction failed on-chain");
-  }
-  throw new Error("Transaction timed out");
+  throw new Error("The transaction was not confirmed in time. Check your wallet's history before trying again.");
 }
 
-export async function depositToUVault(
-  from: string,
-  amount: bigint,
-  sign: (xdr: string) => Promise<string>
-): Promise<string> {
-  return buildAndSign(
-    from,
-    CONTRACTS.UVAULT,
-    "deposit",
-    [
-      Address.fromString(from).toScVal(),
-      nativeToScVal(amount, { type: "i128" }),
-    ],
-    sign
-  );
-}
+const addr = (a: string) => Address.fromString(a).toScVal();
+const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
 
-export async function depositToPVault(
-  from: string,
-  amount: bigint,
-  sign: (xdr: string) => Promise<string>
-): Promise<string> {
-  return buildAndSign(
-    from,
-    CONTRACTS.PVAULT,
-    "deposit",
-    [
-      Address.fromString(from).toScVal(),
-      nativeToScVal(amount, { type: "i128" }),
-    ],
-    sign
-  );
-}
+export const depositWithCover = (kind: MarketKind, from: string, amount: bigint, throughEpoch: number, sign: Sign) =>
+  call(from, MARKETS[kind].protected, "deposit", [addr(from), i128(amount), xdr.ScVal.scvU32(throughEpoch)], sign);
 
-export async function claimPayout(
-  to: string,
-  sign: (xdr: string) => Promise<string>
-): Promise<string> {
-  return buildAndSign(
-    to,
-    CONTRACTS.PVAULT,
-    "claim_payout",
-    [Address.fromString(to).toScVal()],
-    sign
-  );
-}
+export const extendCover = (kind: MarketKind, owner: string, throughEpoch: number, sign: Sign) =>
+  call(owner, MARKETS[kind].protected, "extend_cover", [addr(owner), xdr.ScVal.scvU32(throughEpoch)], sign);
 
-export async function approveToken(
-  from: string,
-  spender: string,
-  amount: bigint,
-  sign: (xdr: string) => Promise<string>
-): Promise<string> {
-  return buildAndSign(
-    from,
-    CONTRACTS.USDC,
-    "approve",
-    [
-      Address.fromString(from).toScVal(),
-      Address.fromString(spender).toScVal(),
-      nativeToScVal(amount, { type: "i128" }),
-      nativeToScVal(9999999, { type: "u32" }),
-    ],
-    sign
-  );
-}
+export const withdrawProtected = (kind: MarketKind, owner: string, bTokens: bigint, sign: Sign) =>
+  call(owner, MARKETS[kind].protected, "withdraw", [addr(owner), i128(bTokens)], sign);
+
+export const claimPayout = (kind: MarketKind, owner: string, sign: Sign) =>
+  call(owner, MARKETS[kind].protected, "claim", [addr(owner)], sign);
+
+export const depositUnderwriting = (kind: MarketKind, from: string, amount: bigint, sign: Sign) =>
+  call(from, MARKETS[kind].underwriting, "deposit", [addr(from), i128(amount)], sign, true);
+
+export const requestUnderwritingWithdraw = (kind: MarketKind, owner: string, shares: bigint, sign: Sign) =>
+  call(owner, MARKETS[kind].underwriting, "request_withdraw", [addr(owner), i128(shares)], sign, true);
+
+export const withdrawUnderwriting = (kind: MarketKind, owner: string, sign: Sign) =>
+  call(owner, MARKETS[kind].underwriting, "withdraw", [addr(owner)], sign, true);
+
+export const cancelUnderwritingRequest = (kind: MarketKind, owner: string, sign: Sign) =>
+  call(owner, MARKETS[kind].underwriting, "cancel_request", [addr(owner)], sign, true);
+
+export const pokeMarket = (kind: MarketKind, from: string, sign: Sign) => call(from, MARKETS[kind].market, "poke", [], sign);
+
+export const triggerMarket = (kind: MarketKind, from: string, sign: Sign) =>
+  call(from, MARKETS[kind].market, "trigger", [], sign);
+
+export const processLosses = (kind: MarketKind, from: string, sign: Sign) =>
+  call(from, MARKETS[kind].protected, "process_losses", [], sign);
+
+/** Drill market only, and only the drill pool's admin can sign it. */
+export const drillBadDebt = (from: string, amount: bigint, sign: Sign) =>
+  call(from, MARKETS.drill.pool, "drill_bad_debt", [i128(amount)], sign);
