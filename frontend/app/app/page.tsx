@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useApp } from "@/lib/appContext";
 import { claimPayout } from "@/lib/txbuilder";
 import { fmt2, fmtRate } from "@/lib/formatters";
-import { calcPremium } from "@/lib/chain";
+import { useNow } from "@/lib/useNow";
+import { currentEpoch, valueOf } from "@/lib/chain";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -137,6 +138,7 @@ export default function AppOverviewPage() {
     chainLoading,
     chainError,
     refresh,
+    market,
     walletAddress,
     claimable,
     lenderPosition,
@@ -145,6 +147,8 @@ export default function AppOverviewPage() {
     sign,
     refreshWallet,
   } = useApp();
+
+  const now = useNow();
 
   // Simulator pct — drives hero + cards in sync
   const [simPct, setSimPct] = useState(0);
@@ -185,22 +189,17 @@ export default function AppOverviewPage() {
   const backstopBarPct = Math.min(100, (backstopRatio / 20) * 100);
 
   // User position
-  const coveredAmt =
-    data && lenderPosition && data.pvault.totalShares > 0n
-      ? (lenderPosition.shares * data.pvault.totalBTokens / data.pvault.totalShares * bRate) /
-        1_000_000_000_000n
-      : 0n;
+  const coverLive = !!lenderPosition && lenderPosition.expiryEpoch >= currentEpoch(now);
+  const coveredAmt = lenderPosition && coverLive && bRate > 0n ? valueOf(lenderPosition.heldB, bRate) : 0n;
   const timeLeftSec = lenderPosition
-    ? Math.max(0, Number(lenderPosition.coverExpiry) - Date.now() / 1000)
+    ? Math.max(0, Number(lenderPosition.coverExpiry) - now)
     : 0;
-  const renewalCost = coveredAmt > 0n ? calcPremium(coveredAmt) : 0n;
 
   // Simulator inputs
   const SAMPLE_COVERED = 10_000_000_000n;
-  const SAMPLE_PREMIUM = calcPremium(SAMPLE_COVERED);
   const isSample = !lenderPosition || coveredAmt === 0n;
   const simCovered = isSample ? SAMPLE_COVERED : coveredAmt;
-  const simPremium = isSample ? SAMPLE_PREMIUM : lenderPosition!.premiumPaid;
+  const simPremium = 0n;
 
   // Simulated payout (90% coverage rule)
   const simCoveredFloat = Number(simCovered) / 1e7;
@@ -215,7 +214,7 @@ export default function AppOverviewPage() {
   async function handleClaim() {
     if (!walletAddress) return;
     try {
-      await claimPayout(walletAddress, sign);
+      await claimPayout(market, walletAddress, sign);
       await refreshWallet(walletAddress);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
@@ -511,7 +510,7 @@ export default function AppOverviewPage() {
               )}
 
               {recentEvents.map((ev) => {
-                const ageH = Math.round((Date.now() / 1000 - Number(ev.timestamp)) / 3600);
+                const ageH = Math.round((now - Number(ev.timestamp)) / 3600);
                 const ageLabel = ageH < 24 ? `${ageH}h ago` : `${Math.round(ageH / 24)}d ago`;
                 const drop = (((Number(ev.rateAfter) - Number(ev.rateBefore)) / Number(ev.rateBefore)) * 100).toFixed(1);
                 return (
