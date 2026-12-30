@@ -3,27 +3,37 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   fetchMarketData,
-  fetchUVaultState,
-  fetchPVaultState,
+  fetchUnderwritingState,
+  fetchProtectedState,
   fetchUsdcBalance,
   fetchXlmBalance,
   fetchLenderPosition,
+  fetchUnderwriterPosition,
   MarketState,
   LossEvent,
-  VaultState,
+  Warnings,
+  UnderwritingState,
+  ProtectedState,
   LenderPosition,
+  UnderwriterPosition,
 } from "@/lib/chain";
+import { isDeployed, MarketKind } from "@/lib/contracts";
 import { getWalletAddress, connectWallet, signTx } from "@/lib/wallet";
+import { chooseMarket, useMarketChoice } from "@/lib/marketChoice";
 
 export interface ChainData {
   bRate: bigint;
   marketState: MarketState;
   lossEvents: LossEvent[];
-  uvault: VaultState;
-  pvault: VaultState & { totalBTokens: bigint; nextLossIndex: number };
+  warnings: Warnings;
+  uvault: UnderwritingState;
+  pvault: ProtectedState;
 }
 
 interface AppContextValue {
+  market: MarketKind;
+  setMarket: (kind: MarketKind) => void;
+  deployed: boolean;
   data: ChainData | null;
   chainLoading: boolean;
   chainError: string | null;
@@ -34,6 +44,7 @@ interface AppContextValue {
   walletDataLoading: boolean;
   claimable: bigint;
   lenderPosition: LenderPosition | null;
+  underwriterPosition: UnderwriterPosition | null;
   connectError: string | null;
   handleConnect: () => Promise<void>;
   handleDisconnect: () => void;
@@ -44,96 +55,118 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const market = useMarketChoice();
   const [data, setData] = useState<ChainData | null>(null);
   const [chainLoading, setChainLoading] = useState(true);
   const [chainError, setChainError] = useState<string | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [usdcBalance, setUsdcBalance] = useState<bigint>(0n);
   const [xlmBalance, setXlmBalance] = useState<number>(0);
-  const [walletDataLoading, setWalletDataLoading] = useState(false);
-  const [claimable, setClaimable] = useState<bigint>(0n);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [lenderPosition, setLenderPosition] = useState<LenderPosition | null>(null);
+  const [underwriterPosition, setUnderwriterPosition] = useState<UnderwriterPosition | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
 
+  const setMarket = useCallback((kind: MarketKind) => {
+    setChainLoading(true);
+    chooseMarket(kind);
+  }, []);
+
+  const deployed = isDeployed(market);
+
   const refresh = useCallback(async () => {
+    if (!deployed) return;
     try {
       const [marketData, uvault, pvault] = await Promise.all([
-        fetchMarketData(),
-        fetchUVaultState(),
-        fetchPVaultState(),
+        fetchMarketData(market),
+        fetchUnderwritingState(market),
+        fetchProtectedState(market),
       ]);
       setData({ ...marketData, uvault, pvault });
       setChainError(null);
     } catch (e) {
-      setChainError(e instanceof Error ? e.message : "Chain fetch failed");
+      setChainError(e instanceof Error ? e.message : "The market could not be read from Stellar Testnet.");
     } finally {
       setChainLoading(false);
     }
-  }, []);
+  }, [market, deployed]);
 
-  const refreshWallet = useCallback(async (addr: string) => {
-    setWalletDataLoading(true);
-    try {
-      const [bal, pos, xlm] = await Promise.all([
-        fetchUsdcBalance(addr),
-        fetchLenderPosition(addr),
-        fetchXlmBalance(addr),
-      ]);
-      setUsdcBalance(bal);
-      setLenderPosition(pos);
-      setClaimable(pos?.claimable ?? 0n);
-      setXlmBalance(xlm);
-    } finally {
-      setWalletDataLoading(false);
-    }
-  }, []);
+  const refreshWallet = useCallback(
+    async (addr: string) => {
+      try {
+        const [bal, xlm] = await Promise.all([fetchUsdcBalance(addr), fetchXlmBalance(addr)]);
+        setUsdcBalance(bal);
+        setXlmBalance(xlm);
+        if (deployed) {
+          const [lender, underwriter] = await Promise.all([
+            fetchLenderPosition(market, addr),
+            fetchUnderwriterPosition(market, addr),
+          ]);
+          setLenderPosition(lender);
+          setUnderwriterPosition(underwriter);
+        } else {
+          setLenderPosition(null);
+          setUnderwriterPosition(null);
+        }
+      } finally {
+        setLoadedFor(`${market}:${addr}`);
+      }
+    },
+    [market, deployed]
+  );
 
   useEffect(() => {
     refresh();
-    getWalletAddress().then((addr) => {
-      if (addr) {
-        setWalletAddress(addr);
-        refreshWallet(addr);
-      }
-    });
-  }, [refresh, refreshWallet]);
+    const id = setInterval(refresh, 15_000);
+    return () => clearInterval(id);
+  }, [refresh]);
 
-  async function handleConnect() {
+  useEffect(() => {
+    getWalletAddress().then((addr) => {
+      if (addr) setWalletAddress(addr);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (walletAddress) refreshWallet(walletAddress);
+  }, [walletAddress, refreshWallet]);
+
+  const handleConnect = useCallback(async () => {
     setConnectError(null);
     const addr = await connectWallet();
-    if (addr) {
-      setWalletAddress(addr);
-      refreshWallet(addr);
-    } else {
-      setConnectError(
-        "Connection failed or cancelled. Make sure your wallet is on Testnet."
-      );
-    }
-  }
+    if (addr) setWalletAddress(addr);
+    else setConnectError("No wallet connected. Open your wallet, switch it to Testnet and try again.");
+  }, []);
 
-  function handleDisconnect() {
+  const handleDisconnect = useCallback(() => {
     setWalletAddress(null);
     setUsdcBalance(0n);
     setXlmBalance(0);
     setLenderPosition(null);
-    setClaimable(0n);
-  }
+    setUnderwriterPosition(null);
+  }, []);
 
   const sign = useCallback((xdr: string) => signTx(xdr, "TESTNET"), []);
 
   return (
     <AppContext.Provider
       value={{
-        data,
-        chainLoading,
-        chainError,
+        market,
+        setMarket,
+        deployed,
+        data: deployed ? data : null,
+        chainLoading: deployed && chainLoading,
+        chainError: deployed
+          ? chainError
+          : "This market is not deployed yet. Run scripts/deploy.sh, which writes the addresses the app reads.",
         refresh,
         walletAddress,
         usdcBalance,
         xlmBalance,
-        walletDataLoading,
-        claimable,
+        walletDataLoading: walletAddress !== null && loadedFor !== `${market}:${walletAddress}`,
+        claimable: lenderPosition?.claimable ?? 0n,
         lenderPosition,
+        underwriterPosition,
         connectError,
         handleConnect,
         handleDisconnect,
@@ -148,6 +181,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 export function useApp() {
   const ctx = useContext(AppContext);
-  if (!ctx) throw new Error("useApp must be used within AppProvider");
+  if (!ctx) throw new Error("useApp must be used inside AppProvider");
   return ctx;
 }
