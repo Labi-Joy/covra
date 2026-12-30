@@ -33,7 +33,7 @@ export function explain(raw: string, underwriting = false): string {
     if (table[code]) return table[code];
   }
   if (/trustline entry is missing|resulting balance is not within|Error\(Contract, #(6|8|13)\)/i.test(raw)) {
-    return "Your wallet has no test USDC balance. Visit testnet.blend.capital and use the faucet to get some, then try again.";
+    return "Your wallet does not have enough test USDC to cover this deposit. This app runs on Stellar Testnet and uses Blend’s test token — not real money. To get some, go to testnet.blend.capital, connect your wallet, and click the faucet button. Then come back and try again.";
   }
   if (/declined|rejected|denied/i.test(raw)) return "You declined in your wallet. Nothing was sent.";
   return `The transaction was refused: ${raw.slice(0, 200)}`;

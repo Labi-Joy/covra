@@ -384,16 +384,22 @@ export default function DepositPage() {
                 <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>
                   {nextStep === 3 ? (
                     <>
-                      Get Blend&apos;s test USDC from the{" "}
-                      <a href={BLEND_FAUCET_URL} target="_blank" rel="noreferrer" style={{ color: "#0D7170" }}>
-                        Blend Testnet faucet
+                      Covra uses Blend&apos;s test USDC — a fake token with no real value, used only on Testnet.
+                      Your wallet needs some before you can deposit.{" "}
+                      <a href={BLEND_FAUCET_URL} target="_blank" rel="noreferrer" style={{ color: "#0D7170", fontWeight: 600 }}>
+                        Open Blend Testnet faucet →
                       </a>
-                      . It also adds USDC to your wallet.
+                      {" "}Connect your wallet there and hit the faucet button. Come back once your balance shows above 0.
                     </>
                   ) : (
                     "Blend's test USDC, the asset this market covers."
                   )}
                 </span>
+                {nextStep === 3 && (
+                  <a href={BLEND_FAUCET_URL} target="_blank" rel="noopener noreferrer" style={{ ...ACT, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+                    Go to faucet →
+                  </a>
+                )}
               </li>
 
               {/* Step 4 */}
