@@ -1,5 +1,5 @@
 import { rpc as SorobanRpc, Contract, xdr, scValToNative, Address, nativeToScVal } from "@stellar/stellar-sdk";
-import { MARKETS, MarketKind, RPC_URL, SCALAR_12, SCALAR_7, EPOCH_SECONDS, USDC } from "./contracts";
+import { MARKETS, MarketKind, RPC_URL, HORIZON_URL, SCALAR_12, SCALAR_7, EPOCH_SECONDS, USDC } from "./contracts";
 
 const server = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
 const READER = "GBJLEOX2A3N3PND6MAULG3QH7PSWKAG2HEHZAMUNBVDL3Y4Y6M7Z7LWI";
@@ -158,8 +158,25 @@ export async function fetchXlmBalance(address: string): Promise<number> {
 }
 
 export async function fetchUsdcBalance(address: string): Promise<bigint> {
+  // Try the SAC first — works for Soroban-aware balances
   try {
-    return big(await simCall(USDC, "balance", [Address.fromString(address).toScVal()]));
+    const v = big(await simCall(USDC, "balance", [Address.fromString(address).toScVal()]));
+    if (v > 0n) return v;
+  } catch { /* fall through to Horizon */ }
+
+  // Fallback: Blend USDC may have been issued as a classic Stellar trustline
+  try {
+    const res = await fetch(`${HORIZON_URL}/accounts/${address}`);
+    if (!res.ok) return 0n;
+    const json = await res.json();
+    let best = 0n;
+    for (const b of (json.balances ?? []) as Array<{ asset_type: string; asset_code?: string; balance: string }>) {
+      if (b.asset_type !== "native" && b.asset_code === "USDC") {
+        const raw = BigInt(Math.round(parseFloat(b.balance) * 1e7));
+        if (raw > best) best = raw;
+      }
+    }
+    return best;
   } catch {
     return 0n;
   }

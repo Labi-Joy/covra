@@ -32,8 +32,27 @@ export function isDeployed(kind: MarketKind): boolean {
 export const SCALAR_12 = 1_000_000_000_000n;
 export const SCALAR_7 = 10_000_000n;
 export const EPOCH_SECONDS = 604_800n;
-export const COVERAGE_PCT = 90;
-export const WAITING_HOURS = 12;
 export const MAX_WEEKS_AHEAD = 8;
-export const UNDERWRITER_COOLDOWN_DAYS = 7;
-export const UNDERWRITER_WINDOW_DAYS = 2;
+export const COVERAGE_PCT = 90;
+
+export interface MarketParams {
+  /** How cover activation is described to the user. */
+  coverStartsLabel: string;
+  /** Full sentence about withdrawal timing. */
+  withdrawLabel: string;
+  /** Short cooldown label for the underwriter card. */
+  cooldownLabel: string;
+}
+
+export const MARKET_PARAMS: Record<MarketKind, MarketParams> = {
+  live: {
+    coverStartsLabel: "Cover starts 1 hour after you deposit.",
+    withdrawLabel: "Withdraw after a 7-day cooldown, within a 2-day window, while no warning signal is on and your capital is not backing live cover.",
+    cooldownLabel: "7-day cooldown · 2-day window",
+  },
+  drill: {
+    coverStartsLabel: "Cover starts at the top of the next full hour (up to 60 minutes). This market is for testing — cooldowns and waiting times are shortened.",
+    withdrawLabel: "Withdraw after a 60-second cooldown, within a 2-minute window. Shortened for testing.",
+    cooldownLabel: "60-second cooldown · 2-minute window",
+  },
+};
