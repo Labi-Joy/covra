@@ -106,18 +106,18 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     onClick={onClose}
                     className="flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-[14px] font-sans font-medium transition-all duration-150"
                     style={{
-                      color: isActive ? "#111110" : "rgba(242,224,188,0.45)",
+                      color: isActive ? "#111110" : "#F6E7C8",
                       background: isActive ? "#F3521B" : "transparent",
                     }}
                     onMouseEnter={(e) => {
                       if (!isActive) {
-                        (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.85)";
-                        (e.currentTarget as HTMLElement).style.background = "rgba(242,224,188,0.07)";
+                        (e.currentTarget as HTMLElement).style.color = "#fff";
+                        (e.currentTarget as HTMLElement).style.background = "rgba(246,231,200,0.1)";
                       }
                     }}
                     onMouseLeave={(e) => {
                       if (!isActive) {
-                        (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.45)";
+                        (e.currentTarget as HTMLElement).style.color = "#F6E7C8";
                         (e.currentTarget as HTMLElement).style.background = "transparent";
                       }
                     }}
@@ -125,8 +125,8 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     <span
                       className="shrink-0 flex items-center justify-center w-8 h-8 rounded-lg transition-colors"
                       style={{
-                        background: isActive ? "rgba(0,0,0,0.1)" : "rgba(242,224,188,0.07)",
-                        color: isActive ? "#111110" : "rgba(242,224,188,0.4)",
+                        background: isActive ? "rgba(0,0,0,0.1)" : "rgba(246,231,200,0.08)",
+                        color: isActive ? "#111110" : "#F6E7C8",
                       }}
                     >
                       {item.icon}
