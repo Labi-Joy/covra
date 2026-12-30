@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { useApp } from "@/lib/appContext";
 import { fmt2 } from "@/lib/formatters";
 import { WalletModal } from "@/components/app/WalletModal";
+import { useMarketChoice, chooseMarket } from "@/lib/marketChoice";
 
 const NAV_ITEMS = [
   {
@@ -58,6 +59,32 @@ const PAGE_TITLES: Record<string, string> = {
   "/app/simulate": "Simulate",
   "/app/activity": "Activity",
 };
+
+function MarketToggle() {
+  const market = useMarketChoice();
+  return (
+    <div className="px-4 pb-5">
+      <p className="text-[11px] font-sans uppercase tracking-widest mb-2 px-1" style={{ color: "rgba(246,231,200,0.4)" }}>
+        Market
+      </p>
+      <div className="flex rounded-xl overflow-hidden" style={{ background: "rgba(0,0,0,0.2)" }}>
+        {(["live", "drill"] as const).map((kind) => (
+          <button
+            key={kind}
+            onClick={() => chooseMarket(kind)}
+            className="flex-1 py-2.5 text-[13px] font-sans font-semibold capitalize transition-all"
+            style={{
+              background: market === kind ? "#F3521B" : "transparent",
+              color: market === kind ? "#fff" : "rgba(246,231,200,0.5)",
+            }}
+          >
+            {kind}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
@@ -138,6 +165,9 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
             })}
           </ul>
         </nav>
+
+        {/* Market toggle */}
+        <MarketToggle />
 
         {/* Spacer */}
         <div className="flex-1" />
