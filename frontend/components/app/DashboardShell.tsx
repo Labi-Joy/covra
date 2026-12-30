@@ -143,35 +143,37 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         <div className="flex-1" />
 
         {/* Wallet */}
-        <div className="px-5 pb-6 pt-4 border-t" style={{ borderColor: "rgba(242,224,188,0.08)" }}>
+        <div className="px-4 pb-5">
           {walletAddress ? (
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#6EE7B7" }} />
-                <span className="text-[11px] font-sans" style={{ color: "rgba(242,224,188,0.5)" }}>
-                  Wallet connected
-                </span>
+            <>
+              <div className="rounded-2xl p-4" style={{ background: "#F2E0BC" }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: "#6EE7B7" }} />
+                  <span className="text-[12px] font-sans" style={{ color: "#111110" }}>
+                    Wallet connected
+                  </span>
+                </div>
+                <p className="text-[16px] font-mono font-bold mb-4" style={{ color: "#111110" }}>
+                  {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)}
+                </p>
+                <button
+                  onClick={handleDisconnect}
+                  className="w-full py-2.5 rounded-full text-[13px] font-sans font-semibold transition-all"
+                  style={{ border: "1.5px solid #0D7170", color: "#0D7170", background: "#fff" }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLElement).style.background = "#f0fafa";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLElement).style.background = "#fff";
+                  }}
+                >
+                  Disconnect
+                </button>
               </div>
-              <p className="text-[13px] font-mono font-bold mb-3" style={{ color: "#F2E0BC" }}>
-                {walletAddress.slice(0, 6)}...{walletAddress.slice(-4)}
-              </p>
-              <button
-                onClick={handleDisconnect}
-                className="w-full py-2 rounded-xl text-[13px] font-sans font-bold border transition-all"
-                style={{ borderColor: "#B42318", color: "#B42318", background: "transparent" }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = "rgba(180,35,24,0.1)";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.background = "transparent";
-                }}
-              >
-                Disconnect wallet
-              </button>
-              <p className="text-[11px] font-sans mt-2 text-center" style={{ color: "rgba(242,224,188,0.25)" }}>
+              <p className="text-[12px] font-mono mt-3 text-center" style={{ color: "#0D7170" }}>
                 Stellar Testnet
               </p>
-            </div>
+            </>
           ) : (
             <button
               onClick={handleConnect}
