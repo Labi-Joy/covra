@@ -57,11 +57,14 @@ function toItem(ev: ActivityEvent): ActivityItem {
 // ── Hardcoded demo history (pre-redeploy transactions, still on-chain) ────────
 // Kept as proof-of-concept reference — real live events supplement these.
 
+// These are real Stellar testnet transactions from a full E2E run on Dec 20 2026,
+// on the previous contract deployment. Kept as proof that the full flow works end-to-end.
+// Any new activity you create will appear above these in the live feed.
 const DEMO_HISTORY: ActivityItem[] = [
   {
     id: "9604fd",
-    label: "Payout claimed — 449.74 USDC",
-    sublabel: "Demo lender · original E2E run",
+    label: "449.74 USDC payout claimed",
+    sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "✓", iconBg: "#D8ECEA",
     txHash: "9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec",
     ts: 1766325857,
@@ -69,8 +72,8 @@ const DEMO_HISTORY: ActivityItem[] = [
   },
   {
     id: "e5beb4",
-    label: "Loss settled by underwriting vault",
-    sublabel: "Demo · original E2E run",
+    label: "Loss settled — underwriting vault paid out",
+    sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "→", iconBg: "#FBF3E2",
     txHash: "e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf",
     ts: 1766325832,
@@ -79,7 +82,7 @@ const DEMO_HISTORY: ActivityItem[] = [
   {
     id: "f04bb2",
     label: "Loss event #0 recorded",
-    sublabel: "trigger() · original E2E run",
+    sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "!", iconBg: "#FFD9C9",
     txHash: "f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4",
     ts: 1766325817,
@@ -87,8 +90,8 @@ const DEMO_HISTORY: ActivityItem[] = [
   },
   {
     id: "c0c6f9",
-    label: "b_rate dropped 50% — bad debt drilled",
-    sublabel: "simulate_default · original E2E run",
+    label: "b_rate dropped 50% — bad debt written off",
+    sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "↓", iconBg: "#FFD9C9",
     txHash: "c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b",
     ts: 1766325807,
@@ -97,7 +100,7 @@ const DEMO_HISTORY: ActivityItem[] = [
   {
     id: "400507",
     label: "Checkpoint set",
-    sublabel: "Market · original E2E run",
+    sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "◎", iconBg: "#FBF3E2",
     txHash: "400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a",
     ts: 1766325787,
@@ -106,7 +109,7 @@ const DEMO_HISTORY: ActivityItem[] = [
   {
     id: "4dc277",
     label: "1,000 USDC deposited with cover",
-    sublabel: "Demo lender · original E2E run",
+    sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "+", iconBg: "#D8ECEA",
     txHash: "4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea",
     ts: 1766325757,
@@ -115,7 +118,7 @@ const DEMO_HISTORY: ActivityItem[] = [
   {
     id: "4ffaa6",
     label: "10,000 USDC underwritten",
-    sublabel: "Demo underwriter · original E2E run",
+    sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "+", iconBg: "#D8ECEA",
     txHash: "4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6",
     ts: 1766325747,
@@ -222,10 +225,15 @@ export default function ActivityPage() {
 
   // Merge: live first (newest), then demo history (older reference), deduplicated by id
   const seenIds = new Set<string>();
-  const allItems: ActivityItem[] = [];
-  for (const item of [...liveItems, ...DEMO_HISTORY]) {
-    if (!seenIds.has(item.id)) { seenIds.add(item.id); allItems.push(item); }
+  const liveOnly: ActivityItem[] = [];
+  for (const item of liveItems) {
+    if (!seenIds.has(item.id)) { seenIds.add(item.id); liveOnly.push(item); }
   }
+  const demoOnly: ActivityItem[] = [];
+  for (const item of DEMO_HISTORY) {
+    if (!seenIds.has(item.id)) { seenIds.add(item.id); demoOnly.push(item); }
+  }
+  const allItems: ActivityItem[] = [...liveOnly, ...demoOnly];
 
   function itemVisible(item: ActivityItem): boolean {
     if (filter === "all") return true;
@@ -349,7 +357,22 @@ export default function ActivityPage() {
                   </p>
                 </li>
               ) : (
-                visibleItems.map((item, i) => (
+                visibleItems.map((item, i) => {
+                  // Insert a separator before the first demo history item
+                  const isDemoItem = DEMO_HISTORY.some(d => d.id === item.id);
+                  const prevIsDemoItem = i > 0 && DEMO_HISTORY.some(d => d.id === visibleItems[i - 1].id);
+                  const showSeparator = isDemoItem && !prevIsDemoItem && liveOnly.length > 0;
+                  return (
+                  <>
+                  {showSeparator && (
+                    <li key="separator" style={{ padding: "10px 0", display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ flex: 1, height: 1, background: "#D9E2E0" }} />
+                      <span style={{ fontSize: 11, color: "#8A9F9F", whiteSpace: "nowrap", fontWeight: 600 }}>
+                        PROOF-OF-CONCEPT · DEC 20 2026 · REAL TESTNET TXS
+                      </span>
+                      <div style={{ flex: 1, height: 1, background: "#D9E2E0" }} />
+                    </li>
+                  )}
                   <li
                     key={item.id}
                     style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "14px 0", borderBottom: i < visibleItems.length - 1 ? "1px solid #D9E2E0" : "none" }}
@@ -373,7 +396,9 @@ export default function ActivityPage() {
                       {hashShort(item.txHash)} ↗
                     </a>
                   </li>
-                ))
+                  </>
+                  );
+                })
               )}
             </ol>
           </section>

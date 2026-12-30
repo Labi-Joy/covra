@@ -12,6 +12,7 @@ import {
   requestUnderwritingWithdraw,
   withdrawProtected,
   withdrawUnderwriting,
+  withdrawFromVault,
 } from "@/lib/txbuilder";
 import { currentEpoch, fetchQuote, LenderPosition, Quote, UnderwriterPosition, valueOf } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
@@ -196,6 +197,41 @@ export default function DepositPage() {
     refreshWallet,
   } = useApp();
 
+  // ── Legacy recovery (old drill PV before contract redeploy) ─────────────────
+  const OLD_DRILL_PV = "CB6KSFMNE7PPGMHH2CEZMSTEMPMFMKORKCNTH655BZUIPGEUWN47SGEN";
+  const [legacyBTokens, setLegacyBTokens] = useState<bigint | null>(null);
+  const [legacyLoading, setLegacyLoading] = useState(false);
+  const [legacyTxHash, setLegacyTxHash] = useState<string | null>(null);
+  const [legacyError, setLegacyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!walletAddress) return;
+    import("@stellar/stellar-sdk").then(({ Address }) => {
+      return import("@/lib/chain").then(({ simCall }) =>
+        simCall(OLD_DRILL_PV, "position", [Address.fromString(walletAddress).toScVal()])
+      );
+    }).then((p: Record<string, unknown>) => {
+      const active = BigInt((p.active_b as string | number | bigint) ?? 0);
+      setLegacyBTokens(active > 0n ? active : null);
+    }).catch(() => setLegacyBTokens(null));
+  }, [walletAddress]);
+
+  async function recoverLegacy() {
+    if (!walletAddress || !legacyBTokens) return;
+    setLegacyLoading(true);
+    setLegacyError(null);
+    try {
+      const hash = await withdrawFromVault(OLD_DRILL_PV, walletAddress, legacyBTokens, sign);
+      setLegacyTxHash(hash);
+      setLegacyBTokens(null);
+      if (walletAddress) refreshWallet(walletAddress);
+    } catch (e) {
+      setLegacyError(e instanceof Error ? e.message : "Recovery failed");
+    } finally {
+      setLegacyLoading(false);
+    }
+  }
+
   const [tab, setTabRaw] = useState<"protect" | "underwrite">("protect");
   const setTab = (t: "protect" | "underwrite") => {
     setTabRaw(t);
@@ -366,6 +402,40 @@ export default function DepositPage() {
   return (
     <div style={{ padding: "0 24px 24px", color: "#0B2323", overflowX: "hidden" }}>
       <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
+
+        {/* ── Legacy recovery banner ─────────────────────────────────────── */}
+        {walletAddress && (legacyBTokens !== null || legacyTxHash) && (
+          <section style={{ background: "#FFF7ED", border: "2px solid #F3521B", borderRadius: 16, padding: 16, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {legacyTxHash ? (
+                <>
+                  <b style={{ fontWeight: 700, color: "#0B2323" }}>Funds recovered.</b>
+                  <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
+                    Your USDC is back in your wallet.{" "}
+                    <a href={`https://stellar.expert/explorer/testnet/tx/${legacyTxHash}`} target="_blank" rel="noopener noreferrer" style={{ color: "#083F3F" }}>View tx ↗</a>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <b style={{ fontWeight: 700, color: "#F3521B" }}>Recoverable deposit found.</b>
+                  <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
+                    ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC is locked in a previous contract version. Click to withdraw it back to your wallet.
+                  </span>
+                </>
+              )}
+              {legacyError && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#B42318" }}>{legacyError}</p>}
+            </div>
+            {!legacyTxHash && (
+              <button
+                onClick={recoverLegacy}
+                disabled={legacyLoading}
+                style={{ minHeight: 40, padding: "0 18px", background: "#F3521B", color: "#fff", border: 0, borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: legacyLoading ? "default" : "pointer", opacity: legacyLoading ? 0.6 : 1 }}
+              >
+                {legacyLoading ? "Recovering…" : "Recover USDC"}
+              </button>
+            )}
+          </section>
+        )}
 
         {/* ── Guide ──────────────────────────────────────────────────────── */}
         {showGuide && (

@@ -55,6 +55,9 @@ export const extendCover = (kind: MarketKind, owner: string, throughEpoch: numbe
 export const withdrawProtected = (kind: MarketKind, owner: string, bTokens: bigint, sign: Sign) =>
   call(owner, MARKETS[kind].protected, "withdraw", [addr(owner), i128(bTokens)], sign);
 
+export const withdrawFromVault = (contractId: string, owner: string, bTokens: bigint, sign: Sign) =>
+  call(owner, contractId, "withdraw", [addr(owner), i128(bTokens)], sign);
+
 export const claimPayout = (kind: MarketKind, owner: string, sign: Sign) =>
   call(owner, MARKETS[kind].protected, "claim", [addr(owner)], sign);
 
