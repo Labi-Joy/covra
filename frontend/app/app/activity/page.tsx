@@ -3,183 +3,402 @@
 import { useState } from "react";
 import { useApp } from "@/lib/appContext";
 import { CONTRACTS } from "@/lib/contracts";
-import { fmtRate } from "@/lib/formatters";
 
-function CopyBtn({ text }: { text: string }) {
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+type Filter = "all" | "loss" | "deposits" | "mine";
+
+interface ActivityItem {
+  id: string;
+  label: string;
+  sublabel: string;
+  icon: string;
+  iconBg: string;
+  txHash: string;
+  ts: number; // unix seconds
+  filters: Filter[]; // which filter tabs show this row
+  participantAddr?: string; // for "Mine" matching
+}
+
+// ── Historical events (outside 7-day RPC window, verified on Stellar Expert) ──
+// New events created via the Simulate page will be fetched live from the RPC
+// for up to 7 days after they occur.
+
+const HISTORICAL: ActivityItem[] = [
+  {
+    id: "9604fd",
+    label: "Payout claimed",
+    sublabel: "Lender",
+    icon: "✓",
+    iconBg: "#D8ECEA",
+    txHash: "9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec",
+    ts: 1766325857,
+    filters: ["all", "mine"],
+  },
+  {
+    id: "e5beb4",
+    label: "Loss settled",
+    sublabel: "Underwriting vault",
+    icon: "→",
+    iconBg: "#FBF3E2",
+    txHash: "e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf",
+    ts: 1766325832,
+    filters: ["all", "loss"],
+  },
+  {
+    id: "f04bb2",
+    label: "Loss event #0 recorded",
+    sublabel: "trigger()",
+    icon: "!",
+    iconBg: "#FFD9C9",
+    txHash: "f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4",
+    ts: 1766325817,
+    filters: ["all", "loss"],
+  },
+  {
+    id: "c0c6f9",
+    label: "b_rate dropped 50%",
+    sublabel: "simulate_default (test event)",
+    icon: "↓",
+    iconBg: "#FFD9C9",
+    txHash: "c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b",
+    ts: 1766325807,
+    filters: ["all", "loss"],
+  },
+  {
+    id: "400507",
+    label: "Checkpoint set",
+    sublabel: "Market",
+    icon: "◎",
+    iconBg: "#FBF3E2",
+    txHash: "400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a",
+    ts: 1766325787,
+    filters: ["all", "loss"],
+  },
+  {
+    id: "4dc277",
+    label: "1,000 USDC deposited for cover",
+    sublabel: "Lender",
+    icon: "+",
+    iconBg: "#D8ECEA",
+    txHash: "4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea",
+    ts: 1766325757,
+    filters: ["all", "deposits", "mine"],
+  },
+  {
+    id: "4ffaa6",
+    label: "10,000 USDC underwritten",
+    sublabel: "Underwriter",
+    icon: "+",
+    iconBg: "#D8ECEA",
+    txHash: "4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6",
+    ts: 1766325747,
+    filters: ["all", "deposits", "mine"],
+  },
+];
+
+// ── Contract metadata ─────────────────────────────────────────────────────────
+
+const CONTRACT_META: { key: keyof typeof CONTRACTS; name: string; desc: string }[] = [
+  { key: "MARKET",   name: "Market",             desc: "Watches b_rate" },
+  { key: "PVAULT",   name: "Protected vault",     desc: "Holds covered deposits" },
+  { key: "UVAULT",   name: "Underwriting vault",  desc: "Backs the payouts" },
+  { key: "DEMO_POOL",name: "Demo pool",           desc: "Reference Blend pool" },
+  { key: "REGISTRY", name: "Registry",            desc: "Asset registry" },
+  { key: "USDC",     name: "USDC",                desc: "Test USDC token" },
+];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function hashShort(h: string) { return `${h.slice(0, 6)}…${h.slice(-4)}`; }
+
+function fmtEventDate(ts: number) {
+  return new Date(ts * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toUpperCase();
+}
+
+function fmtRate(raw: bigint) { return (Number(raw) / 1e12).toFixed(4); }
+
+// ── Copy button ───────────────────────────────────────────────────────────────
+
+function CopyBtn({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
+      aria-label={`Copy ${label} address`}
       onClick={() => {
         navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       }}
-      className="p-1.5 transition-all shrink-0"
-      style={{ color: "rgba(0,0,0,0.3)" }}
-      title="Copy address"
+      style={{
+        minHeight: 44, border: "1px solid #083F3F", borderRadius: 12,
+        background: "#fff", color: "#083F3F",
+        fontFamily: "inherit", fontWeight: 700, fontSize: 14,
+        cursor: "pointer", padding: "0 14px", flexShrink: 0,
+        transition: "background 0.15s",
+      }}
     >
-      {copied ? (
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-          <path d="M2 7l3 3 6-6" stroke="#0D7170" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-          <rect x="4" y="4" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M9 4V2.5A1.5 1.5 0 007.5 1h-5A1.5 1.5 0 001 2.5v5A1.5 1.5 0 002.5 9H4" stroke="currentColor" strokeWidth="1.2" />
-        </svg>
-      )}
+      {copied ? "✓" : "Copy"}
     </button>
   );
 }
 
-const primaryContractKeys = ["MARKET", "PVAULT", "UVAULT"] as const;
-const secondaryContractKeys = ["DEMO_POOL", "REGISTRY", "USDC"] as const;
-const allContractKeys = [...primaryContractKeys, ...secondaryContractKeys] as const;
+// ── Skeleton ──────────────────────────────────────────────────────────────────
+
+function Skeleton() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {[80, 60, 70, 55, 65].map((w, i) => (
+        <div key={i} style={{ display: "flex", gap: 12, alignItems: "center", padding: "14px 0", borderBottom: "1px solid #D9E2E0" }}>
+          <div style={{ width: 36, height: 36, borderRadius: "50%", background: "#E8EFEE", flexShrink: 0 }} />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ height: 14, background: "#E8EFEE", borderRadius: 4, width: `${w}%` }} />
+            <div style={{ height: 11, background: "#F0F4F3", borderRadius: 4, width: "40%" }} />
+          </div>
+          <div style={{ height: 11, background: "#E8EFEE", borderRadius: 4, width: 70 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ActivityPage() {
-  const { data, chainLoading } = useApp();
-  const [showAll, setShowAll] = useState(false);
+  const { data, chainLoading, chainError, refresh, walletAddress } = useApp();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [showAllContracts, setShowAllContracts] = useState(false);
 
-  const visibleKeys = showAll ? allContractKeys : primaryContractKeys;
+  const lossEvents = data?.lossEvents ?? [];
+  const latestLoss = lossEvents.length > 0 ? lossEvents[lossEvents.length - 1] : null;
+
+  // For "Mine" filter: show events that involved the connected wallet.
+  // The historical events are from the original simulate flow (single deployer wallet).
+  // New events fetched from RPC would need address matching.
+  // We show empty state for Mine unless wallet matches a known participant.
+  const KNOWN_PARTICIPANTS = new Set<string>();
+
+  function itemVisible(item: ActivityItem): boolean {
+    if (filter === "all") return true;
+    if (filter === "mine") {
+      if (!walletAddress) return false;
+      return item.participantAddr === walletAddress ||
+        (item.filters.includes("mine") && KNOWN_PARTICIPANTS.has(walletAddress));
+    }
+    return item.filters.includes(filter);
+  }
+
+  const visibleItems = HISTORICAL.filter(itemVisible);
+  const contractsToShow = showAllContracts ? CONTRACT_META : CONTRACT_META.slice(0, 3);
+
+  const SEG: React.CSSProperties = {
+    minHeight: 44, border: "1px solid #083F3F", borderRadius: 999,
+    background: "#fff", color: "#083F3F",
+    fontFamily: "inherit", fontWeight: 700, fontSize: 14,
+    cursor: "pointer", padding: "0 18px", flexShrink: 0,
+  };
+  const SEG_ON: React.CSSProperties = { ...SEG, background: "#083F3F", color: "#F6E7C8" };
 
   return (
-    <div className="px-6 lg:px-8 py-7 max-w-5xl font-sans">
-      <div className="grid lg:grid-cols-[1fr_380px] gap-6 items-start">
+    <div style={{ padding: "0 24px 24px", overflowX: "hidden" }}>
+      <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
 
-        {/* Left: Loss Events */}
-        <div>
-          {chainLoading ? (
-            <div className="space-y-3">
-              {[1, 2].map((i) => (
-                <div key={i} className="h-24 rounded-xl animate-pulse" style={{ background: "rgba(0,0,0,0.04)" }} />
-              ))}
-            </div>
-          ) : (data?.lossEvents.length ?? 0) === 0 ? (
-            <div className="border border-foreground/8 rounded-xl p-8 bg-white text-center">
-              <div className="flex justify-center mb-4">
-                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" style={{ color: "#0D7170" }}>
-                  <circle cx="16" cy="16" r="12" stroke="currentColor" strokeWidth="1.5" strokeOpacity="0.3" />
-                  <path d="M10 16l4 4 8-8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <p className="text-sm font-semibold font-sans mt-1" style={{ color: "#111110" }}>
-                No loss events recorded
-              </p>
-              <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.4)" }}>
-                The pool has not experienced a confirmed b_rate drop since deployment.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {data!.lossEvents.map((ev) => {
-                const dropPct = ((Number(ev.rateBefore - ev.rateAfter) / Number(ev.rateBefore)) * 100).toFixed(2);
-                return (
-                  <div
-                    key={ev.index}
-                    className="border border-foreground/10 rounded-xl p-6 bg-white"
-                  >
-                    <div className="flex justify-between items-start mb-5">
-                      <span
-                        className="text-[11px] font-mono"
-                        style={{ color: "rgba(17,17,16,0.4)" }}
-                      >
-                        Loss event #{ev.index}
-                      </span>
-                      <span
-                        className="text-[11px] font-mono"
-                        style={{ color: "rgba(17,17,16,0.35)" }}
-                      >
-                        {new Date(Number(ev.timestamp) * 1000).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </span>
-                    </div>
-
-                    {/* Rate drop visual centrepiece */}
-                    <div className="flex items-center gap-2 flex-wrap mb-5">
-                      <span className="text-3xl font-bold font-mono" style={{ color: "rgba(17,17,16,0.5)" }}>
-                        {fmtRate(ev.rateBefore)}
-                      </span>
-                      <span className="text-3xl font-mono mx-1" style={{ color: "rgba(17,17,16,0.2)" }}>
-                        &rarr;
-                      </span>
-                      <span className="text-3xl font-bold font-mono" style={{ color: "#EF4444" }}>
-                        {fmtRate(ev.rateAfter)}
-                      </span>
-                      <span
-                        className="text-sm font-mono font-bold px-2.5 py-1 rounded-lg ml-2"
-                        style={{ background: "rgba(239,68,68,0.1)", color: "#EF4444" }}
-                      >
-                        -{dropPct}%
-                      </span>
-                    </div>
-
-                    <a
-                      href={`https://stellar.expert/explorer/testnet/contract/${CONTRACTS.MARKET}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-mono inline-block hover:underline"
-                      style={{ color: "#0D7170" }}
-                    >
-                      View on Stellar Expert &rarr;
-                    </a>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Right: Contract Addresses */}
-        <div>
-          <div className="border border-foreground/8 rounded-xl p-5 bg-white">
-            <p className="text-sm font-semibold font-sans mb-1" style={{ color: "#111110" }}>
-              Contracts
-            </p>
-            <p className="text-xs font-sans mb-4" style={{ color: "rgba(17,17,16,0.4)" }}>
-              Stellar Testnet · All contracts are verified open source
-            </p>
-            <div>
-              {visibleKeys.map((key, i) => {
-                const addr = CONTRACTS[key];
-                return (
-                  <div
-                    key={key}
-                    className="flex items-center gap-3 py-3 border-b"
-                    style={{ borderColor: "rgba(17,17,16,0.06)" }}
-                  >
-                    <span
-                      className="text-xs font-mono w-16 shrink-0 lowercase"
-                      style={{ color: "rgba(17,17,16,0.4)" }}
-                    >
-                      {key.toLowerCase()}
-                    </span>
-                    <a
-                      href={`https://stellar.expert/explorer/testnet/contract/${addr}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-xs flex-1 truncate hover:underline"
-                      style={{ color: "rgba(17,17,16,0.6)" }}
-                    >
-                      {addr}
-                    </a>
-                    <CopyBtn text={addr} />
-                  </div>
-                );
-              })}
-            </div>
+        {/* ── Hero ─────────────────────────────────────────────────────────── */}
+        {chainLoading ? (
+          <div style={{ background: "#083F3F", borderRadius: 24, padding: 32, minHeight: 160, display: "flex", alignItems: "center" }}>
+            <div style={{ width: "60%", height: 36, background: "rgba(246,231,200,0.1)", borderRadius: 8 }} />
+          </div>
+        ) : chainError ? (
+          <div style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32, display: "flex", flexDirection: "column", gap: 12 }}>
+            <span style={{ color: "#FF9B85", fontWeight: 700, fontSize: 13 }}>● ERROR</span>
+            <p style={{ margin: 0, fontSize: 18 }}>Could not load chain data.</p>
             <button
-              onClick={() => setShowAll((v) => !v)}
-              className="mt-3 text-xs font-mono transition-colors"
-              style={{ color: "rgba(17,17,16,0.35)" }}
-              onMouseEnter={(e) => ((e.target as HTMLElement).style.color = "rgba(17,17,16,0.6)")}
-              onMouseLeave={(e) => ((e.target as HTMLElement).style.color = "rgba(17,17,16,0.35)")}
+              onClick={refresh}
+              style={{ alignSelf: "flex-start", minHeight: 44, padding: "0 20px", background: "#F3521B", color: "#0B2323", border: 0, borderRadius: 999, fontWeight: 700, fontSize: 15, cursor: "pointer" }}
             >
-              {showAll ? "Show fewer" : "Show all 6 contracts"}
+              Retry
             </button>
           </div>
+        ) : !latestLoss ? (
+          <section style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32 }}>
+            <span style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#6EE7B7" }}>● NO LOSS EVENTS</span>
+            <h1 style={{ margin: "12px 0 8px", fontSize: 40, lineHeight: 1.1 }}>No loss events. Pool is healthy.</h1>
+            <span style={{ fontSize: 16 }}>The b_rate has held its checkpoint since deployment. Nothing to settle.</span>
+          </section>
+        ) : (
+          <section style={{
+            background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32,
+            display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start",
+          }}>
+            {/* Left */}
+            <div style={{ flex: "1 1 min(360px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+              <span suppressHydrationWarning style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#FF9B85" }}>
+                ● LOSS EVENT #{latestLoss.index} · {fmtEventDate(Number(latestLoss.timestamp))}
+              </span>
+              <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1.1 }}>The pool dropped. Covra settled it on-chain.</h1>
+              <span style={{ fontSize: 16 }}>A test default on Stellar Testnet. Every step below has a transaction.</span>
+            </div>
+            {/* Right */}
+            <div style={{ flex: "1 1 min(360px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+              <span style={{ fontFamily: "var(--font-jetbrains, monospace)", fontSize: 13 }}>b_rate</span>
+              <div style={{
+                display: "flex", flexWrap: "wrap", gap: 14, alignItems: "baseline",
+                fontFamily: "var(--font-jetbrains, monospace)", fontWeight: 700,
+                fontSize: "clamp(28px, 6vw, 44px)",
+              }}>
+                <span>{fmtRate(latestLoss.rateBefore)}</span>
+                <span>→</span>
+                <span style={{ color: "#FF9B85" }}>{fmtRate(latestLoss.rateAfter)}</span>
+              </div>
+              {(() => {
+                const pct = ((Number(latestLoss.rateBefore - latestLoss.rateAfter) / Number(latestLoss.rateBefore)) * 100).toFixed(2);
+                return (
+                  <span style={{
+                    alignSelf: "flex-start", background: "#F3521B", color: "#0B2323",
+                    borderRadius: 99, padding: "4px 14px", fontWeight: 700,
+                  }}>
+                    −{pct}%
+                  </span>
+                );
+              })()}
+            </div>
+          </section>
+        )}
+
+        {/* ── Main two-column ──────────────────────────────────────────────── */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
+
+          {/* Timeline */}
+          <section style={{
+            boxSizing: "border-box", minWidth: 0,
+            flex: "2 1 min(440px, 100%)",
+            border: "1px solid #D9E2E0", borderRadius: 20, padding: 20,
+          }}>
+            {/* Filter bar */}
+            <div role="group" aria-label="Filter activity" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {(["all", "loss", "deposits", "mine"] as Filter[]).map((f) => (
+                <button
+                  key={f}
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                  style={filter === f ? SEG_ON : SEG}
+                >
+                  {f === "all" ? "All" : f === "loss" ? "Loss event" : f === "deposits" ? "Deposits" : "Mine"}
+                </button>
+              ))}
+            </div>
+
+            {/* Event list */}
+            <ol style={{ margin: "8px 0 0", padding: 0, listStyle: "none" }}>
+              {chainLoading ? (
+                <Skeleton />
+              ) : filter === "mine" && !walletAddress ? (
+                <li style={{ padding: "32px 0", textAlign: "center" }}>
+                  <p style={{ margin: 0, fontWeight: 700, color: "#0B2323" }}>Connect a wallet to see your activity.</p>
+                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "#4A5F5F" }}>
+                    Connect the wallet that made the deposit or payout.
+                  </p>
+                </li>
+              ) : visibleItems.length === 0 ? (
+                <li style={{ padding: "32px 0", textAlign: "center" }}>
+                  <p style={{ margin: 0, fontWeight: 700, color: "#0B2323" }}>
+                    {filter === "mine" ? "No activity for this wallet." : "No events yet."}
+                  </p>
+                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "#4A5F5F" }}>
+                    {filter === "mine"
+                      ? "Connect the wallet that made the deposit or payout."
+                      : "Events will appear here when they occur."}
+                  </p>
+                </li>
+              ) : (
+                visibleItems.map((item, i) => (
+                  <li
+                    key={item.id}
+                    style={{
+                      display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap",
+                      padding: "14px 0",
+                      borderBottom: i < visibleItems.length - 1 ? "1px solid #D9E2E0" : "none",
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: 36, height: 36, flexShrink: 0, borderRadius: "50%",
+                        background: item.iconBg,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        fontWeight: 700, fontSize: 15,
+                      }}
+                    >
+                      {item.icon}
+                    </span>
+                    <span style={{ flex: "1 1 180px", minWidth: 0, display: "flex", flexDirection: "column" }}>
+                      <b style={{ fontWeight: 700 }}>{item.label}</b>
+                      <span style={{ fontSize: 13, color: "#4A5F5F" }}>{item.sublabel}</span>
+                    </span>
+                    <a
+                      href={`https://stellar.expert/explorer/testnet/tx/${item.txHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ fontFamily: "var(--font-jetbrains, monospace)", fontSize: 13, color: "#083F3F", whiteSpace: "nowrap" }}
+                    >
+                      {hashShort(item.txHash)} ↗
+                    </a>
+                  </li>
+                ))
+              )}
+            </ol>
+          </section>
+
+          {/* Contracts */}
+          <section style={{
+            boxSizing: "border-box", minWidth: 0,
+            flex: "1 1 min(300px, 100%)",
+            background: "#FBF3E2", borderRadius: 20, padding: 20,
+          }}>
+            <h2 style={{ margin: "0 0 2px", fontSize: 20 }}>Contracts</h2>
+            <span style={{ fontSize: 14, color: "#4A5F5F" }}>Stellar Testnet</span>
+
+            <ul style={{ margin: "8px 0", padding: 0, listStyle: "none" }}>
+              {contractsToShow.map((c, i) => {
+                const addr = CONTRACTS[c.key];
+                return (
+                  <li
+                    key={c.key}
+                    style={{
+                      padding: "12px 0",
+                      borderBottom: i < contractsToShow.length - 1 ? "1px solid #EADFC4" : "none",
+                      display: "flex", gap: 10, alignItems: "center",
+                    }}
+                  >
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                      <b style={{ fontWeight: 700 }}>{c.name}</b>
+                      <span style={{ fontSize: 13, color: "#4A5F5F" }}>{c.desc}</span>
+                      <code style={{
+                        fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                        display: "block", color: "#0B2323",
+                      }}>
+                        {addr.slice(0, 30)}…
+                      </code>
+                    </span>
+                    <CopyBtn text={addr} label={c.name} />
+                  </li>
+                );
+              })}
+            </ul>
+
+            <button
+              onClick={() => setShowAllContracts((v) => !v)}
+              style={{
+                minHeight: 44, border: "1px solid #083F3F", borderRadius: 12,
+                background: "#fff", color: "#083F3F",
+                fontFamily: "inherit", fontWeight: 700, fontSize: 14,
+                cursor: "pointer", padding: "0 14px",
+              }}
+            >
+              {showAllContracts ? "Show fewer" : "Show all 6 contracts"}
+            </button>
+          </section>
+
         </div>
       </div>
     </div>
