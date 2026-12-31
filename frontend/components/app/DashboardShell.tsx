@@ -304,7 +304,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
           >
             {walletAddress ? (
               <>
-                <StatusDot color="#6EE7B7" size={6} />
+                <StatusDot color="#0D7170" size={6} />
                 {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)}
                 <span style={{ color: "rgba(17,17,16,0.4)" }}>▾</span>
               </>
