@@ -275,7 +275,7 @@ export default function SimulatePage() {
             <span style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#6EE7B7" }}>
               {statusBadge}
             </span>
-            <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1.1, color: headlineColor, transition: "color 0.6s" }}>
+            <h1 style={{ margin: 0, fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1, color: headlineColor, transition: "color 0.6s" }}>
               {headline}
             </h1>
             {mode === "demo" && demoDone ? (

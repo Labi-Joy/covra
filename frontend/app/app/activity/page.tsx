@@ -304,7 +304,7 @@ export default function ActivityPage() {
               <StatusDot />
               {market === "drill" ? "DRILL MARKET · READY" : "LIVE MARKET · HEALTHY"}
             </span>
-            <h1 style={{ margin: "12px 0 8px", fontSize: 40, lineHeight: 1.1 }}>No loss events yet. Pool is healthy.</h1>
+            <h1 style={{ margin: "12px 0 8px", fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>No loss events yet. Pool is healthy.</h1>
             <span style={{ fontSize: 16 }}>
               {market === "drill"
                 ? "The drill pool has not been drilled yet. Deposits and other activity still appear below; use the Simulate page to generate a test loss."
@@ -318,7 +318,7 @@ export default function ActivityPage() {
                 <StatusDot />
                 LOSS EVENT #{latestLoss.index} · {fmtEventDate(Number(latestLoss.timestamp))}
               </span>
-              <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1.1 }}>The pool dropped. Covra settled it on-chain.</h1>
+              <h1 style={{ margin: 0, fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>The pool dropped. Covra settled it on-chain.</h1>
               <span style={{ fontSize: 16 }}>
                 {market === "drill"
                   ? "A test loss was recorded on the drill pool. Every step below has a transaction."
