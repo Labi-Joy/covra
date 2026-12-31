@@ -37,10 +37,15 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
   }, [address]);
 
   const copy = useCallback(() => {
-    navigator.clipboard.writeText(address).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    navigator.clipboard
+      .writeText(address)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch((err) => {
+        console.error("Failed to copy wallet address:", err);
+      });
   }, [address]);
 
   return (
@@ -52,9 +57,9 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: "#E8EEED" }}>
-          <div className="flex items-center gap-2" style={{ color: "#0D7170" }}>
+          <div className="flex items-center gap-2">
             <StatusDot color="#0D7170" size={8} marginRight={0} />
-            <span className="text-xs font-mono">Testnet · Connected</span>
+            <span className="text-xs font-mono" style={{ color: "#111110" }}>Testnet · Connected</span>
           </div>
           <button
             onClick={onClose}
@@ -75,8 +80,17 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
                 onClick={copy}
                 className="text-xs font-mono px-2 py-1 rounded-md border transition-colors"
                 style={{
+                  background: "transparent",
                   borderColor: copied ? "#0D7170" : "rgba(13,113,112,0.35)",
                   color: "#0D7170",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.background = "rgba(13,113,112,0.08)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "#0D7170";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.background = "transparent";
+                  (e.currentTarget as HTMLElement).style.borderColor = copied ? "#0D7170" : "rgba(13,113,112,0.35)";
                 }}
               >
                 {copied ? "copied" : "copy"}
@@ -86,7 +100,15 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs font-mono px-2 py-1 rounded-md border transition-colors"
-                style={{ borderColor: "rgba(13,113,112,0.35)", color: "#0D7170" }}
+                style={{ background: "transparent", borderColor: "rgba(13,113,112,0.35)", color: "#0D7170" }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.background = "rgba(13,113,112,0.08)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "#0D7170";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.background = "transparent";
+                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(13,113,112,0.35)";
+                }}
               >
                 explorer ↗
               </a>
