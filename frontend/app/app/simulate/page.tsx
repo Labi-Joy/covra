@@ -26,7 +26,7 @@ type StepStatus = "idle" | "loading" | "success" | "error";
 
 const STEPS: { key: SimStep; label: string; note: string; who: string; adminOnly?: boolean }[] = [
   { key: "poke",    label: "1. Poke checkpoint",  note: "Saves today's b_rate as the reference.", who: "Anyone" },
-  { key: "default", label: "2. Create bad debt",  note: "The drill pool moves USDC out as bad debt — signed by the demo admin key automatically.", who: "Demo admin (server-signed)" },
+  { key: "default", label: "2. Create bad debt",  note: "The drill pool moves USDC out as bad debt, signed by the demo admin key automatically.", who: "Demo admin (server-signed)" },
   { key: "trigger", label: "3. Trigger market",   note: "Spots the drop and records the loss.",   who: "Anyone" },
   { key: "process", label: "4. Process loss",     note: "Moves the payout from the underwriting vault.", who: "Anyone" },
 ];

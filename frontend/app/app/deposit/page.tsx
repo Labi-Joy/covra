@@ -498,7 +498,7 @@ export default function DepositPage() {
                     <b style={{ fontWeight: 700, color: "#0B2323" }}>Stranded drill position detected.</b>
                     <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
                       ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC worth of b-tokens are frozen in a previous drill pool where b_rate hit zero.
-                      The current deploy enforces a floor so this can&apos;t happen again. Affected testnet depositors have been refunded by the admin directly —
+                      The current deploy enforces a floor so this can&apos;t happen again. Affected testnet depositors have been refunded by the admin directly;
                       check your USDC balance.
                     </span>
                   </>
@@ -577,7 +577,7 @@ export default function DepositPage() {
                 <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>
                   {nextStep === 3 ? (
                     <>
-                      Covra uses Blend&apos;s test USDC — a fake token with no real value, used only on Testnet.
+                      Covra uses Blend&apos;s test USDC, a fake token with no real value, used only on Testnet.
                       Your wallet needs some before you can deposit.{" "}
                       <a href={BLEND_FAUCET_URL} target="_blank" rel="noreferrer" style={{ color: "#0D7170", fontWeight: 600 }}>
                         Open Blend Testnet faucet →

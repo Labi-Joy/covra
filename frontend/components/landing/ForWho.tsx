@@ -9,7 +9,7 @@ const roles = {
     headline: "Earn yield without carrying the default risk.",
     points: [
       { t: "One-click protection", b: "Deposit USDC to the protected vault. Pay a 3% annual premium upfront. Cover activates the moment your transaction confirms." },
-      { t: "Pro-rata payout on loss", b: "If b_rate drops 10+ bps, your proportional share of the loss is claimable instantly — no forms, no wait, no committee." },
+      { t: "Pro-rata payout on loss", b: "If b_rate drops 10+ bps, your proportional share of the loss is claimable instantly. No forms, no wait, no committee." },
       { t: "7-day rolling windows", b: "Cover expires after 7 days. Re-deposit to extend. No lock-in period, no waiting to exit when uncovered." },
     ],
     cta: "Start protected",
@@ -17,7 +17,7 @@ const roles = {
     flow: [
       { step: "Deposit USDC and pay the 3% annual premium upfront", label: "Deposit" },
       { step: "b_rate checkpoint recorded at the moment of deposit", label: "Checkpoint" },
-      { step: "b_rate drops 10+ bps — any wallet calls trigger()", label: "Trigger" },
+      { step: "b_rate drops 10+ bps, any wallet calls trigger()", label: "Trigger" },
       { step: "Claim your pro-rata payout instantly, same block", label: "Claim" },
     ],
   },

@@ -32,7 +32,7 @@ const steps = [
   {
     n: "III",
     title: "Anyone calls trigger()",
-    desc: "If b_rate drops 10+ bps, trigger() is public — any wallet calls it. Settlement runs entirely on-chain. No governance vote. No committee.",
+    desc: "If b_rate drops 10+ bps, trigger() is public. Any wallet calls it. Settlement runs entirely on-chain. No governance vote. No committee.",
     state: `cover.trigger({
   pool: "USDC-XLM",
   caller: "any wallet"

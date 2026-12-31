@@ -91,8 +91,8 @@ export function TheProblem() {
 
         <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-6">
           {[
-            { label: "XLM reserve", rate: 0.4756, note: "47.56% of par — lenders lost ~52%" },
-            { label: "USDC reserve", rate: 0.9926, note: "99.26% of par — still a real write-down" },
+            { label: "XLM reserve", rate: 0.4756, note: "47.56% of par, lenders lost ~52%" },
+            { label: "USDC reserve", rate: 0.9926, note: "99.26% of par, still a real write-down" },
           ].map(({ label, rate, note }, i) => (
             <div key={label} className="border border-foreground/10 p-6 rounded-none">
               <div className="flex items-baseline justify-between mb-4">

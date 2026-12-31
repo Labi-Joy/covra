@@ -51,7 +51,7 @@ export const MARKET_PARAMS: Record<MarketKind, MarketParams> = {
     cooldownLabel: "7-day cooldown · 2-day window",
   },
   drill: {
-    coverStartsLabel: "Cover starts at the top of the next full hour (up to 60 minutes). This market is for testing — cooldowns and waiting times are shortened.",
+    coverStartsLabel: "Cover starts at the top of the next full hour (up to 60 minutes). This market is for testing: cooldowns and waiting times are shortened.",
     withdrawLabel: "Withdraw after a 60-second cooldown, within a 2-minute window. Shortened for testing.",
     cooldownLabel: "60-second cooldown · 2-minute window",
   },

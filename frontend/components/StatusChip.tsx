@@ -8,7 +8,7 @@ export function StatusChip({ status, lossCount }: StatusChipProps) {
     return (
       <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-teal/30 text-teal text-sm font-mono">
         <span className="w-1.5 h-1.5 rounded-full bg-teal animate-pulse" />
-        Active — pool healthy
+        Active · pool healthy
       </span>
     );
   }

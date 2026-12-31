@@ -14,7 +14,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://covra-protocol.vercel.app"),
-  title: "Covra — Default protection for Blend lenders",
+  title: "Covra · Default protection for Blend lenders",
   description: "If the Blend pool breaks, you're paid. Automatic settlement. No oracle, no vote, no committee.",
   icons: {
     icon: [
@@ -24,13 +24,13 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   openGraph: {
-    title: "Covra — Default protection for Blend lenders",
+    title: "Covra · Default protection for Blend lenders",
     description: "If the Blend pool breaks, you're paid. No oracle, no vote, no committee.",
     images: [{ url: "/og-image.svg", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Covra — Default protection for Blend lenders",
+    title: "Covra · Default protection for Blend lenders",
     description: "If the Blend pool breaks, you're paid. No oracle, no vote, no committee.",
     images: ["/og-image.svg"],
   },

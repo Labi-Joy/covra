@@ -3,7 +3,7 @@ import { AppProvider } from "@/lib/appContext";
 import { DashboardShell } from "@/components/app/DashboardShell";
 
 export const metadata: Metadata = {
-  title: "Covra — App",
+  title: "Covra · App",
   description: "Default protection for Blend lenders on Stellar",
 };
 

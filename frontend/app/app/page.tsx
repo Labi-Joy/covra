@@ -219,7 +219,7 @@ export default function AppOverviewPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (msg.includes("NothingToClaim"))
-        alert("Nothing to claim — your payout may have already been claimed.");
+        alert("Nothing to claim. Your payout may have already been claimed.");
       else if (msg.includes("cancelled") || msg.includes("rejected"))
         alert("Transaction cancelled in wallet.");
       else
@@ -330,7 +330,7 @@ export default function AppOverviewPage() {
 
       {chainError && (
         <div className="mb-4 flex items-center gap-3 text-xs font-mono" style={{ color: "#EF4444" }}>
-          Could not reach testnet —{" "}
+          Could not reach testnet.{" "}
           <button onClick={refresh} className="underline font-mono">retry</button>
         </div>
       )}
@@ -376,7 +376,7 @@ export default function AppOverviewPage() {
                 className="text-[11px] font-mono uppercase tracking-widest"
                 style={{ color: "rgba(242,224,188,0.6)" }}
               >
-                {isSimulating ? "Simulated b_rate" : "Live b_rate"}
+                {isSimulating ? "Simulated b_rate" : market === "drill" ? "Drill b_rate" : "Live b_rate"}
               </p>
               {isSimulating && (
                 <span
@@ -476,7 +476,7 @@ export default function AppOverviewPage() {
             {chainLoading
               ? "Loading..."
               : pvFloat > 0
-              ? `${backstopRatio.toFixed(0)}× backed. ${backstopRatio >= 1 ? "Every covered deposit can be paid." : "Backstop below threshold — partial risk."}`
+              ? `${backstopRatio.toFixed(0)}× backed. ${backstopRatio >= 1 ? "Every covered deposit can be paid." : "Backstop below threshold. Partial risk."}`
               : "No deposits yet."}
           </p>
         </div>

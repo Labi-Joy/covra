@@ -136,7 +136,7 @@ export function Hero() {
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`} style={{ color: "var(--muted-fg)" }}>
             When the pool's b_rate drops 10+ basis points, covered lenders are paid
-            automatically — no oracle, no vote, no committee.
+            automatically. No oracle, no vote, no committee.
           </p>
 
           <div className={`flex flex-col sm:flex-row items-start gap-4 transition-all duration-700 delay-300 ${

@@ -3,13 +3,13 @@ const CONTRACT_ERROR = /Error\(Contract, #(\d+)\)/;
 // Covra protected vault errors
 const VAULT: Record<number, string> = {
   2:  "That amount is not valid. Enter an amount greater than zero.",
-  3:  "Deposits are paused — a warning signal is active on this market (bad debt, thin backstop, or a long withdrawal queue). Withdrawals and claims still work.",
+  3:  "Deposits are paused. A warning signal is active on this market (bad debt, thin backstop, or a long withdrawal queue). Withdrawals and claims still work.",
   4:  "Choose a cover end between this week and eight weeks ahead.",
   5:  "That cover end is in the past. Choose a later week.",
   6:  "Your cover has expired. Renew it before adding to your deposit.",
   7:  "Your deposit already has a cover end. Use the same end, or extend your cover first.",
   8:  "Not enough underwriting capacity for that amount. Try a smaller deposit, or come back when more underwriters have joined.",
-  9:  "No underwriter capital is in this market yet — cover cannot be priced. Underwriters need to deposit first.",
+  9:  "No underwriter capital is in this market yet. Cover cannot be priced until underwriters deposit first.",
   10: "You do not hold that many b-tokens in this vault. Try a smaller amount.",
   11: "Nothing to claim. No payout has been assigned to your position.",
   12: "A loss event must be settled first. Click 'Process losses', wait for the transaction, then try again.",
@@ -30,7 +30,7 @@ const UNDERWRITING: Record<number, string> = {
 
 // Drill pool errors (1200-1203)
 const DRILL: Record<number, string> = {
-  1200: "Bad request to the drill pool — check the amount. It must be greater than zero and no larger than the total USDC currently held in the pool.",
+  1200: "Bad request to the drill pool. Check the amount: it must be greater than zero and no larger than the total USDC currently held in the pool.",
   1201: "Asset not found in the drill pool. The pool only holds USDC.",
   1202: "The drill pool does not hold enough USDC. Deposit into the drill market first so there is something to write off.",
   1203: "No active auction found in the drill pool.",
@@ -39,12 +39,12 @@ const DRILL: Record<number, string> = {
 // Math errors from covra_common (900-901)
 const MATH: Record<number, string> = {
   900: "A number overflowed inside the contract. Try a smaller amount.",
-  901: "The drill market is in a stuck state — its internal rate has fallen to zero after too many bad-debt drills. New deposits are blocked until it is redeployed. On the live market this cannot happen.",
+  901: "The drill market is in a stuck state. Its internal rate has fallen to zero after too many bad-debt drills, and new deposits are blocked until it is redeployed. On the live market this cannot happen.",
 };
 
 // Stellar Asset Contract (USDC SAC) errors — same codes as Soroban token spec
 const SAC: Record<number, string> = {
-  2:  "Negative transfer amount — something is wrong with the amount calculation.",
+  2:  "Negative transfer amount. Something is wrong with the amount calculation.",
   10: "The contract does not hold enough USDC to complete this transfer. Make sure there is a deposit in the pool before running this step.",
   13: "No USDC trustline found for the destination account. The receiving account needs to trust the USDC asset on Stellar before it can receive funds.",
 };
@@ -65,7 +65,7 @@ export function explain(raw: string, underwritingOrContext: boolean | ErrorConte
 
   // Timeout
   if (/not confirmed in time/i.test(raw)) {
-    return "The transaction was not confirmed within 45 seconds. Check your wallet history before trying again — it may still land.";
+    return "The transaction was not confirmed within 45 seconds. Check your wallet history before trying again; it may still land.";
   }
 
   // Auth failure
@@ -100,7 +100,7 @@ export function explain(raw: string, underwritingOrContext: boolean | ErrorConte
     return "No USDC trustline found for the destination account. That account needs to trust USDC on Stellar before receiving funds.";
   }
   if (/resulting balance.*not within/i.test(raw)) {
-    return "Transfer rejected — the resulting balance would breach a Stellar limit. Check trustline limits.";
+    return "Transfer rejected. The resulting balance would breach a Stellar limit. Check trustline limits.";
   }
   if (/insufficient balance/i.test(raw)) {
     return "Not enough USDC. Check your wallet balance and try again.";
@@ -108,7 +108,7 @@ export function explain(raw: string, underwritingOrContext: boolean | ErrorConte
 
   // Faucet nudge: covers cases where the user has zero testnet USDC
   if (/Error\(Contract, #(10|13)\)/i.test(raw)) {
-    return "Not enough testnet USDC. This app uses Blend's testnet token — not real money. Go to testnet.blend.capital, connect your wallet, and click the faucet. Then come back and try again.";
+    return "Not enough testnet USDC. This app uses Blend's testnet token, not real money. Go to testnet.blend.capital, connect your wallet, and click the faucet. Then come back and try again.";
   }
 
   // Generic fallback — strip the raw XDR noise
@@ -128,7 +128,7 @@ export function explainDrillApi(raw: string): string {
   // Transient RPC issue: Soroban RPC sometimes lags Horizon and briefly claims
   // the account doesn't exist. Suggest a retry.
   if (/Account not found/i.test(raw)) {
-    return "The Stellar testnet RPC briefly lost sight of the demo admin account. This is a transient network blip — wait a few seconds and press 'Run step 2' again.";
+    return "The Stellar testnet RPC briefly lost sight of the demo admin account. This is a transient network blip. Wait a few seconds and press 'Run step 2' again.";
   }
   return explain(raw, "drill");
 }

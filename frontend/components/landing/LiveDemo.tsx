@@ -85,7 +85,7 @@ export function LiveDemo() {
                 state === "running" ? "bg-amber animate-pulse" :
                 "bg-red"
               }`}/>
-              {state === "healthy" ? "Active — Pool healthy" : state === "running" ? "Simulating default..." : "Loss recorded — Payout claimable"}
+              {state === "healthy" ? "Active · Pool healthy" : state === "running" ? "Simulating default..." : "Loss recorded · Payout claimable"}
             </div>
 
             <div className="flex gap-3">
