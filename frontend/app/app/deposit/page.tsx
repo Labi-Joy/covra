@@ -467,7 +467,7 @@ export default function DepositPage() {
 
   return (
     <div className="px-8 lg:px-12 py-10" style={{ color: "#0B2323", overflowX: "hidden" }}>
-      <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
 
         {/* ── Legacy recovery banner ─────────────────────────────────────── */}
         {walletAddress && (() => {
@@ -545,10 +545,10 @@ export default function DepositPage() {
 
         {/* ── Guide ──────────────────────────────────────────────────────── */}
         {showGuide && (
-          <section style={{ background: "#FBF3E2", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+          <section style={{ background: "#083F3F", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#0B2323" }}>Don&apos;t know where to start?</h2>
-              <span style={{ fontSize: 14, color: "#4A5F5F" }}>Almost there. Finish the next step.</span>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#F2E0BC" }}>Don&apos;t know where to start?</h2>
+              <span style={{ fontSize: 14, color: "rgba(242,224,188,0.65)" }}>Almost there. Finish the next step.</span>
             </div>
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 10 }}>
 

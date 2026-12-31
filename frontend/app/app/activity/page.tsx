@@ -285,7 +285,7 @@ export default function ActivityPage() {
 
   return (
     <div className="px-8 lg:px-12 py-10" style={{ overflowX: "hidden" }}>
-      <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
 
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         {chainLoading ? (

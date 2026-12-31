@@ -288,7 +288,7 @@ export default function AppOverviewPage() {
     ? `${fmtFloat(heroPayFloat)} USDC to claim.`
     : realState === "no-wallet" ? "Or try the slider below first."
     : realState === "covered" ? `${fmt2(coveredAmt)} USDC protected. Renew before the window ends.`
-    : "Your Blend deposit has no default protection. Get covered to sleep easy.";
+    : "Buy cover to be paid when the pool breaks.";
 
   function HeroCTA() {
     if (chainLoading) return null;
