@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/appContext";
 import { pokeMarket, processLosses, triggerMarket } from "@/lib/txbuilder";
-import { isDeployed } from "@/lib/contracts";
+import { isDeployed, MARKETS, USDC } from "@/lib/contracts";
+import { simCall } from "@/lib/chain";
+import { Address } from "@stellar/stellar-sdk";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -63,6 +65,13 @@ export default function SimulatePage() {
   const [tnRunning, setTnRunning] = useState(false);
   const [tnStatusMsg, setTnStatusMsg] = useState<string>("");
   const [drillAmount, setDrillAmount] = useState("100");
+
+  // ── Drill pool balances (for the Reset Pool panel)
+  const [poolUsdc, setPoolUsdc] = useState<bigint | null>(null);
+  const [adminUsdc, setAdminUsdc] = useState<bigint | null>(null);
+  const [refundRunning, setRefundRunning] = useState(false);
+  const [refundError, setRefundError] = useState<string | null>(null);
+  const [refundHash, setRefundHash] = useState<string | null>(null);
 
   // ── Derived demo values
   const demoRate = demoStep >= 2 ? 0.5 : 1.0;
@@ -169,6 +178,7 @@ export default function SimulatePage() {
       setTnStatusMsg("All steps done. Go to the Deposit page to claim your payout.");
       refresh();
     }
+    refreshBalances();
     setTnRunning(false);
   }
 
@@ -196,6 +206,52 @@ export default function SimulatePage() {
   }
 
   const showTestnetPanel = mode === "testnet";
+
+  // ── Load pool + admin USDC balances when testnet panel opens / after runs
+  const refreshBalances = useCallback(async () => {
+    try {
+      const poolScVal = Address.fromString(MARKETS.drill.pool).toScVal();
+      const adminScVal = Address.fromString("GD2BX32C3W7K63FUDFJH4OMOZDN2MWV3VZG2UYQOMU7GJ5HFUN4DYFQW").toScVal();
+      const [pool, admin] = await Promise.all([
+        simCall(USDC, "balance", [poolScVal]).catch(() => 0n),
+        simCall(USDC, "balance", [adminScVal]).catch(() => 0n),
+      ]);
+      setPoolUsdc(BigInt(pool as string | number | bigint));
+      setAdminUsdc(BigInt(admin as string | number | bigint));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showTestnetPanel) return;
+    refreshBalances();
+    const t = setInterval(refreshBalances, 15_000);
+    return () => clearInterval(t);
+  }, [showTestnetPanel, refreshBalances]);
+
+  async function resetDrillPool() {
+    if (refundRunning) return;
+    setRefundRunning(true);
+    setRefundError(null);
+    setRefundHash(null);
+    try {
+      const refundRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
+      const res = await fetch("/api/refund-drill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: refundRaw.toString() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Refund failed");
+      setRefundHash(data.hash || null);
+      await refreshBalances();
+    } catch (e) {
+      setRefundError(e instanceof Error ? e.message : "Refund failed");
+    } finally {
+      setRefundRunning(false);
+    }
+  }
 
   return (
     <div style={{ padding: "0 24px 24px", overflowX: "hidden" }}>
@@ -370,6 +426,75 @@ export default function SimulatePage() {
           </div>
         )}
 
+        {/* ── Drill pool reset panel ──────────────────────────────────────── */}
+        {showTestnetPanel && (
+          <div style={{
+            background: "#FBF3E2",
+            border: "1px dashed #0D7170",
+            borderRadius: 16,
+            padding: 16,
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 16,
+          }}>
+            <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+              <div style={{ fontSize: 12, color: "#4A5F5F", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                Drill pool · USDC on hand
+              </div>
+              <b style={{ font: "700 20px var(--font-jetbrains, monospace)", color: "#083F3F" }}>
+                {poolUsdc === null ? "—" : (Number(poolUsdc) / 1e7).toFixed(2)}
+              </b>
+            </div>
+
+            <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+              <div style={{ fontSize: 12, color: "#4A5F5F", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                Demo admin · USDC held
+              </div>
+              <b style={{ font: "700 20px var(--font-jetbrains, monospace)", color: "#083F3F" }}>
+                {adminUsdc === null ? "—" : (Number(adminUsdc) / 1e7).toFixed(2)}
+              </b>
+              <div style={{ fontSize: 11, color: "#4A5F5F", marginTop: 2 }}>
+                USDC that step 2 pulled out of the pool.
+              </div>
+            </div>
+
+            <div style={{ flex: "1 1 220px", display: "flex", flexDirection: "column", gap: 6 }}>
+              <button
+                onClick={resetDrillPool}
+                disabled={refundRunning || adminUsdc === null || adminUsdc === 0n}
+                style={{
+                  minHeight: 40, padding: "0 16px",
+                  background: "#0D7170", color: "#F6E7C8",
+                  border: 0, borderRadius: 10,
+                  font: "700 14px var(--font-sans, sans-serif)",
+                  cursor: refundRunning || !adminUsdc ? "default" : "pointer",
+                  opacity: refundRunning || !adminUsdc ? 0.5 : 1,
+                }}
+                title={!adminUsdc ? "Admin has no USDC to recycle back into the pool." : ""}
+              >
+                {refundRunning ? "Resetting…" : `Reset drill pool (send ${(parseFloat(drillAmount) || 100).toFixed(0)} USDC)`}
+              </button>
+              <span style={{ fontSize: 11, color: "#4A5F5F" }}>
+                Recycles admin&apos;s USDC back into the pool so you can loop step 2 again.
+              </span>
+              {refundHash && (
+                <a
+                  href={`https://stellar.expert/explorer/testnet/tx/${refundHash}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: 11, color: "#0D7170", textDecoration: "underline" }}
+                >
+                  ✓ Refunded · view tx
+                </a>
+              )}
+              {refundError && (
+                <span style={{ fontSize: 11, color: "#B42318" }}>{refundError}</span>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* ── Step cards ───────────────────────────────────────────────────── */}
         <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 12 }}>
           {STEPS.map((step, i) => {
@@ -432,6 +557,7 @@ export default function SimulatePage() {
                         setTnStatuses((p) => ({ ...p, [step.key]: "error" }));
                         setTnErrors((p) => ({ ...p, [step.key]: e instanceof Error ? e.message : "Failed" }));
                       } finally {
+                        refreshBalances();
                         setTnRunning(false);
                       }
                     }}

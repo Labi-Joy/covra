@@ -197,31 +197,67 @@ export default function DepositPage() {
     refreshWallet,
   } = useApp();
 
-  // ── Legacy recovery (old drill PV before contract redeploy) ─────────────────
-  const OLD_DRILL_PV = "CB6KSFMNE7PPGMHH2CEZMSTEMPMFMKORKCNTH655BZUIPGEUWN47SGEN";
+  // ── Legacy recovery ─────────────────────────────────────────────────────────
+  // Each legacy drill PV address a user may have deposited into before a redeploy.
+  //  - recoverable: the pool still functions; the UI can call withdraw to return funds.
+  //  - stranded: the pool's b_rate hit zero (fixed in the current deploy with MIN_B_RATE),
+  //    so withdraw panics. The admin refunds affected depositors directly instead.
+  const LEGACY_DRILL_PVS = [
+    {
+      addr: "CB6KSFMNE7PPGMHH2CEZMSTEMPMFMKORKCNTH655BZUIPGEUWN47SGEN",
+      status: "recoverable" as const,
+    },
+    {
+      addr: "CBOBAIDW7YW3FWJ6GDPWVRWNICAHYCGBYVGQ6VCKCOKNUNT43XMTFKMI",
+      status: "stranded" as const,
+    },
+  ];
   const [legacyBTokens, setLegacyBTokens] = useState<bigint | null>(null);
+  const [legacyPv, setLegacyPv] = useState<(typeof LEGACY_DRILL_PVS)[number] | null>(null);
   const [legacyLoading, setLegacyLoading] = useState(false);
   const [legacyTxHash, setLegacyTxHash] = useState<string | null>(null);
   const [legacyError, setLegacyError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!walletAddress) return;
-    import("@stellar/stellar-sdk").then(({ Address }) => {
-      return import("@/lib/chain").then(({ simCall }) =>
-        simCall(OLD_DRILL_PV, "position", [Address.fromString(walletAddress).toScVal()])
-      );
-    }).then((p: Record<string, unknown>) => {
-      const active = BigInt((p.active_b as string | number | bigint) ?? 0);
-      setLegacyBTokens(active > 0n ? active : null);
-    }).catch(() => setLegacyBTokens(null));
+    let cancelled = false;
+    (async () => {
+      const { Address } = await import("@stellar/stellar-sdk");
+      const { simCall } = await import("@/lib/chain");
+      for (const pv of LEGACY_DRILL_PVS) {
+        try {
+          const p = (await simCall(pv.addr, "position", [
+            Address.fromString(walletAddress).toScVal(),
+          ])) as Record<string, unknown>;
+          const active = BigInt((p.active_b as string | number | bigint) ?? 0);
+          const pending = BigInt((p.pending_b as string | number | bigint) ?? 0);
+          const total = active + pending;
+          if (total > 0n && !cancelled) {
+            setLegacyBTokens(total);
+            setLegacyPv(pv);
+            return;
+          }
+        } catch {
+          /* no position on this PV */
+        }
+      }
+      if (!cancelled) {
+        setLegacyBTokens(null);
+        setLegacyPv(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [walletAddress]);
 
   async function recoverLegacy() {
-    if (!walletAddress || !legacyBTokens) return;
+    if (!walletAddress || !legacyBTokens || !legacyPv) return;
+    if (legacyPv.status === "stranded") return; // not recoverable on-chain
     setLegacyLoading(true);
     setLegacyError(null);
     try {
-      const hash = await withdrawFromVault(OLD_DRILL_PV, walletAddress, legacyBTokens, sign);
+      const hash = await withdrawFromVault(legacyPv.addr, walletAddress, legacyBTokens, sign);
       setLegacyTxHash(hash);
       setLegacyBTokens(null);
       if (walletAddress) refreshWallet(walletAddress);
@@ -328,9 +364,16 @@ export default function DepositPage() {
     ? `https://friendbot.stellar.org/?addr=${walletAddress}`
     : "https://friendbot.stellar.org";
 
-  const balanceLabel = walletAddress
-    ? `${(Number(usdcBalance) / 1e7).toFixed(2)} USDC in your wallet`
-    : "Amount in USDC";
+  const balanceLabel = walletAddress ? (
+    <>
+      <b style={{ fontWeight: 700, color: "#0B2323" }}>
+        {(Number(usdcBalance) / 1e7).toFixed(2)} USDC
+      </b>{" "}
+      in your wallet
+    </>
+  ) : (
+    "Amount in USDC"
+  );
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
@@ -415,6 +458,15 @@ export default function DepositPage() {
                     <a href={`https://stellar.expert/explorer/testnet/tx/${legacyTxHash}`} target="_blank" rel="noopener noreferrer" style={{ color: "#083F3F" }}>View tx ↗</a>
                   </span>
                 </>
+              ) : legacyPv?.status === "stranded" ? (
+                <>
+                  <b style={{ fontWeight: 700, color: "#0B2323" }}>Stranded drill position detected.</b>
+                  <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
+                    ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC worth of b-tokens are frozen in a previous drill pool where b_rate hit zero.
+                    The current deploy enforces a floor so this can&apos;t happen again. Affected testnet depositors have been refunded by the admin directly —
+                    check your USDC balance.
+                  </span>
+                </>
               ) : (
                 <>
                   <b style={{ fontWeight: 700, color: "#F3521B" }}>Recoverable deposit found.</b>
@@ -425,7 +477,7 @@ export default function DepositPage() {
               )}
               {legacyError && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#B42318" }}>{legacyError}</p>}
             </div>
-            {!legacyTxHash && (
+            {!legacyTxHash && legacyPv?.status === "recoverable" && (
               <button
                 onClick={recoverLegacy}
                 disabled={legacyLoading}

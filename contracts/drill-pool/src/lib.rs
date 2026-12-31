@@ -15,6 +15,12 @@ use soroban_sdk::{
 const SUPPLY_COLLATERAL: u32 = 2;
 const WITHDRAW_COLLATERAL: u32 = 3;
 
+/// Minimum `b_rate` the pool is allowed to fall to. Keeps supply/withdraw arithmetic (which divides
+/// by `b_rate`) well-defined when a drill pushes losses right up to the pool's total value. In
+/// production Blend this is impossible — a healthy market always keeps rate above zero — so this
+/// floor only guards the testnet drill against the operator over-drilling and bricking the pool.
+const MIN_B_RATE: i128 = 1_000_000_000;
+
 #[contracterror]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -182,7 +188,7 @@ impl DrillPool {
         }
         let fall = mul_div_ceil(&e, s.bad_debt, SCALAR_12, s.b_supply);
         let before = s.b_rate;
-        s.b_rate = (s.b_rate - fall).max(0);
+        s.b_rate = (s.b_rate - fall).max(MIN_B_RATE);
         let debt = s.bad_debt;
         s.bad_debt = 0;
         save(&e, &s);
@@ -200,8 +206,11 @@ impl DrillPool {
     pub fn drill_bad_debt(e: Env, amount: i128) {
         admin(&e).require_auth();
         let mut s = state(&e);
-        let supplied = mul_div_floor(&e, s.b_supply, s.b_rate, SCALAR_12);
-        if amount <= 0 || amount > supplied {
+        // Drillable is the share of supplied value that can be written off while keeping b_rate above
+        // MIN_B_RATE. Anything beyond that would strand supply/withdraw arithmetic for every user.
+        let drillable_rate = (s.b_rate - MIN_B_RATE).max(0);
+        let max_amount = mul_div_floor(&e, s.b_supply, drillable_rate, SCALAR_12);
+        if amount <= 0 || amount > max_amount {
             panic_with_error!(&e, DrillError::BadRequest);
         }
         s.bad_debt += amount;

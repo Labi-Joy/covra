@@ -36,6 +36,12 @@ const DRILL: Record<number, string> = {
   1203: "No active auction found in the drill pool.",
 };
 
+// Math errors from covra_common (900-901)
+const MATH: Record<number, string> = {
+  900: "A number overflowed inside the contract. Try a smaller amount.",
+  901: "The drill market is in a stuck state — its internal rate has fallen to zero after too many bad-debt drills. New deposits are blocked until it is redeployed. On the live market this cannot happen.",
+};
+
 // Stellar Asset Contract (USDC SAC) errors — same codes as Soroban token spec
 const SAC: Record<number, string> = {
   2:  "Negative transfer amount — something is wrong with the amount calculation.",
@@ -71,6 +77,9 @@ export function explain(raw: string, underwritingOrContext: boolean | ErrorConte
   const code = Number(CONTRACT_ERROR.exec(raw)?.[1] ?? NaN);
 
   if (!isNaN(code)) {
+    // Math errors (900-901) are unambiguous across all contexts
+    if (MATH[code]) return MATH[code];
+
     // Drill pool codes are unambiguous (1200+)
     if (code >= 1200 && DRILL[code]) return DRILL[code];
 
@@ -115,6 +124,11 @@ export function explainDrillApi(raw: string): string {
   }
   if (/Error\(Contract, #13\)/i.test(raw)) {
     return "No USDC trustline found for the admin account. Contact the Covra team.";
+  }
+  // Transient RPC issue: Soroban RPC sometimes lags Horizon and briefly claims
+  // the account doesn't exist. Suggest a retry.
+  if (/Account not found/i.test(raw)) {
+    return "The Stellar testnet RPC briefly lost sight of the demo admin account. This is a transient network blip — wait a few seconds and press 'Run step 2' again.";
   }
   return explain(raw, "drill");
 }

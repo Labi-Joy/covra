@@ -22,7 +22,21 @@ export async function POST(req: NextRequest) {
   try {
     const kp = Keypair.fromSecret(secret);
     const from = kp.publicKey();
-    const account = await server.getAccount(from);
+
+    // Retry getAccount up to 3 times — the Soroban RPC occasionally lags
+    // Horizon and transiently reports the account as missing.
+    let account;
+    let lastErr: unknown;
+    for (let i = 0; i < 3; i++) {
+      try {
+        account = await server.getAccount(from);
+        break;
+      } catch (err) {
+        lastErr = err;
+        await new Promise<void>((r) => setTimeout(r, 800));
+      }
+    }
+    if (!account) throw lastErr ?? new Error("Account not found");
 
     const tx = new TransactionBuilder(account, {
       fee: "1000000",
@@ -57,7 +71,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: "transaction not confirmed in time" }, { status: 408 });
   } catch (e) {
-    const raw = e instanceof Error ? e.message : "unknown error";
+    const raw =
+      e instanceof Error
+        ? e.message
+        : typeof e === "object" && e !== null && "message" in e
+          ? String((e as { message: unknown }).message)
+          : "unknown error";
     return NextResponse.json({ error: explainDrillApi(raw) }, { status: 500 });
   }
 }
