@@ -6,6 +6,7 @@ import { pokeMarket, processLosses, triggerMarket } from "@/lib/txbuilder";
 import { isDeployed, MARKETS, USDC } from "@/lib/contracts";
 import { simCall } from "@/lib/chain";
 import { Address } from "@stellar/stellar-sdk";
+import { StatusDot } from "@/components/StatusDot";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -79,12 +80,13 @@ export default function SimulatePage() {
   const demoPayout = demoStep >= 4 ? 449.74 : 0;
   const demoCheckpoint = demoStep >= 1 ? "1.0000" : "not set";
 
-  const statusBadge =
-    mode === "idle" ? "● READY" :
-    mode === "demo" && !demoDone ? "● SIMULATED" :
-    mode === "demo" && demoDone ? "● SIMULATED" :
-    mode === "testnet" ? (tnRunning ? "● RUNNING" : "● TESTNET") :
-    "● READY";
+  const statusLabel =
+    mode === "idle" ? "READY" :
+    mode === "demo" && !demoDone ? "SIMULATED" :
+    mode === "demo" && demoDone ? "SIMULATED" :
+    mode === "testnet" ? (tnRunning ? "RUNNING" : "TESTNET") :
+    "READY";
+  const statusBadge = (<><StatusDot />{statusLabel}</>);
 
   const headline =
     mode === "demo" && demoDone

@@ -1,5 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
+import { StatusDot } from "@/components/StatusDot";
 
 interface PhoneMockupProps {
   screen?: "cover" | "payout" | "underwrite";
@@ -163,7 +164,7 @@ export function PhoneMockup({ screen = "cover", className = "" }: PhoneMockupPro
             animate={{ y: [0, -4, 0] }}
             transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
           >
-            <span className="text-brand-mint">● Cover active</span>
+            <span className="text-brand-mint"><StatusDot />Cover active</span>
           </motion.div>
           <motion.div
             className="absolute -bottom-2 -left-14 bg-surface-card/90 backdrop-blur border border-brand-violet/40 rounded-xl px-3 py-2 text-xs font-mono whitespace-nowrap"

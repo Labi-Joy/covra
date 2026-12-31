@@ -5,6 +5,7 @@ import { useApp } from "@/lib/appContext";
 import { MARKETS, USDC, REGISTRY } from "@/lib/contracts";
 import { fetchRecentActivity, ActivityEvent } from "@/lib/chain";
 import { useNow } from "@/lib/useNow";
+import { StatusDot } from "@/components/StatusDot";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -293,14 +294,15 @@ export default function ActivityPage() {
           </div>
         ) : chainError ? (
           <div style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32, display: "flex", flexDirection: "column", gap: 12 }}>
-            <span style={{ color: "#FF9B85", fontWeight: 700, fontSize: 13 }}>● ERROR</span>
+            <span style={{ color: "#FF9B85", fontWeight: 700, fontSize: 13 }}><StatusDot />ERROR</span>
             <p style={{ margin: 0, fontSize: 18 }}>Could not load chain data.</p>
             <button onClick={refresh} style={{ alignSelf: "flex-start", minHeight: 44, padding: "0 20px", background: "#F3521B", color: "#0B2323", border: 0, borderRadius: 999, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>Retry</button>
           </div>
         ) : !latestLoss ? (
           <section style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32 }}>
             <span style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#6EE7B7" }}>
-              {market === "drill" ? "● DRILL MARKET · READY" : "● LIVE MARKET · HEALTHY"}
+              <StatusDot />
+              {market === "drill" ? "DRILL MARKET · READY" : "LIVE MARKET · HEALTHY"}
             </span>
             <h1 style={{ margin: "12px 0 8px", fontSize: 40, lineHeight: 1.1 }}>No loss events yet. Pool is healthy.</h1>
             <span style={{ fontSize: 16 }}>
@@ -313,7 +315,8 @@ export default function ActivityPage() {
           <section style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32, display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
             <div style={{ flex: "1 1 min(360px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
               <span suppressHydrationWarning style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#FF9B85" }}>
-                ● LOSS EVENT #{latestLoss.index} · {fmtEventDate(Number(latestLoss.timestamp))}
+                <StatusDot />
+                LOSS EVENT #{latestLoss.index} · {fmtEventDate(Number(latestLoss.timestamp))}
               </span>
               <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1.1 }}>The pool dropped. Covra settled it on-chain.</h1>
               <span style={{ fontSize: 16 }}>
