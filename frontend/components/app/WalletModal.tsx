@@ -43,7 +43,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
   }, [address]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-end pt-24 pr-4 lg:pr-12" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-end pt-[76px] pr-6 lg:pr-8" onClick={onClose}>
       <div
         className="w-80 border border-foreground/15 shadow-2xl"
         style={{ background: "#083F3F" }}
