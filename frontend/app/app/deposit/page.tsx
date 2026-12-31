@@ -1016,7 +1016,18 @@ export default function DepositPage() {
             {[
               { label: "Covered deposits", value: chainLoading ? "—" : pvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
               { label: "Underwriting capital", value: chainLoading ? "—" : uvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-              { label: "Coverage ratio", value: chainLoading ? "—" : coverageMult >= 1 ? `${coverageMult.toFixed(2)}×` : `${((uvFloat / (pvFloat || 1)) * 100).toFixed(0)}%` },
+              {
+                label: "Coverage ratio",
+                value: chainLoading
+                  ? "—"
+                  : pvFloat === 0
+                    ? uvFloat === 0
+                      ? "—"
+                      : "∞"
+                    : coverageMult >= 1
+                      ? `${coverageMult.toFixed(2)}×`
+                      : `${((uvFloat / pvFloat) * 100).toFixed(0)}%`,
+              },
               { label: "Loss events so far", value: chainLoading ? "—" : String(lossCount) },
             ].map((s) => (
               <div key={s.label} style={{ flex: "1 1 120px", border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
