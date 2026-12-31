@@ -844,7 +844,20 @@ export default function DepositPage() {
                   value={weeks}
                   disabled={liveCover}
                   onChange={(e) => setWeeks(Number(e.target.value))}
-                  style={{ ...ACT, minHeight: 48, fontSize: 15, padding: "0 32px 0 14px" }}
+                  style={{
+                    ...ACT,
+                    minHeight: 48,
+                    fontSize: 15,
+                    padding: "0 40px 0 14px",
+                    appearance: "none",
+                    WebkitAppearance: "none",
+                    MozAppearance: "none",
+                    backgroundImage:
+                      "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23083F3F' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")",
+                    backgroundRepeat: "no-repeat",
+                    backgroundPosition: "right 16px center",
+                    backgroundSize: "12px 8px",
+                  }}
                 >
                   {Array.from({ length: MAX_WEEKS_AHEAD }, (_, i) => i + 1).map((w) => (
                     <option key={w} value={w}>
