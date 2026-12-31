@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useApp } from "@/lib/appContext";
 import { MARKETS, USDC, REGISTRY } from "@/lib/contracts";
 import { fetchRecentActivity, ActivityEvent } from "@/lib/chain";
@@ -19,6 +19,7 @@ interface ActivityItem {
   ts: number;
   filters: Filter[];
   participantAddr?: string | null;
+  legacy?: boolean;
 }
 
 // ── Map live ActivityEvent → ActivityItem ─────────────────────────────────────
@@ -51,6 +52,7 @@ function toItem(ev: ActivityEvent): ActivityItem {
     ts: ev.ts,
     filters,
     participantAddr: ev.participant,
+    legacy: ev.legacy,
   };
 }
 
@@ -72,7 +74,7 @@ const DEMO_HISTORY: ActivityItem[] = [
   },
   {
     id: "e5beb4",
-    label: "Loss settled — underwriting vault paid out",
+    label: "Loss settled, underwriting vault paid out",
     sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "→", iconBg: "#FBF3E2",
     txHash: "e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf",
@@ -90,7 +92,7 @@ const DEMO_HISTORY: ActivityItem[] = [
   },
   {
     id: "c0c6f9",
-    label: "b_rate dropped 50% — bad debt written off",
+    label: "b_rate dropped 50%, bad debt written off",
     sublabel: "Proof-of-concept · Dec 20 2026 · on-chain",
     icon: "↓", iconBg: "#FFD9C9",
     txHash: "c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b",
@@ -314,11 +316,16 @@ export default function ActivityPage() {
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               <h2 style={{ margin: 0, fontSize: 20 }}>Activity</h2>
-              {!liveLoading && (
-                <span style={{ fontSize: 12, color: "#4A5F5F" }}>
-                  {liveItems.length} live event{liveItems.length !== 1 ? "s" : ""} · {DEMO_HISTORY.length} demo reference
-                </span>
-              )}
+              {!liveLoading && (() => {
+                const currentCount = liveItems.filter((i) => !i.legacy).length;
+                const legacyCount = liveItems.filter((i) => i.legacy).length;
+                return (
+                  <span style={{ fontSize: 12, color: "#4A5F5F" }}>
+                    {currentCount} live event{currentCount !== 1 ? "s" : ""}
+                    {legacyCount > 0 && ` · ${legacyCount} legacy`} · {DEMO_HISTORY.length} demo reference
+                  </span>
+                );
+              })()}
             </div>
 
             {/* Filter bar */}
@@ -352,7 +359,7 @@ export default function ActivityPage() {
                   </p>
                   <p style={{ margin: "4px 0 0", fontSize: 13, color: "#4A5F5F" }}>
                     {filter === "mine"
-                      ? "Make a deposit or run the simulate sequence — your transactions will show here in real time."
+                      ? "Make a deposit or run the simulate sequence; your transactions will show here in real time."
                       : "Events appear here as they happen on-chain."}
                   </p>
                 </li>
@@ -363,9 +370,9 @@ export default function ActivityPage() {
                   const prevIsDemoItem = i > 0 && DEMO_HISTORY.some(d => d.id === visibleItems[i - 1].id);
                   const showSeparator = isDemoItem && !prevIsDemoItem && liveOnly.length > 0;
                   return (
-                  <>
+                  <Fragment key={item.id}>
                   {showSeparator && (
-                    <li key="separator" style={{ padding: "10px 0", display: "flex", alignItems: "center", gap: 10 }}>
+                    <li style={{ padding: "10px 0", display: "flex", alignItems: "center", gap: 10 }}>
                       <div style={{ flex: 1, height: 1, background: "#D9E2E0" }} />
                       <span style={{ fontSize: 11, color: "#8A9F9F", whiteSpace: "nowrap", fontWeight: 600 }}>
                         PROOF-OF-CONCEPT · DEC 20 2026 · REAL TESTNET TXS
@@ -374,14 +381,35 @@ export default function ActivityPage() {
                     </li>
                   )}
                   <li
-                    key={item.id}
-                    style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "14px 0", borderBottom: i < visibleItems.length - 1 ? "1px solid #D9E2E0" : "none" }}
+                    style={{
+                      display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap",
+                      padding: "14px 0",
+                      borderBottom: i < visibleItems.length - 1 ? "1px solid #D9E2E0" : "none",
+                      opacity: item.legacy ? 0.7 : 1,
+                    }}
                   >
                     <span aria-hidden="true" style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", background: item.iconBg, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 15 }}>
                       {item.icon}
                     </span>
                     <span style={{ flex: "1 1 180px", minWidth: 0, display: "flex", flexDirection: "column" }}>
-                      <b style={{ fontWeight: 700 }}>{item.label}</b>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <b style={{ fontWeight: 700 }}>{item.label}</b>
+                        {item.legacy && (
+                          <span
+                            title="Event from an earlier drill deploy that has since been replaced."
+                            style={{
+                              fontSize: 10, fontWeight: 700,
+                              padding: "2px 6px",
+                              background: "#F0F4F3", color: "#4A5F5F",
+                              border: "1px solid #D9E2E0", borderRadius: 999,
+                              textTransform: "uppercase", letterSpacing: 0.3,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            Legacy deploy
+                          </span>
+                        )}
+                      </span>
                       <span style={{ fontSize: 13, color: "#4A5F5F" }}>{item.sublabel}</span>
                       <span style={{ fontSize: 11, color: "#8A9F9F", marginTop: 2 }} suppressHydrationWarning>
                         {fmtEventDate(item.ts)}
@@ -396,7 +424,7 @@ export default function ActivityPage() {
                       {hashShort(item.txHash)} ↗
                     </a>
                   </li>
-                  </>
+                  </Fragment>
                   );
                 })
               )}
@@ -406,7 +434,7 @@ export default function ActivityPage() {
           {/* Contracts */}
           <section style={{ boxSizing: "border-box", minWidth: 0, flex: "1 1 min(300px, 100%)", background: "#FBF3E2", borderRadius: 20, padding: 20 }}>
             <h2 style={{ margin: "0 0 2px", fontSize: 20 }}>Contracts</h2>
-            <span style={{ fontSize: 14, color: "#4A5F5F" }}>Stellar Testnet — all verified on-chain</span>
+            <span style={{ fontSize: 14, color: "#4A5F5F" }}>Stellar Testnet, all verified on-chain</span>
 
             <ul style={{ margin: "8px 0", padding: 0, listStyle: "none" }}>
               {contractsToShow.map((c, i) => (

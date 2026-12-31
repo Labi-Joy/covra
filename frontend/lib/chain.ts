@@ -261,9 +261,30 @@ export interface ActivityEvent {
   txHash: string;
   ts: number;
   participant: string | null;
+  /** Event originated from a legacy (redeployed) contract set, not the current one. */
+  legacy?: boolean;
 }
 
-const ACTIVITY_LEDGERS = 100_000;
+// Soroban public testnet RPC retention is roughly 17k-20k ledgers (~24 hours).
+// Querying further back silently returns zero events instead of erroring, so we stay
+// inside the retention window.
+const ACTIVITY_LEDGERS = 17_000;
+
+// Previous drill market deploys. Their events still live in the public RPC window
+// (~6 days) and we surface them on the activity page with a "Legacy deploy" badge so
+// users can see the historical work without pretending those contracts are live.
+const LEGACY_DRILL_SETS: Array<{ market: string; protected: string; underwriting: string }> = [
+  {
+    market: "CC3H3DEBMWUD7S5H5ZDLV2MVKQ7BKVXPDG3LL2PBGXN2TYZNVCH5ZQGL",
+    protected: "CB6KSFMNE7PPGMHH2CEZMSTEMPMFMKORKCNTH655BZUIPGEUWN47SGEN",
+    underwriting: "CB6NC7B6UKBQ3U52MXAE5LIUTOIUTDVD6KSS42OL6EBNPAAQGYVPTQ3G",
+  },
+  {
+    market: "CBTAGZHAQUKY7JG2GXVFCKMKSUMNCJBL3TLPVMPBBHGJMEVPD5NKIYTC",
+    protected: "CBOBAIDW7YW3FWJ6GDPWVRWNICAHYCGBYVGQ6VCKCOKNUNT43XMTFKMI",
+    underwriting: "CAZLTPLD5JE7FESDTH4CRISCNZKOIJZQ2JLUTEBKEPALFC4WDSD5ZBON",
+  },
+];
 
 function describe(topics: unknown[], value: unknown): Omit<ActivityEvent, "id" | "txHash" | "ts"> | null {
   const [scope, action, who] = topics.map((t) => (typeof t === "string" ? t : String(t)));
@@ -299,22 +320,45 @@ export async function fetchRecentActivity(kind: MarketKind): Promise<ActivityEve
   const m = MARKETS[kind];
   const latest = await server.getLatestLedger();
   const startLedger = Math.max(1, latest.sequence - ACTIVITY_LEDGERS);
-  const res = await server.getEvents({
-    startLedger,
-    filters: [{ type: "contract", contractIds: [m.market, m.protected, m.underwriting] }],
-    limit: 200,
-  });
-  const out: ActivityEvent[] = [];
-  for (const ev of res.events) {
-    const topics = ev.topic.map((t) => scValToNative(t));
-    const described = describe(topics, scValToNative(ev.value));
-    if (!described) continue;
-    out.push({
-      id: ev.id,
-      txHash: ev.txHash,
-      ts: Math.floor(new Date(ev.ledgerClosedAt).getTime() / 1000),
-      ...described,
+
+  // Current deploy events.
+  const fetchSet = async (
+    ids: string[],
+    legacy: boolean,
+  ): Promise<ActivityEvent[]> => {
+    const res = await server.getEvents({
+      startLedger,
+      filters: [{ type: "contract", contractIds: ids }],
+      limit: 200,
     });
+    const out: ActivityEvent[] = [];
+    for (const ev of res.events) {
+      const topics = ev.topic.map((t) => scValToNative(t));
+      const described = describe(topics, scValToNative(ev.value));
+      if (!described) continue;
+      const base: ActivityEvent = {
+        id: ev.id,
+        txHash: ev.txHash,
+        ts: Math.floor(new Date(ev.ledgerClosedAt).getTime() / 1000),
+        ...described,
+      };
+      out.push(legacy ? { ...base, legacy: true } : base);
+    }
+    return out;
+  };
+
+  const sets: Array<Promise<ActivityEvent[]>> = [
+    fetchSet([m.market, m.protected, m.underwriting], false),
+  ];
+  // Only drill has legacy deploys worth surfacing. The live market uses Blend's own
+  // pool which we have not redeployed.
+  if (kind === "drill") {
+    for (const legacy of LEGACY_DRILL_SETS) {
+      sets.push(fetchSet([legacy.market, legacy.protected, legacy.underwriting], true));
+    }
   }
-  return out.reverse();
+
+  const all = (await Promise.all(sets)).flat();
+  // Newest first.
+  return all.sort((a, b) => b.ts - a.ts);
 }
