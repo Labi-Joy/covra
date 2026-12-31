@@ -8,6 +8,7 @@ import { useApp } from "@/lib/appContext";
 import { fmt2 } from "@/lib/formatters";
 import { WalletModal } from "@/components/app/WalletModal";
 import { useMarketChoice, chooseMarket } from "@/lib/marketChoice";
+import { StatusDot } from "@/components/StatusDot";
 
 const NAV_ITEMS = [
   {
@@ -181,15 +182,9 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                 style={{ background: "#FBF3E2", borderRadius: "14px" }}
               >
                 {/* Status row */}
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ background: "#083F3F" }}
-                  />
-                  <span
-                    className="text-[12px] font-sans"
-                    style={{ color: "#083F3F" }}
-                  >
+                <div className="flex items-center gap-2" style={{ color: "#083F3F" }}>
+                  <StatusDot color="#083F3F" />
+                  <span className="text-[12px] font-sans">
                     Wallet connected
                   </span>
                 </div>
@@ -309,7 +304,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
           >
             {walletAddress ? (
               <>
-                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#6EE7B7" }} />
+                <StatusDot color="#6EE7B7" size={6} />
                 {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)}
                 <span style={{ color: "rgba(17,17,16,0.4)" }}>▾</span>
               </>
