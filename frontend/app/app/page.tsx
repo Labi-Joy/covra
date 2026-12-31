@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/appContext";
 import { claimPayout } from "@/lib/txbuilder";
 import { fmt2, fmtRate } from "@/lib/formatters";
 import { useNow } from "@/lib/useNow";
-import { currentEpoch, valueOf } from "@/lib/chain";
+import { currentEpoch, valueOf, fetchRecentActivity, ActivityEvent } from "@/lib/chain";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -154,6 +154,24 @@ export default function AppOverviewPage() {
   const [simPct, setSimPct] = useState(0);
   const isSimulating = simPct >= 0.1;
 
+  // Recent on-chain activity for this market (plus legacy drill deploys), used to
+  // fill the Recent activity panel with real events instead of only loss events.
+  const [activityItems, setActivityItems] = useState<ActivityEvent[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setActivityItems(null);
+    fetchRecentActivity(market)
+      .then((evs) => {
+        if (!cancelled) setActivityItems(evs);
+      })
+      .catch(() => {
+        if (!cancelled) setActivityItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [market]);
+
   // ── Derived chain values ────────────────────────────────────────────────────
 
   const bRate = data?.bRate ?? 0n;
@@ -207,7 +225,6 @@ export default function AppOverviewPage() {
   const simPay = isSimulating ? simLoss * 0.9 : 0;
 
   // Recent loss events
-  const recentEvents = data?.lossEvents.slice().reverse().slice(0, 3) ?? [];
 
   // ── Claim ───────────────────────────────────────────────────────────────────
 
@@ -483,11 +500,20 @@ export default function AppOverviewPage() {
 
         {/* Recent activity */}
         <div className="rounded-2xl bg-white p-6 border" style={{ borderColor: "rgba(17,17,16,0.08)" }}>
-          <h3 className="text-base font-bold font-sans mb-5" style={{ color: "#111110" }}>
-            Recent activity
-          </h3>
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-base font-bold font-sans" style={{ color: "#111110" }}>
+              Recent activity
+            </h3>
+            <Link
+              href="/app/activity"
+              className="text-xs font-sans font-semibold transition-colors"
+              style={{ color: "#0D7170" }}
+            >
+              View all →
+            </Link>
+          </div>
 
-          {chainLoading ? (
+          {chainLoading || activityItems === null ? (
             <div className="space-y-4">
               {[80, 60, 70].map((w, i) => (
                 <div key={i} className="h-4 rounded-lg animate-pulse" style={{ width: `${w}%`, background: "rgba(17,17,16,0.06)" }} />
@@ -509,16 +535,33 @@ export default function AppOverviewPage() {
                 </div>
               )}
 
-              {recentEvents.map((ev) => {
-                const ageH = Math.round((now - Number(ev.timestamp)) / 3600);
-                const ageLabel = ageH < 24 ? `${ageH}h ago` : `${Math.round(ageH / 24)}d ago`;
-                const drop = (((Number(ev.rateAfter) - Number(ev.rateBefore)) / Number(ev.rateBefore)) * 100).toFixed(1);
+              {activityItems.slice(0, 4).map((ev) => {
+                const ageSec = Math.max(0, now - ev.ts);
+                const ageLabel =
+                  ageSec < 90
+                    ? "just now"
+                    : ageSec < 3600
+                      ? `${Math.round(ageSec / 60)}m ago`
+                      : ageSec < 86400
+                        ? `${Math.round(ageSec / 3600)}h ago`
+                        : `${Math.round(ageSec / 86400)}d ago`;
+                const dotColor =
+                  ev.kind === "loss"
+                    ? "#FF9B85"
+                    : ev.kind === "claim"
+                      ? "#6EE7B7"
+                      : "#0D7170";
                 return (
-                  <div key={ev.index} className="flex items-center justify-between gap-3">
+                  <div key={ev.id} className="flex items-center justify-between gap-3" style={{ opacity: ev.legacy ? 0.65 : 1 }}>
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#FF9B85" }} />
-                      <span className="text-sm font-sans truncate" style={{ color: "rgba(17,17,16,0.65)" }}>
-                        Loss event · b_rate {drop}%
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: dotColor }} />
+                      <span className="text-sm font-sans truncate" style={{ color: "rgba(17,17,16,0.75)" }}>
+                        {ev.label}
+                        {ev.legacy && (
+                          <span className="ml-2 text-[10px] font-mono uppercase tracking-wider" style={{ color: "rgba(17,17,16,0.4)" }}>
+                            legacy
+                          </span>
+                        )}
                       </span>
                     </div>
                     <span suppressHydrationWarning className="text-xs font-mono shrink-0" style={{ color: "rgba(17,17,16,0.35)" }}>
@@ -528,11 +571,10 @@ export default function AppOverviewPage() {
                 );
               })}
 
-              {recentEvents.length === 0 && !(lenderPosition && coveredAmt > 0n) && (
-                <p className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.3)" }}>No activity yet.</p>
-              )}
-              {recentEvents.length === 0 && (
-                <p className="text-xs font-sans mt-1" style={{ color: "rgba(17,17,16,0.3)" }}>No loss events recorded on this pool.</p>
+              {activityItems.length === 0 && !(lenderPosition && coveredAmt > 0n) && (
+                <p className="text-sm font-sans" style={{ color: "rgba(17,17,16,0.4)" }}>
+                  No on-chain activity yet on the {market} market.
+                </p>
               )}
             </div>
           )}
