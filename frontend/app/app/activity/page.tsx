@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useApp } from "@/lib/appContext";
 import { MARKETS, USDC, REGISTRY } from "@/lib/contracts";
 import { fetchRecentActivity, ActivityEvent } from "@/lib/chain";
+import { useNow } from "@/lib/useNow";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -150,6 +151,27 @@ function fmtEventDate(ts: number) {
   }).toUpperCase();
 }
 
+/** Relative time like "5 mins ago", falling back to the absolute date past 7 days. */
+function fmtRelativeTime(ts: number, nowSeconds: number): string {
+  const diff = Math.max(0, nowSeconds - ts);
+  if (diff < 45) return "just now";
+  if (diff < 90) return "1 min ago";
+  const mins = Math.round(diff / 60);
+  if (mins < 60) return `${mins} mins ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return hrs === 1 ? "1 hr ago" : `${hrs} hrs ago`;
+  const days = Math.round(hrs / 24);
+  if (days < 7) return days === 1 ? "1 day ago" : `${days} days ago`;
+  return fmtEventDate(ts);
+}
+
+function fmtAbsoluteTooltip(ts: number): string {
+  return new Date(ts * 1000).toLocaleString("en-US", {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit",
+  });
+}
+
 function fmtRate(raw: bigint) { return (Number(raw) / 1e12).toFixed(4); }
 
 // ── Copy button ───────────────────────────────────────────────────────────────
@@ -195,6 +217,7 @@ function Skeleton() {
 
 export default function ActivityPage() {
   const { data, chainLoading, chainError, refresh, walletAddress } = useApp();
+  const nowSeconds = useNow();
   const [filter, setFilter] = useState<Filter>("all");
   const [showAllContracts, setShowAllContracts] = useState(false);
   const [liveItems, setLiveItems] = useState<ActivityItem[]>([]);
@@ -411,8 +434,14 @@ export default function ActivityPage() {
                         )}
                       </span>
                       <span style={{ fontSize: 13, color: "#4A5F5F" }}>{item.sublabel}</span>
-                      <span style={{ fontSize: 11, color: "#8A9F9F", marginTop: 2 }} suppressHydrationWarning>
-                        {fmtEventDate(item.ts)}
+                      <span
+                        style={{ fontSize: 11, color: "#8A9F9F", marginTop: 2 }}
+                        suppressHydrationWarning
+                      >
+                        {fmtRelativeTime(item.ts, nowSeconds)}
+                        <span style={{ color: "#B5C2C2", marginLeft: 6 }}>
+                          · {fmtAbsoluteTooltip(item.ts)}
+                        </span>
                       </span>
                     </span>
                     <a
