@@ -516,7 +516,8 @@ export default function DepositPage() {
                 <button
                   onClick={recoverLegacy}
                   disabled={legacyLoading}
-                  style={{ minHeight: 40, padding: "0 18px", background: "#F3521B", color: "#fff", border: 0, borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: legacyLoading ? "default" : "pointer", opacity: legacyLoading ? 0.6 : 1 }}
+                  className="transition-all hover:opacity-90"
+                  style={{ minHeight: 40, padding: "0 18px", background: "#F3521B", color: "#F2E0BC", border: 0, borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: legacyLoading ? "default" : "pointer", opacity: legacyLoading ? 0.6 : 1 }}
                 >
                   {legacyLoading ? "Recovering…" : "Recover USDC"}
                 </button>
@@ -983,7 +984,8 @@ export default function DepositPage() {
                 </p>
                 <button
                   onClick={handleClaim}
-                  style={{ ...ACT, width: "100%", borderRadius: 999, minHeight: 44, background: "#F3521B", border: "none", color: "#fff" }}
+                  className="transition-all hover:opacity-90"
+                  style={{ ...ACT, width: "100%", borderRadius: 999, minHeight: 44, background: "#F3521B", border: "none", color: "#F2E0BC" }}
                 >
                   Claim payout →
                 </button>

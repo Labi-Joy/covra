@@ -293,9 +293,10 @@ export default function SimulatePage() {
               {mode === "demo" && demoDone ? (
                 <button
                   onClick={replayDemo}
+                  className="transition-all hover:opacity-90"
                   style={{
                     minHeight: 48, padding: "0 28px",
-                    background: "#F3521B", color: "#0B2323",
+                    background: "#F3521B", color: "#F2E0BC",
                     border: 0, borderRadius: 999,
                     font: "700 16px var(--font-sans, sans-serif)",
                     cursor: "pointer",
@@ -307,9 +308,10 @@ export default function SimulatePage() {
                 <button
                   onClick={startDemo}
                   disabled={mode === "demo" && !demoDone}
+                  className="transition-all hover:opacity-90"
                   style={{
                     minHeight: 48, padding: "0 28px",
-                    background: "#F3521B", color: "#0B2323",
+                    background: "#F3521B", color: "#F2E0BC",
                     border: 0, borderRadius: 999,
                     font: "700 16px var(--font-sans, sans-serif)",
                     cursor: mode === "demo" && !demoDone ? "default" : "pointer",

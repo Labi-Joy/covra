@@ -200,21 +200,13 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                 {/* Disconnect button */}
                 <button
                   onClick={handleDisconnect}
-                  className="w-full font-sans font-bold text-[14px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="w-full font-sans font-bold text-[14px] transition-all hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   style={{
                     minHeight: "44px",
                     background: "#F3521B",
-                    border: "1px solid #F3521B",
+                    border: 0,
                     borderRadius: "12px",
-                    color: "#0B2323",
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "#D94419";
-                    (e.currentTarget as HTMLElement).style.borderColor = "#D94419";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "#F3521B";
-                    (e.currentTarget as HTMLElement).style.borderColor = "#F3521B";
+                    color: "#F2E0BC",
                   }}
                 >
                   Disconnect

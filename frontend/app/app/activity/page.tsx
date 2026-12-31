@@ -296,7 +296,7 @@ export default function ActivityPage() {
           <div style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32, display: "flex", flexDirection: "column", gap: 12 }}>
             <span style={{ color: "#FF9B85", fontWeight: 700, fontSize: 13 }}><StatusDot />ERROR</span>
             <p style={{ margin: 0, fontSize: 18 }}>Could not load chain data.</p>
-            <button onClick={refresh} style={{ alignSelf: "flex-start", minHeight: 44, padding: "0 20px", background: "#F3521B", color: "#0B2323", border: 0, borderRadius: 999, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>Retry</button>
+            <button onClick={refresh} className="transition-all hover:opacity-90" style={{ alignSelf: "flex-start", minHeight: 44, padding: "0 20px", background: "#F3521B", color: "#F2E0BC", border: 0, borderRadius: 999, fontWeight: 700, fontSize: 15, cursor: "pointer" }}>Retry</button>
           </div>
         ) : !latestLoss ? (
           <section style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32 }}>
