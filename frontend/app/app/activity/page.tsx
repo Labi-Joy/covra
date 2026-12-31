@@ -299,7 +299,9 @@ export default function ActivityPage() {
           </div>
         ) : !latestLoss ? (
           <section style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32 }}>
-            <span style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#6EE7B7" }}>● NO LOSS EVENTS</span>
+            <span style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#6EE7B7" }}>
+              {market === "drill" ? "● DRILL MARKET · READY" : "● LIVE MARKET · HEALTHY"}
+            </span>
             <h1 style={{ margin: "12px 0 8px", fontSize: 40, lineHeight: 1.1 }}>No loss events yet. Pool is healthy.</h1>
             <span style={{ fontSize: 16 }}>
               {market === "drill"
