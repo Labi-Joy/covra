@@ -387,14 +387,20 @@ export default function DepositPage() {
     ? `https://friendbot.stellar.org/?addr=${walletAddress}`
     : "https://friendbot.stellar.org";
 
-  const balanceLabel = walletAddress ? (
-    <>
-      <b style={{ fontWeight: 700, color: "#0B2323" }}>
-        {(Number(usdcBalance) / 1e7).toFixed(2)} USDC
-      </b>{" "}
-      in your wallet
-    </>
-  ) : (
+  const balanceLabel = walletAddress ? (() => {
+    const usdcFloat = Number(usdcBalance) / 1e7;
+    // Below 100 USDC the user can't even hit the smallest quick-amount preset,
+    // so flag it in brand orange so they notice before clicking a disabled button.
+    const lowBalance = usdcFloat < 100;
+    return (
+      <>
+        <b style={{ fontWeight: 700, color: lowBalance ? "#F3521B" : "#0B2323" }}>
+          {usdcFloat.toFixed(2)} USDC
+        </b>{" "}
+        in your wallet
+      </>
+    );
+  })() : (
     "Amount in USDC"
   );
 
