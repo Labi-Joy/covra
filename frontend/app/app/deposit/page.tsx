@@ -218,6 +218,29 @@ export default function DepositPage() {
   const [legacyTxHash, setLegacyTxHash] = useState<string | null>(null);
   const [legacyError, setLegacyError] = useState<string | null>(null);
 
+  // Dismissed-banner state. Persisted in localStorage so users aren't nagged across
+  // page loads. Only applies to informational / confirmation states; the recoverable
+  // state has no close button because leaving funds behind is the emergency case.
+  const DISMISS_KEY = "covra:legacy-banner-dismissed";
+  const [legacyDismissed, setLegacyDismissed] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DISMISS_KEY);
+      if (raw) setLegacyDismissed(JSON.parse(raw));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  function dismissLegacy(key: string) {
+    const next = { ...legacyDismissed, [key]: true };
+    setLegacyDismissed(next);
+    try {
+      localStorage.setItem(DISMISS_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  }
+
   useEffect(() => {
     if (!walletAddress) return;
     let cancelled = false;
@@ -447,47 +470,77 @@ export default function DepositPage() {
       <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
 
         {/* ── Legacy recovery banner ─────────────────────────────────────── */}
-        {walletAddress && (legacyBTokens !== null || legacyTxHash) && (
-          <section style={{ background: "#FFF7ED", border: "2px solid #F3521B", borderRadius: 16, padding: 16, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              {legacyTxHash ? (
-                <>
-                  <b style={{ fontWeight: 700, color: "#0B2323" }}>Funds recovered.</b>
-                  <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
-                    Your USDC is back in your wallet.{" "}
-                    <a href={`https://stellar.expert/explorer/testnet/tx/${legacyTxHash}`} target="_blank" rel="noopener noreferrer" style={{ color: "#083F3F" }}>View tx ↗</a>
-                  </span>
-                </>
-              ) : legacyPv?.status === "stranded" ? (
-                <>
-                  <b style={{ fontWeight: 700, color: "#0B2323" }}>Stranded drill position detected.</b>
-                  <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
-                    ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC worth of b-tokens are frozen in a previous drill pool where b_rate hit zero.
-                    The current deploy enforces a floor so this can&apos;t happen again. Affected testnet depositors have been refunded by the admin directly —
-                    check your USDC balance.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <b style={{ fontWeight: 700, color: "#F3521B" }}>Recoverable deposit found.</b>
-                  <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
-                    ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC is locked in a previous contract version. Click to withdraw it back to your wallet.
-                  </span>
-                </>
+        {walletAddress && (() => {
+          const bannerKey = legacyTxHash
+            ? `recovered:${legacyTxHash}`
+            : legacyPv?.status === "stranded"
+              ? `stranded:${legacyPv.addr}`
+              : legacyPv?.status === "recoverable"
+                ? `recoverable:${legacyPv.addr}`
+                : null;
+          if (!bannerKey) return null;
+          if (!legacyBTokens && !legacyTxHash) return null;
+          const isDismissible = legacyPv?.status !== "recoverable";
+          if (isDismissible && legacyDismissed[bannerKey]) return null;
+          return (
+            <section style={{ background: "#FFF7ED", border: "2px solid #F3521B", borderRadius: 16, padding: 16, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {legacyTxHash ? (
+                  <>
+                    <b style={{ fontWeight: 700, color: "#0B2323" }}>Funds recovered.</b>
+                    <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
+                      Your USDC is back in your wallet.{" "}
+                      <a href={`https://stellar.expert/explorer/testnet/tx/${legacyTxHash}`} target="_blank" rel="noopener noreferrer" style={{ color: "#083F3F" }}>View tx ↗</a>
+                    </span>
+                  </>
+                ) : legacyPv?.status === "stranded" ? (
+                  <>
+                    <b style={{ fontWeight: 700, color: "#0B2323" }}>Stranded drill position detected.</b>
+                    <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
+                      ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC worth of b-tokens are frozen in a previous drill pool where b_rate hit zero.
+                      The current deploy enforces a floor so this can&apos;t happen again. Affected testnet depositors have been refunded by the admin directly —
+                      check your USDC balance.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <b style={{ fontWeight: 700, color: "#F3521B" }}>Recoverable deposit found.</b>
+                    <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
+                      ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC is locked in a previous contract version. Click to withdraw it back to your wallet.
+                    </span>
+                  </>
+                )}
+                {legacyError && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#B42318" }}>{legacyError}</p>}
+              </div>
+              {!legacyTxHash && legacyPv?.status === "recoverable" && (
+                <button
+                  onClick={recoverLegacy}
+                  disabled={legacyLoading}
+                  style={{ minHeight: 40, padding: "0 18px", background: "#F3521B", color: "#fff", border: 0, borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: legacyLoading ? "default" : "pointer", opacity: legacyLoading ? 0.6 : 1 }}
+                >
+                  {legacyLoading ? "Recovering…" : "Recover USDC"}
+                </button>
               )}
-              {legacyError && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#B42318" }}>{legacyError}</p>}
-            </div>
-            {!legacyTxHash && legacyPv?.status === "recoverable" && (
-              <button
-                onClick={recoverLegacy}
-                disabled={legacyLoading}
-                style={{ minHeight: 40, padding: "0 18px", background: "#F3521B", color: "#fff", border: 0, borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: legacyLoading ? "default" : "pointer", opacity: legacyLoading ? 0.6 : 1 }}
-              >
-                {legacyLoading ? "Recovering…" : "Recover USDC"}
-              </button>
-            )}
-          </section>
-        )}
+              {isDismissible && (
+                <button
+                  onClick={() => dismissLegacy(bannerKey)}
+                  aria-label="Dismiss"
+                  title="Dismiss"
+                  style={{
+                    width: 28, height: 28, padding: 0,
+                    background: "transparent", color: "#4A5F5F",
+                    border: "1px solid #D9E2E0", borderRadius: 8,
+                    fontSize: 16, lineHeight: 1,
+                    cursor: "pointer",
+                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                  }}
+                >
+                  ×
+                </button>
+              )}
+            </section>
+          );
+        })()}
 
         {/* ── Guide ──────────────────────────────────────────────────────── */}
         {showGuide && (
