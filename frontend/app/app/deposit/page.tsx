@@ -557,7 +557,21 @@ export default function DepositPage() {
                 <b style={{ fontWeight: 700 }}>{stepLabel(1, step1Done, "Connect wallet")}</b>
                 <span style={{ fontSize: 13, color: "#4A5F5F", flex: 1 }}>So Covra knows which account is yours.</span>
                 {nextStep === 1 && (
-                  <button onClick={handleConnect} style={ACT}>Connect wallet</button>
+                  <button
+                    onClick={handleConnect}
+                    className="transition-colors"
+                    style={{ ...ACT, border: "1px solid #F3521B", color: "#F3521B" }}
+                    onMouseEnter={(e) => {
+                      (e.currentTarget as HTMLElement).style.background = "#F3521B";
+                      (e.currentTarget as HTMLElement).style.color = "#F2E0BC";
+                    }}
+                    onMouseLeave={(e) => {
+                      (e.currentTarget as HTMLElement).style.background = "#fff";
+                      (e.currentTarget as HTMLElement).style.color = "#F3521B";
+                    }}
+                  >
+                    Connect wallet
+                  </button>
                 )}
               </li>
 
@@ -824,7 +838,7 @@ export default function DepositPage() {
                   value={weeks}
                   disabled={liveCover}
                   onChange={(e) => setWeeks(Number(e.target.value))}
-                  style={{ ...ACT, minHeight: 48, fontSize: 15 }}
+                  style={{ ...ACT, minHeight: 48, fontSize: 15, padding: "0 32px 0 14px" }}
                 >
                   {Array.from({ length: MAX_WEEKS_AHEAD }, (_, i) => i + 1).map((w) => (
                     <option key={w} value={w}>
@@ -862,12 +876,13 @@ export default function DepositPage() {
             <button
               onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
               disabled={ctaDisabled}
+              className="transition-all hover:opacity-90"
               style={{
                 minHeight: 56,
                 border: 0,
                 borderRadius: 999,
-                background: ctaDisabled ? "#D9E2E0" : "#083F3F",
-                color: ctaDisabled ? "#0B2323" : "#F6E7C8",
+                background: ctaDisabled ? "#D9E2E0" : "#F3521B",
+                color: ctaDisabled ? "#0B2323" : "#F2E0BC",
                 fontFamily: "inherit",
                 fontWeight: 700,
                 fontSize: 17,
