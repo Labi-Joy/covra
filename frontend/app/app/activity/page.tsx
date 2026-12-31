@@ -216,7 +216,7 @@ function Skeleton() {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ActivityPage() {
-  const { data, chainLoading, chainError, refresh, walletAddress } = useApp();
+  const { data, chainLoading, chainError, refresh, walletAddress, market } = useApp();
   const nowSeconds = useNow();
   const [filter, setFilter] = useState<Filter>("all");
   const [showAllContracts, setShowAllContracts] = useState(false);
@@ -301,7 +301,11 @@ export default function ActivityPage() {
           <section style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32 }}>
             <span style={{ font: "700 13px var(--font-jetbrains, monospace)", color: "#6EE7B7" }}>● NO LOSS EVENTS</span>
             <h1 style={{ margin: "12px 0 8px", fontSize: 40, lineHeight: 1.1 }}>No loss events yet. Pool is healthy.</h1>
-            <span style={{ fontSize: 16 }}>Run the testnet sequence on the Simulate page to generate a loss event and trigger a payout.</span>
+            <span style={{ fontSize: 16 }}>
+              {market === "drill"
+                ? "The drill pool has not been drilled yet. Deposits and other activity still appear below; use the Simulate page to generate a test loss."
+                : "No cover has been triggered. Deposits, withdrawals, and pokes still appear below as they happen."}
+            </span>
           </section>
         ) : (
           <section style={{ background: "#083F3F", color: "#F6E7C8", borderRadius: 24, padding: 32, display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
@@ -310,7 +314,11 @@ export default function ActivityPage() {
                 ● LOSS EVENT #{latestLoss.index} · {fmtEventDate(Number(latestLoss.timestamp))}
               </span>
               <h1 style={{ margin: 0, fontSize: 40, lineHeight: 1.1 }}>The pool dropped. Covra settled it on-chain.</h1>
-              <span style={{ fontSize: 16 }}>A test default on Stellar Testnet. Every step below has a transaction.</span>
+              <span style={{ fontSize: 16 }}>
+                {market === "drill"
+                  ? "A test loss was recorded on the drill pool. Every step below has a transaction."
+                  : "A real loss was recorded on the Blend pool. Every step below has a transaction."}
+              </span>
             </div>
             <div style={{ flex: "1 1 min(360px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
               <span style={{ fontFamily: "var(--font-jetbrains, monospace)", fontSize: 13 }}>b_rate</span>
