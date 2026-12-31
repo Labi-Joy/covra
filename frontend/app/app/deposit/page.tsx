@@ -1018,15 +1018,11 @@ export default function DepositPage() {
               { label: "Underwriting capital", value: chainLoading ? "—" : uvFloat.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
               {
                 label: "Coverage ratio",
-                value: chainLoading
+                value: chainLoading || pvFloat === 0
                   ? "—"
-                  : pvFloat === 0
-                    ? uvFloat === 0
-                      ? "—"
-                      : "∞"
-                    : coverageMult >= 1
-                      ? `${coverageMult.toFixed(2)}×`
-                      : `${((uvFloat / pvFloat) * 100).toFixed(0)}%`,
+                  : coverageMult >= 1
+                    ? `${coverageMult.toFixed(2)}×`
+                    : `${((uvFloat / pvFloat) * 100).toFixed(0)}%`,
               },
               { label: "Loss events so far", value: chainLoading ? "—" : String(lossCount) },
             ].map((s) => (
