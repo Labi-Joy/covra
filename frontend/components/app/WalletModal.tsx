@@ -59,7 +59,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
         <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: "#E8EEED" }}>
           <div className="flex items-center gap-2">
             <StatusDot color="#0D7170" size={8} marginRight={0} />
-            <span className="text-xs font-mono" style={{ color: "#111110" }}>Testnet · Connected</span>
+            <span className="text-xs font-mono font-bold" style={{ color: "#0D7170" }}>Testnet · Connected</span>
           </div>
           <button
             onClick={onClose}
