@@ -592,7 +592,7 @@ export default function SimulatePage() {
 
         {/* ── Proof list ───────────────────────────────────────────────────── */}
         <section style={{ border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
-          <h2 style={{ margin: "0 0 4px", fontSize: 20 }}>Don&apos;t take our word for it</h2>
+          <h2 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 700, color: "#083F3F" }}>Don&apos;t take our word for it</h2>
           <span style={{ fontSize: 14, color: "#4A5F5F" }}>
             The full 7-step flow, recorded on Stellar Testnet.
           </span>
