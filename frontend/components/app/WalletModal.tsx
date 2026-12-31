@@ -44,7 +44,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
   }, [address]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-end pt-[76px] pr-6 lg:pr-8" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-end pt-[54px] pr-6 lg:pr-8" onClick={onClose}>
       <div
         className="w-80 rounded-xl border shadow-2xl overflow-hidden"
         style={{ background: "#fff", borderColor: "rgba(17,17,16,0.12)" }}
@@ -67,9 +67,9 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
 
         {/* Address */}
         <div className="px-5 py-5 border-b" style={{ borderColor: "#E8EEED" }}>
-          <p className="text-xs font-mono uppercase tracking-wider mb-2" style={{ color: "#111110" }}>Wallet address</p>
+          <p className="text-xs font-mono font-bold uppercase tracking-wider mb-2" style={{ color: "#111110" }}>Wallet address</p>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-mono" style={{ color: "#0D7170" }}>{short(address)}</span>
+            <span className="text-sm font-mono font-bold" style={{ color: "#0D7170" }}>{short(address)}</span>
             <div className="flex items-center gap-2">
               <button
                 onClick={copy}
@@ -96,7 +96,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
 
         {/* Balances */}
         <div className="px-5 py-5 border-b space-y-4" style={{ borderColor: "#E8EEED" }}>
-          <p className="text-xs font-mono uppercase tracking-wider" style={{ color: "#111110" }}>Balances</p>
+          <p className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: "#111110" }}>Balances</p>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-6 h-6 flex items-center justify-center">
@@ -104,7 +104,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
               </div>
               <span className="text-sm" style={{ color: "#0D7170" }}>XLM</span>
             </div>
-            <span className="text-sm font-mono font-semibold" style={{ color: "#0D7170" }}>
+            <span className="text-sm font-mono font-bold" style={{ color: "#0D7170" }}>
               {xlmBalance ?? "…"}
             </span>
           </div>
@@ -115,7 +115,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
               </div>
               <span className="text-sm" style={{ color: "#0D7170" }}>Test USDC</span>
             </div>
-            <span className="text-sm font-mono font-semibold" style={{ color: "#0D7170" }}>
+            <span className="text-sm font-mono font-bold" style={{ color: "#0D7170" }}>
               {fmt(usdcBalance)}
             </span>
           </div>
