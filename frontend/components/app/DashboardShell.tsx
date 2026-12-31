@@ -276,7 +276,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
               <path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
-          <h1 className="text-[18px] font-bold font-sans" style={{ color: "#0D7170" }}>
+          <h1 className="text-[18px] font-bold font-sans" style={{ color: "#083F3F" }}>
             {title}
           </h1>
         </div>
