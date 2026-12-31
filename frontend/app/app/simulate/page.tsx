@@ -189,6 +189,7 @@ export default function SimulatePage() {
   function demoStepStatus(idx: number): StepStatus {
     if (mode !== "demo") return "idle";
     if (demoStep > idx) return "success";
+    if (demoStep === idx && demoDone) return "success";
     if (demoStep === idx && !demoDone) return "loading";
     return "idle";
   }
