@@ -75,8 +75,8 @@ function MarketToggle() {
             onClick={() => chooseMarket(kind)}
             className="flex-1 py-2.5 text-[13px] font-sans font-semibold capitalize transition-all"
             style={{
-              background: market === kind ? "#F3521B" : "transparent",
-              color: market === kind ? "#fff" : "rgba(246,231,200,0.5)",
+              background: market === kind ? "#F2E0BC" : "transparent",
+              color: market === kind ? "#111110" : "rgba(246,231,200,0.5)",
             }}
           >
             {kind}
@@ -135,7 +135,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     className="flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-[14px] font-sans font-medium transition-all duration-150"
                     style={{
                       color: isActive ? "#111110" : "#F6E7C8",
-                      background: isActive ? "#F3521B" : "transparent",
+                      background: isActive ? "#F2E0BC" : "transparent",
                     }}
                     onMouseEnter={(e) => {
                       if (!isActive) {
