@@ -466,7 +466,7 @@ export default function DepositPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ padding: "0 24px 24px", color: "#0B2323", overflowX: "hidden" }}>
+    <div className="px-8 lg:px-12 py-10" style={{ color: "#0B2323", overflowX: "hidden" }}>
       <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
 
         {/* ── Legacy recovery banner ─────────────────────────────────────── */}

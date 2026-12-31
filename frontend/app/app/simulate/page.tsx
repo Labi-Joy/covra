@@ -257,7 +257,7 @@ export default function SimulatePage() {
   }
 
   return (
-    <div style={{ padding: "0 24px 24px", overflowX: "hidden" }}>
+    <div className="px-8 lg:px-12 py-10" style={{ overflowX: "hidden" }}>
       <div style={{ maxWidth: 1160, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
 
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
