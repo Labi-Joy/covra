@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { HORIZON_URL } from "@/lib/contracts";
+import { StatusDot } from "@/components/StatusDot";
 
 interface WalletModalProps {
   address: string;
@@ -45,33 +46,37 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-end pt-[76px] pr-6 lg:pr-8" onClick={onClose}>
       <div
-        className="w-80 border border-foreground/15 shadow-2xl"
-        style={{ background: "#083F3F" }}
+        className="w-80 rounded-xl border shadow-2xl overflow-hidden"
+        style={{ background: "#fff", borderColor: "rgba(17,17,16,0.12)" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-foreground/10">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-green animate-pulse" />
-            <span className="text-xs font-mono" style={{ color: "rgba(242,224,188,0.75)" }}>Testnet · Connected</span>
+        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: "#E8EEED" }}>
+          <div className="flex items-center gap-2" style={{ color: "#0D7170" }}>
+            <StatusDot color="#0D7170" size={8} marginRight={0} />
+            <span className="text-xs font-mono">Testnet · Connected</span>
           </div>
-          <button onClick={onClose} className="text-foreground/40 hover:text-foreground transition-colors text-lg leading-none">
+          <button
+            onClick={onClose}
+            className="transition-colors text-lg leading-none"
+            style={{ color: "#0D7170" }}
+          >
             ×
           </button>
         </div>
 
         {/* Address */}
-        <div className="px-5 py-5 border-b border-foreground/10">
-          <p className="text-xs font-mono uppercase tracking-wider mb-2" style={{ color: "rgba(242,224,188,0.65)" }}>Wallet address</p>
+        <div className="px-5 py-5 border-b" style={{ borderColor: "#E8EEED" }}>
+          <p className="text-xs font-mono uppercase tracking-wider mb-2" style={{ color: "#111110" }}>Wallet address</p>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-mono" style={{ color: "#F2E0BC" }}>{short(address)}</span>
+            <span className="text-sm font-mono" style={{ color: "#0D7170" }}>{short(address)}</span>
             <div className="flex items-center gap-2">
               <button
                 onClick={copy}
-                className="text-xs font-mono px-2 py-1 border transition-colors"
+                className="text-xs font-mono px-2 py-1 rounded-md border transition-colors"
                 style={{
-                  borderColor: copied ? "#0D7170" : "rgba(242,224,188,0.25)",
-                  color: copied ? "#0D7170" : "rgba(242,224,188,0.75)",
+                  borderColor: copied ? "#0D7170" : "rgba(13,113,112,0.35)",
+                  color: "#0D7170",
                 }}
               >
                 {copied ? "copied" : "copy"}
@@ -80,8 +85,8 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
                 href={`https://stellar.expert/explorer/testnet/account/${address}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-mono px-2 py-1 border transition-colors hover:border-teal/60"
-                style={{ borderColor: "rgba(242,224,188,0.25)", color: "rgba(242,224,188,0.75)" }}
+                className="text-xs font-mono px-2 py-1 rounded-md border transition-colors"
+                style={{ borderColor: "rgba(13,113,112,0.35)", color: "#0D7170" }}
               >
                 explorer ↗
               </a>
@@ -90,16 +95,16 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
         </div>
 
         {/* Balances */}
-        <div className="px-5 py-5 border-b border-foreground/10 space-y-4">
-          <p className="text-xs font-mono uppercase tracking-wider" style={{ color: "rgba(242,224,188,0.65)" }}>Balances</p>
+        <div className="px-5 py-5 border-b space-y-4" style={{ borderColor: "#E8EEED" }}>
+          <p className="text-xs font-mono uppercase tracking-wider" style={{ color: "#111110" }}>Balances</p>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-6 h-6 flex items-center justify-center">
                 <img src="/xlm.png" alt="XLM" className="w-6 h-6 rounded-full object-contain" />
               </div>
-              <span className="text-sm" style={{ color: "rgba(242,224,188,0.85)" }}>XLM</span>
+              <span className="text-sm" style={{ color: "#0D7170" }}>XLM</span>
             </div>
-            <span className="text-sm font-mono font-semibold" style={{ color: "#F2E0BC" }}>
+            <span className="text-sm font-mono font-semibold" style={{ color: "#0D7170" }}>
               {xlmBalance ?? "…"}
             </span>
           </div>
@@ -108,9 +113,9 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
               <div className="w-6 h-6 flex items-center justify-center">
                 <img src="/usdc.png" alt="USDC" className="rounded-full object-contain" style={{ width: "18px", height: "18px" }} />
               </div>
-              <span className="text-sm" style={{ color: "rgba(242,224,188,0.85)" }}>Test USDC</span>
+              <span className="text-sm" style={{ color: "#0D7170" }}>Test USDC</span>
             </div>
-            <span className="text-sm font-mono font-semibold" style={{ color: "#F2E0BC" }}>
+            <span className="text-sm font-mono font-semibold" style={{ color: "#0D7170" }}>
               {fmt(usdcBalance)}
             </span>
           </div>
@@ -120,7 +125,7 @@ export function WalletModal({ address, usdcBalance, onDisconnect, onClose }: Wal
         <div className="px-5 py-4">
           <button
             onClick={onDisconnect}
-            className="w-full py-2.5 text-sm font-medium transition-all border"
+            className="w-full py-2.5 rounded-xl text-sm font-medium transition-all border"
             style={{ borderColor: "rgba(243,82,27,0.4)", color: "#F3521B" }}
             onMouseEnter={(e) => {
               (e.currentTarget as HTMLButtonElement).style.background = "rgba(243,82,27,0.08)";
