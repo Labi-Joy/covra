@@ -882,6 +882,7 @@ export default function DepositPage() {
             <button
               onClick={!walletAddress ? handleConnect : depositAmountRaw > 0n && !depositLoading ? handleDeposit : undefined}
               disabled={ctaDisabled}
+              className="transition-all hover:opacity-90"
               style={{
                 minHeight: 56,
                 border: 0,
