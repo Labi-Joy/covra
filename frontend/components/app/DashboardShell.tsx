@@ -203,20 +203,18 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                   className="w-full font-sans font-bold text-[14px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   style={{
                     minHeight: "44px",
-                    background: "#fff",
-                    border: "1px solid #083F3F",
+                    background: "#F3521B",
+                    border: "1px solid #F3521B",
                     borderRadius: "12px",
-                    color: "#083F3F",
+                    color: "#0B2323",
                   }}
                   onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "#FF9B85";
-                    (e.currentTarget as HTMLElement).style.borderColor = "#FF9B85";
-                    (e.currentTarget as HTMLElement).style.color = "#fff";
+                    (e.currentTarget as HTMLElement).style.background = "#D94419";
+                    (e.currentTarget as HTMLElement).style.borderColor = "#D94419";
                   }}
                   onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "#fff";
-                    (e.currentTarget as HTMLElement).style.borderColor = "#083F3F";
-                    (e.currentTarget as HTMLElement).style.color = "#083F3F";
+                    (e.currentTarget as HTMLElement).style.background = "#F3521B";
+                    (e.currentTarget as HTMLElement).style.borderColor = "#F3521B";
                   }}
                 >
                   Disconnect
