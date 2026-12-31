@@ -351,7 +351,7 @@ export default function ActivityPage() {
           <section style={{ boxSizing: "border-box", minWidth: 0, flex: "2 1 min(440px, 100%)", border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 20 }}>Activity</h2>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#083F3F" }}>Activity</h2>
               {!liveLoading && (() => {
                 const currentCount = liveItems.filter((i) => !i.legacy).length;
                 const legacyCount = liveItems.filter((i) => i.legacy).length;
@@ -475,7 +475,7 @@ export default function ActivityPage() {
 
           {/* Contracts */}
           <section style={{ boxSizing: "border-box", minWidth: 0, flex: "1 1 min(300px, 100%)", background: "#FBF3E2", borderRadius: 20, padding: 20 }}>
-            <h2 style={{ margin: "0 0 2px", fontSize: 20 }}>Contracts</h2>
+            <h2 style={{ margin: "0 0 2px", fontSize: 20, fontWeight: 700, color: "#083F3F" }}>Contracts</h2>
             <span style={{ fontSize: 14, color: "#4A5F5F" }}>Stellar Testnet, all verified on-chain</span>
 
             <ul style={{ margin: "8px 0", padding: 0, listStyle: "none" }}>
