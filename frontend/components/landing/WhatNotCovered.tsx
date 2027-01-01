@@ -6,8 +6,8 @@ const items = [
   { title: "Market depegs", body: "If the price of the underlying asset falls, that is price risk. Covra covers credit risk (write-offs), not market risk." },
   { title: "Frozen or clawed-back assets", body: "Regulatory action, asset issuer freeze, or admin intervention that removes assets is not covered." },
   { title: "Oracle failure not causing a write-off", body: "If a price feed glitch causes a liquidation but the pool does not write down b_rate, there is no trigger and no payout." },
-  { title: "Losses outside the cover window", body: "Cover must be active at the time the loss event is triggered. Expired cover gets nothing." },
-  { title: "Drift below 10 basis points", body: "The minimum trigger threshold is 10 bps from the last checkpoint. Rounding noise or tiny drift does not trigger." },
+  { title: "Losses outside the cover window", body: "Cover must be active when the loss happens. Cover that is still waiting to start, or has expired, gets nothing." },
+  { title: "Drift below 1 basis point", body: "The minimum trigger threshold is 1 bp from the last checkpoint. Rounding noise or tiny drift does not trigger." },
 ];
 
 export function WhatNotCovered() {
@@ -26,7 +26,7 @@ export function WhatNotCovered() {
             covered.
           </h2>
           <p className="text-lg max-w-xl leading-relaxed" style={{ color: "rgba(10,30,30,0.55)" }}>
-            Covra covers one specific event: a pool b_rate write-down of 10+ basis points.
+            Covra covers one specific event: a pool b_rate write-down of 1 basis point or more.
             Everything else is out of scope. Read this before depositing.
           </p>
         </div>

@@ -3,12 +3,12 @@
 import { useState } from "react";
 
 const faqs = [
-  { q: "What triggers a payout?", a: "A drop of 10 or more basis points in the pool's b_rate from the last poke() checkpoint. The contract reads b_rate directly from the pool's on-chain storage; no oracle, no external data." },
-  { q: "Who can call trigger()?", a: "Anyone. trigger() is a public function. Any wallet (yours, a bot, a keeper) can call it. The first valid call settles the event on-chain." },
+  { q: "What triggers a payout?", a: "A drop of 1 basis point or more in the pool's b_rate from the last poke() checkpoint. The contract reads b_rate directly from the pool's on-chain storage; no oracle, no external data." },
+  { q: "Who can call trigger()?", a: "Anyone. trigger() is a public function. Any wallet (yours, a bot, a keeper) can call it. The first valid call records the loss. Anyone can then call process_losses() to move the payout." },
   { q: "What if underwriters run out of capital?", a: "Payouts are capped at the underwriting vault balance. Covered lenders receive a pro-rata share of whatever capital is available, not a fixed amount." },
-  { q: "Why can't I buy cover after a loss is coming?", a: "b_rate is public. If a drop is imminent, the pool would be gamed immediately. Cover is only valid if purchased before a loss event." },
+  { q: "Why can't I buy cover after a loss is coming?", a: "b_rate is public. If a drop is imminent, the pool would be gamed immediately. Cover starts 12 hours after you buy it, and never pays for a loss that happened before it started." },
   { q: "Is this live on mainnet?", a: "No. Covra is a Stellar testnet prototype built for the Stellar Hacks: Full Orbit hackathon. No real funds are at risk." },
-  { q: "How is the 3% premium set?", a: "It is hardcoded in the contract for the hackathon. A production version would likely use a dynamic rate based on pool utilization and loss history." },
+  { q: "How is the premium set?", a: "By a formula in the contract. It starts at 1% a year and rises to 3% as 80% of the underwriting capital is used. New cover stops at 80%. You see the exact cost before you sign." },
 ];
 
 const left = faqs.slice(0, 3);

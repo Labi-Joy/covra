@@ -12,14 +12,14 @@ import { StatusDot } from "@/components/StatusDot";
 
 const DEMO_STEPS = 2200; // ms between demo step transitions
 
+// Run on the current Drill contracts, Jan 1 2027.
 const PROOF_TXS = [
-  { label: "Underwriter deposits 10,000 USDC", hash: "4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6" },
-  { label: "Lender deposits 1,000 USDC and pays the premium", hash: "4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea" },
-  { label: "Market poked, checkpoint set", hash: "400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a" },
-  { label: "drill_bad_debt writes off 50% of pool value", hash: "c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b" },
-  { label: "trigger() records loss event #0", hash: "f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4" },
-  { label: "Underwriting vault absorbs 449.73 USDC", hash: "e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf" },
-  { label: "Lender claims 449.74 USDC payout", hash: "9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec" },
+  { label: "Underwriter deposits 800 USDC", hash: "d2fcc3a7c98314054e14493e77396a104aa657445135db458a505c4fc93e0bf7" },
+  { label: "Lender deposits 50 USDC with cover (premium 0.0187 USDC)", hash: "9547b1be5ea670f3f74d21f58b94dc2f2053fc22ec4534c9e005ab14ecc71efb" },
+  { label: "drill_bad_debt writes off 5 USDC after cover starts", hash: "f495765cedc299d6cd604bfd43d3d9167440f82539fa926dbc3e24a8a537f026" },
+  { label: "trigger() records loss event 2 (b_rate 0.0929 to 0.0857)", hash: "9c21ec097baa98eff46024b192cdf31e3003cfb84d545b8a31e3603a51837e17" },
+  { label: "process_losses moves 3.86 USDC from underwriters to the vault", hash: "f7b0a53f484ac1fbe63fd8cc69e965bcf4b103f8894b7d97ac1e71c4bb00e804" },
+  { label: "Lender claims their share, 3.46 USDC", hash: "2dd004040f67520a138ef7f47ba4aa939133b8080b8c1001082b82d20246ac6d" },
 ];
 
 type SimStep = "poke" | "default" | "trigger" | "process";
@@ -516,7 +516,7 @@ export default function SimulatePage() {
         <section style={{ border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
           <h2 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 700, color: "#083F3F" }}>Don&apos;t take our word for it</h2>
           <span style={{ fontSize: 14, color: "#4A5F5F" }}>
-            The full 7-step flow, recorded on Stellar Testnet.
+            The full payout flow, recorded on Stellar Testnet.
           </span>
           <ol style={{ margin: "8px 0 0", padding: 0, listStyle: "none" }}>
             {PROOF_TXS.map((tx, i) => (

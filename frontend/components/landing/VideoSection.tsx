@@ -84,6 +84,10 @@ export function VideoSection() {
           <div className="absolute bottom-0 left-0 w-16 h-16 border-t border-r pointer-events-none" style={{ borderColor: "rgba(10,30,30,0.15)" }} />
         </div>
 
+        <p className="text-sm mt-5 max-w-2xl leading-relaxed" style={{ color: "rgba(10,30,30,0.7)" }}>
+          This video shows an earlier version. Today the premium runs from 1% to 3% a year, you choose up to 8 weeks of
+          cover, and a loss counts from a 1 basis point drop.
+        </p>
         <p className="text-xs font-mono mt-5" style={{ color: "rgba(10,30,30,0.35)" }}>
           Narrated walkthrough · Stellar Testnet · No real funds
         </p>

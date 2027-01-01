@@ -58,25 +58,27 @@ function OracleVisual() {
   );
 }
 
+// Rates from the deployed curve: f0 = 1%, 3% at 80% utilization, where new cover stops.
+// Costs are 1,000 USDC x rate x 30 / 365.
 function PremiumVisual() {
   return (
     <div className="w-full h-full flex flex-col items-center justify-center gap-4 select-none px-4">
-      <div className="text-7xl font-bold tracking-tight" style={{ color: "#0A1E1E" }}>3%</div>
-      <div className="text-xs font-mono uppercase tracking-widest" style={{ color: "rgba(10,30,30,0.4)" }}>per year · flat rate</div>
+      <div className="text-7xl font-bold tracking-tight" style={{ color: "#0A1E1E" }}>1-3%</div>
+      <div className="text-xs font-mono uppercase tracking-widest" style={{ color: "rgba(10,30,30,0.6)" }}>per year</div>
       <div className="w-full mt-2" style={{ borderTop: "1px solid rgba(10,30,30,0.1)", paddingTop: "16px" }}>
         {[
-          ["500 USDC", "7 days", "0.29 USDC"],
-          ["1,000 USDC", "7 days", "0.58 USDC"],
-          ["5,000 USDC", "7 days", "2.88 USDC"],
-        ].map(([deposit, window, cost]) => (
-          <div key={deposit} className="grid grid-cols-3 items-center py-1.5 text-xs font-mono" style={{ color: "rgba(10,30,30,0.5)", borderBottom: "1px solid rgba(10,30,30,0.06)" }}>
-            <span className="text-left">{deposit}</span>
-            <span className="text-center" style={{ color: "rgba(10,30,30,0.3)" }}>{window}</span>
+          ["0% used", "1% a year", "0.82 USDC"],
+          ["40% used", "2% a year", "1.64 USDC"],
+          ["80% used", "3% a year", "2.47 USDC"],
+        ].map(([used, rate, cost]) => (
+          <div key={used} className="grid grid-cols-3 items-center py-1.5 text-xs font-mono" style={{ color: "rgba(10,30,30,0.65)", borderBottom: "1px solid rgba(10,30,30,0.06)" }}>
+            <span className="text-left">{used}</span>
+            <span className="text-center">{rate}</span>
             <span className="text-right" style={{ color: "#F3521B", fontWeight: 600 }}>{cost}</span>
           </div>
         ))}
       </div>
-      <div className="text-[10px] font-mono" style={{ color: "rgba(10,30,30,0.3)" }}>no dynamic pricing · no auction</div>
+      <div className="text-[10px] font-mono text-center" style={{ color: "rgba(10,30,30,0.6)" }}>example: 1,000 USDC covered for 30 days</div>
     </div>
   );
 }
@@ -112,7 +114,7 @@ function TriggerVisual({ light }: { light?: boolean }) {
         <line x1="10" y1="50" x2="170" y2="50" stroke={checkpoint} strokeWidth="1" strokeDasharray="4 3" />
         <text x="12" y="47" fontSize="7" fontFamily="monospace" fill={checkpointText}>checkpoint 1.0000</text>
         <line x1="10" y1="60" x2="170" y2="60" stroke="rgba(243,82,27,0.3)" strokeWidth="1" strokeDasharray="2 3" />
-        <text x="12" y="58" fontSize="7" fontFamily="monospace" fill="rgba(243,82,27,0.5)">trigger -10bps</text>
+        <text x="12" y="58" fontSize="7" fontFamily="monospace" fill="rgba(243,82,27,0.5)">trigger -1bp</text>
         <polyline
           points={pts.map(([x, y]) => `${x},${y}`).join(" ")}
           fill="none"
@@ -181,7 +183,7 @@ function PayoutVisual() {
         </div>
       ))}
       <div className="text-[10px] font-mono text-center mt-1" style={{ color: "rgba(242,224,188,0.2)" }}>
-        same block · no approval · no waiting
+        example amounts · no vote · no paperwork
       </div>
     </div>
   );
@@ -199,16 +201,16 @@ const cards: Card[] = [
   },
   {
     n: "02",
-    title: "3% annual premium",
-    desc: "Flat rate, charged upfront. You know the exact cost before you deposit.",
+    title: "A premium you see first",
+    desc: "The rate rises as more of the underwriting capital is used. You see the exact cost before you sign.",
     visual: "premium",
     span: "lg:col-span-2",
     lightBg: true,
   },
   {
     n: "03",
-    title: "10 bps threshold",
-    desc: "A drop of 10 or more basis points from the last checkpoint triggers a loss event. The rule is in the contract.",
+    title: "1 bp threshold",
+    desc: "A drop of 1 basis point or more from the last checkpoint triggers a loss event. The rule is in the contract.",
     visual: "trigger",
     span: "lg:col-span-2",
     lightBg: true,
@@ -216,7 +218,7 @@ const cards: Card[] = [
   {
     n: "04",
     title: "Automatic pro-rata payout",
-    desc: "Every covered lender's share is claimable on the same block trigger() is called. No forms, no committee.",
+    desc: "Once a recorded loss is processed, every covered lender can claim their share. No forms, no committee.",
     visual: "payout",
     span: "lg:col-span-3",
   },

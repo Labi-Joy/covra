@@ -179,7 +179,7 @@ export default function AppOverviewPage() {
   const bRateFloat = Number(bRate) / 1e12;
   const cpFloat = Number(checkpointRate) / 1e12;
 
-  const triggerFloat = cpFloat * 0.999;
+  const triggerFloat = Math.max(0, cpFloat - 0.0001); // market min_loss: 1e8 of a 1e12 rate
   const isAboveTrigger = bRateFloat >= triggerFloat || bRateFloat === 0;
 
   // Simulated b_rate always starts from checkpoint baseline
@@ -439,7 +439,7 @@ export default function AppOverviewPage() {
                 </div>
                 <div className="flex items-start justify-between mt-2.5 gap-2">
                   <span className="text-[11px] font-mono" style={{ color: "rgba(242,224,188,0.55)" }}>
-                    {(cpFloat * (1 - 100 / 100)).toFixed(4)}
+                    0.0000
                   </span>
                   <span className="text-[11px] font-mono text-right" style={{ color: "rgba(242,224,188,0.55)" }}>
                     trigger {triggerFloat.toFixed(4)} · checkpoint {cpFloat.toFixed(4)}

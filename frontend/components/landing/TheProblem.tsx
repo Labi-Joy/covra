@@ -33,9 +33,9 @@ function Counter({ end, suffix = "", prefix = "" }: { end: number; suffix?: stri
 
 const stats = [
   { prefix: "$", end: 10, suffix: "M+", label: "Lost to pool write-offs" },
-  { prefix: "", end: 47, suffix: "%", label: "XLM reserve write-down" },
-  { prefix: "", end: 10, suffix: "bps", label: "Trigger threshold" },
-  { prefix: "", end: 3, suffix: "%", label: "Annual cover premium" },
+  { prefix: "", end: 52, suffix: "%", label: "XLM reserve write-down" },
+  { prefix: "", end: 1, suffix: "bp", label: "Trigger threshold" },
+  { prefix: "", end: 3, suffix: "%", label: "Top annual premium" },
 ];
 
 export function TheProblem() {

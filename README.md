@@ -9,7 +9,7 @@
 [![Built on Stellar](https://img.shields.io/badge/Built%20on-Stellar%20Testnet-3D5AFE?style=flat-square&logo=stellar&logoColor=white)](https://stellar.org)
 [![Soroban](https://img.shields.io/badge/Soroban-Smart%20Contracts-00897B?style=flat-square)](https://soroban.stellar.org)
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2016-black?style=flat-square&logo=next.js)](https://nextjs.org)
-[![Hackathon](https://img.shields.io/badge/Stellar%20Hacks-Full%20Orbit-F3521B?style=flat-square)](https://stellar.org/blog/developers/stellar-hacks-full-orbit)
+[![Hackathon](https://img.shields.io/badge/Stellar%20Hacks-Full%20Orbit-F3521B?style=flat-square)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail)
 
 **[Live Demo](https://covra-protocol.vercel.app) &nbsp;|&nbsp; [Watch the 2-min explainer](https://youtu.be/kfuf5WEespg) &nbsp;|&nbsp; [Stellar Expert (Testnet)](https://stellar.expert/explorer/testnet)**
 
@@ -29,7 +29,7 @@
 1. Open the [live demo](https://covra-protocol.vercel.app/app/simulate).
 2. Click **Watch the demo** on the Simulate page. No wallet needed.
 3. A 4-step flow animates: checkpoint &rarr; default &rarr; trigger &rarr; lender paid out. Ends on a green "The lender gets paid" screen with a 449.74 USDC payout.
-4. Scroll down for 7 verified Stellar Testnet transaction hashes. Each one links to Stellar Expert.
+4. Scroll down for 6 verified Stellar Testnet transaction hashes. Each one links to Stellar Expert.
 
 That's the whole product in a minute. Everything below is how it's built.
 
@@ -37,17 +37,17 @@ That's the whole product in a minute. Everything below is how it's built.
 
 ## The Problem
 
-On **22 February 2026**, a Blend pool on Stellar Mainnet suffered a real default. The XLM reserve b_rate was written down to **0.4756** -- lenders who held b-tokens lost 52% of their position, permanently, on-chain, with no recourse.
+On **22 February 2026**, a Blend pool on Stellar Mainnet suffered a real default. The XLM reserve b_rate was written down to **0.4756** -- lenders who held b-tokens lost 52% of their position, written down on-chain, with no cover available to buy.
 
 ```
-XLM reserve b_rate:    1.0000  -->  0.4756  (47.44% written off)
+XLM reserve b_rate:    1.0000  -->  0.4756  (52.44% written off)
 USDC reserve b_rate:   1.0000  -->  0.9926  (0.74% written off)
 Backstop capital:      $10M+   -->  $0
 ```
 
 Blend lenders earn yield, but they silently carry the full default risk. If borrowers cannot repay and the backstop is depleted, Blend permanently writes down the `b_rate`. That loss hits every lender with no warning and no way out.
 
-**Covra fixes this.** Lenders buy protection against that exact event -- the b_rate drop -- and get paid out the moment it happens.
+**Covra fixes this.** Lenders buy protection against that exact event -- the b_rate drop -- and can claim a payout once the loss is recorded and processed.
 
 ---
 
@@ -73,21 +73,21 @@ Covra watches Blend's own `b_rate` as the trigger signal. No external oracle. Th
 
 | Role | What they do | What they earn / risk |
 |---|---|---|
-| **Lenders** | Deposit USDC into the protected vault, pay a 3% annual premium upfront | Cover for up to 8 weeks; pro-rata payout on a confirmed loss event |
+| **Lenders** | Deposit USDC into the protected vault, pay the quoted premium upfront (1% to 3% a year, rising with utilization) | Cover for up to 8 weeks; pro-rata payout on a confirmed loss event |
 | **Underwriters** | Deposit USDC as backstop capital | Premium income; absorb up to 90% of verified lender losses |
 | **Keepers** | Call `poke()` and `trigger()` | Permissionless -- any wallet, any bot |
 
 **The trigger is automatic and trustless:**
 - `poke()` -- checkpoints the current b_rate from Blend's storage
-- `trigger()` -- calls Blend's `bad_debt()`, reads the b_rate before and after. If it dropped by >= 10 basis points, a loss event is recorded
+- `trigger()` -- calls Blend's `bad_debt()`, reads the b_rate before and after. If it dropped by 1 basis point or more, a loss event is recorded
 - Same drop cannot be counted twice (consume-once logic)
 - Warning signals (high q4w queue, backstop liabilities, rate already below checkpoint) block new deposits and underwriter withdrawals immediately
 
 **Payout math:**
 ```
-gross_loss         = total_b_tokens * rate_drop / 1e12
-underwriter_cover  = min(gross_loss * 0.90, vault_balance - 1)
-payout_per_b_token = underwriter_cover / total_b_tokens (scaled to e12)
+covered_loss       = covered_b_tokens * rate_drop / 1e12
+underwriter_cover  = min(covered_loss * 0.90, vault_balance - minimum)
+payout_per_b_token = underwriter_cover / covered_b_tokens (scaled to e12)
 lender_payout      = lender_b_tokens * payout_per_b_token / 1e12
 ```
 
@@ -134,17 +134,33 @@ Mainnet Covra would only use the Live-market shape. The drill pool exists for th
 
 ## Verified Demo Transactions
 
-The full deposit-default-trigger-claim flow was run end to end on Stellar Testnet. Every step is verifiable on-chain.
+The full flow was run on the current Drill contracts on 1 January 2027, signed through the live app. Every step is verifiable on-chain.
+
+| Step | Transaction hash | Explorer |
+|---|---|---|
+| Underwriter deposits 800 USDC | `d2fcc3a7...0bf7` | [view](https://stellar.expert/explorer/testnet/tx/d2fcc3a7c98314054e14493e77396a104aa657445135db458a505c4fc93e0bf7) |
+| Lender deposits 50 USDC with cover (premium 0.0187 USDC) | `9547b1be...1efb` | [view](https://stellar.expert/explorer/testnet/tx/9547b1be5ea670f3f74d21f58b94dc2f2053fc22ec4534c9e005ab14ecc71efb) |
+| `drill_bad_debt` writes off 5 USDC after cover starts | `f495765c...f026` | [view](https://stellar.expert/explorer/testnet/tx/f495765cedc299d6cd604bfd43d3d9167440f82539fa926dbc3e24a8a537f026) |
+| `trigger()` records loss event 2 (b_rate 0.0929 to 0.0857) | `9c21ec09...7e17` | [view](https://stellar.expert/explorer/testnet/tx/9c21ec097baa98eff46024b192cdf31e3003cfb84d545b8a31e3603a51837e17) |
+| `process_losses` moves 3.86 USDC from underwriters to the vault | `f7b0a53f...e804` | [view](https://stellar.expert/explorer/testnet/tx/f7b0a53f484ac1fbe63fd8cc69e965bcf4b103f8894b7d97ac1e71c4bb00e804) |
+| Lender claims their share, 3.46 USDC | `2dd00404...ac6d` | [view](https://stellar.expert/explorer/testnet/tx/2dd004040f67520a138ef7f47ba4aa939133b8080b8c1001082b82d20246ac6d) |
+
+<details>
+<summary>First proof of concept, 21 December 2026 (earlier contract version)</summary>
+
+These ran on contracts that have since been replaced, so function names differ. The animated demo uses these numbers.
 
 | Step | Transaction hash | Explorer |
 |---|---|---|
 | Underwriter deposits 10,000 USDC | `4ffaa699...d9fe6` | [view](https://stellar.expert/explorer/testnet/tx/4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6) |
 | Lender deposits 1,000 USDC (pays 5.75 USDC premium) | `4dc27769...26ea` | [view](https://stellar.expert/explorer/testnet/tx/4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea) |
 | Market poked, checkpoint set at b_rate = 1.0 | `400507469d...8d5a` | [view](https://stellar.expert/explorer/testnet/tx/400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a) |
-| `drill_bad_debt` writes off 50% of pool value | `c0c6f9a3...b4b` | [view](https://stellar.expert/explorer/testnet/tx/c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b) |
+| `simulate_default` writes off 50% of pool value | `c0c6f9a3...b4b` | [view](https://stellar.expert/explorer/testnet/tx/c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b) |
 | `trigger()` records loss event 0 | `f04bb221...37b4` | [view](https://stellar.expert/explorer/testnet/tx/f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4) |
-| `process_losses` -- underwriting vault pays the protected vault 449.73 USDC | `e5beb490...9df` | [view](https://stellar.expert/explorer/testnet/tx/e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf) |
+| `process_loss_event` -- underwriting vault pays the protected vault 449.73 USDC | `e5beb490...9df` | [view](https://stellar.expert/explorer/testnet/tx/e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf) |
 | Lender claims 449.74 USDC payout | `9604fda5...ec` | [view](https://stellar.expert/explorer/testnet/tx/9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec) |
+
+</details>
 
 ---
 
@@ -153,13 +169,15 @@ The full deposit-default-trigger-claim flow was run end to end on Stellar Testne
 > The app is live at **https://covra-protocol.vercel.app**
 >
 > Watch the full walkthrough first: **https://youtu.be/kfuf5WEespg**
+>
+> The video shows an earlier version. Today the premium runs from 1% to 3% a year, cover lasts up to 8 weeks, and a loss counts from a 1 basis point drop.
 
 > **Desktop only.** Varia (formerly Freighter) is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Varia installed to sign transactions.
 
 **Step 1 -- Set up a Stellar wallet**
 - Any Stellar wallet works: **Varia** (formerly Freighter, desktop extension), **xBull** (browser extension), or **LOBSTR** (mobile + web)
 - Varia: https://varialwallet.com -- go to **Settings > Network Settings**, switch to **Testnet**
-- xBull: https://xbull.app -- switch to **Testnet** in network settings
+- xBull: https://wallet.xbull.app -- switch to **Testnet** in network settings
 - LOBSTR: https://lobstr.co -- enable **Testnet mode** in settings
 
 **Step 2 -- Fund your wallet with XLM**
@@ -192,7 +210,7 @@ Covra is precise about what it protects against. These cases are explicitly outs
 - Losses from liquidation (expected Blend behavior, not a default event)
 - Losses that happen before your cover activates (12 hours on Live, the next full hour on Drill, then a healthy `poke()`)
 - Losses after cover expiry -- re-deposit to renew
-- Gradual rate drift below 10 basis points (rounding noise, not a real default)
+- Rate drift below 1 basis point (rounding noise, not a real default)
 - b_rate drops from pools where it rose between the checkpoint and the drop -- only drops from the last `poke()` count
 
 ---
@@ -220,8 +238,8 @@ contracts/
   protected-vault/     -- lender deposits, cover accounting, payouts
   underwriting-vault/  -- underwriter capital, premium streaming, loss absorption
   drill-pool/          -- Blend-compatible pool with admin-only drill_bad_debt (demo only)
-  registry/            -- on-chain index of deployed markets
-  integration-tests/   -- 29 end-to-end tests against a real Blend v2 fixture
+  registry/            -- on-chain index of the deployed Live and Drill markets
+  integration-tests/   -- 21 end-to-end tests against a real Blend v2 fixture
 frontend/              -- Next.js app
 scripts/
   deploy.sh            -- deploys live + drill markets and writes deployment.json
@@ -248,7 +266,7 @@ npm run dev
 The app points at the already-deployed testnet contracts by default. No wallet key or API key needed to run it.
 
 ```bash
-# Run the contract test suite (29 tests against a real Blend v2 fixture)
+# Run the contract test suite (29 tests: 21 against a real Blend v2 fixture, 8 unit tests)
 cargo test --release
 
 # Deploy contracts (requires stellar CLI and a funded covra-deployer key)
@@ -270,3 +288,9 @@ STEP=loss    COVRA_DEPLOYER=... COVRA_UNDERWRITER=... COVRA_LENDER=... ./scripts
 *No real funds are at risk.*
 
 </div>
+
+---
+
+## License
+
+[MIT](LICENSE)

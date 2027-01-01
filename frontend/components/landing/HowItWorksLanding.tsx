@@ -6,24 +6,20 @@ const steps = [
   {
     n: "I",
     title: "Deposit + pay premium",
-    desc: "Put USDC into the protected vault. Pay 3% annual upfront for a 7-day window. Cover is active the moment your transaction confirms.",
-    state: `pool.deposit({
+    desc: "Put USDC into the protected vault. Choose up to 8 weeks and pay the quoted premium upfront. Cover starts after a 12-hour wait.",
+    state: `vault.deposit({
   amount: "1000.00 USDC",
-  window: "7 days",
-  premium: "0.58 USDC"
+  cover: "up to 8 weeks"
 })
 
-// Cover active immediately
-// b_rate checkpoint: 1.0000`,
+// Premium: 1% to 3% a year
+// Cover starts after 12 hours`,
   },
   {
     n: "II",
     title: "b_rate is watched",
-    desc: "The contract records a b_rate checkpoint at deposit time. Any wallet can compare the current b_rate to that checkpoint at any time.",
-    state: `pool.getBRate({
-  id: "USDC-XLM",
-  block: "current"
-})
+    desc: "Each poke() saves a healthy b_rate as the checkpoint. Any wallet can call it, and a keeper does so every hour.",
+    state: `market.poke()
 
 // checkpoint: 1.0000
 // current:    0.9880
@@ -32,14 +28,13 @@ const steps = [
   {
     n: "III",
     title: "Anyone calls trigger()",
-    desc: "If b_rate drops 10+ bps, trigger() is public. Any wallet calls it. Settlement runs entirely on-chain. No governance vote. No committee.",
-    state: `cover.trigger({
-  pool: "USDC-XLM",
-  caller: "any wallet"
-})
+    desc: "If b_rate drops 1 bp or more, any wallet can call trigger(). Settlement runs entirely on-chain. No governance vote. No committee.",
+    state: `market.trigger()
+vault.process_losses()
 
-// Loss event #1 recorded
-// Payout claimable: +44.97 USDC`,
+// Loss recorded: -120bps
+// On 1,000 USDC covered at 90%
+// Payout claimable: +10.80 USDC`,
   },
 ];
 

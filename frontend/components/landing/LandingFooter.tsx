@@ -1,5 +1,6 @@
 "use client";
 
+import { MARKETS } from "@/lib/contracts";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -26,7 +27,7 @@ const NAV = [
     links: [
       { label: "GitHub",           href: "https://github.com/Labi-Joy/covra", external: true },
       { label: "Contracts",        href: "/app#contracts" },
-      { label: "Stellar Explorer", href: "https://stellar.expert/explorer/testnet/contract/CCMEROS5GSKJUUAGKE63PFAP6WIPV3KDVCV4IJQR6U7USBVNQ3S34ZLY", external: true },
+      { label: "Stellar Explorer", href: `https://stellar.expert/explorer/testnet/contract/${MARKETS.live.market}`, external: true },
     ],
   },
   {
