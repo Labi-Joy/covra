@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/appContext";
 import { pokeMarket, processLosses, triggerMarket } from "@/lib/txbuilder";
 import { isDeployed, MARKETS, USDC } from "@/lib/contracts";
-import { simCall } from "@/lib/chain";
+import { fetchLenderPosition, simCall } from "@/lib/chain";
 import { Address } from "@stellar/stellar-sdk";
 import { StatusDot } from "@/components/StatusDot";
 
@@ -65,7 +65,9 @@ export default function SimulatePage() {
   });
   const [tnRunning, setTnRunning] = useState(false);
   const [tnStatusMsg, setTnStatusMsg] = useState<string>("");
-  const [drillAmount, setDrillAmount] = useState("100");
+  const [drillAmount, setDrillAmount] = useState("");
+  const [drillMax, setDrillMax] = useState<number | null>(null);
+  const drillEdited = useRef(false);
 
   // ── Drill pool balances (for the Reset Pool panel)
   const [poolUsdc, setPoolUsdc] = useState<bigint | null>(null);
@@ -123,6 +125,22 @@ export default function SimulatePage() {
     return () => { if (demoTimerRef.current) clearTimeout(demoTimerRef.current); };
   }, []);
 
+  /** A loss only pays cover that was active before it, so refuse a drill that would pay this wallet nothing. */
+  async function assertCovered(requireActive: boolean) {
+    const p = await fetchLenderPosition("drill", walletAddress!);
+    const now = BigInt(Math.floor(Date.now() / 1000));
+    if (!p || p.heldB === 0n) {
+      throw new Error("You have no covered deposit on the Drill market, so this loss would pay you nothing. Deposit with cover first.");
+    }
+    if (p.coverExpiry <= now) throw new Error("Your cover has expired, so this loss would pay you nothing. Renew it on the Deposit page first.");
+    if (p.activeB > 0n) return;
+    if (p.pendingFrom > now) {
+      const at = new Date(Number(p.pendingFrom) * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      throw new Error(`Your cover starts ${at}. A loss before then would shrink your deposit and pay nothing. Come back after that.`);
+    }
+    if (requireActive) throw new Error("Your cover is not active yet. Run step 1 first: it turns your cover on.");
+  }
+
   // ── Testnet runner
   async function runTestnet() {
     if (!walletAddress || tnRunning) return;
@@ -153,11 +171,15 @@ export default function SimulatePage() {
       setTnRunning(false);
       return;
     }
-    const ok1 = await run("poke", () => pokeMarket("drill", walletAddress, sign));
+    const ok1 = await run("poke", async () => {
+      await assertCovered(false);
+      await pokeMarket("drill", walletAddress, sign);
+    });
     if (!ok1) { setTnRunning(false); return; }
 
-    const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
+    const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 0) * 10_000_000));
     const ok2 = await run("default", async () => {
+      await assertCovered(true);
       const res = await fetch("/api/drill-bad-debt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -215,10 +237,18 @@ export default function SimulatePage() {
     try {
       const poolScVal = Address.fromString(MARKETS.drill.pool).toScVal();
       const adminScVal = Address.fromString("GD2BX32C3W7K63FUDFJH4OMOZDN2MWV3VZG2UYQOMU7GJ5HFUN4DYFQW").toScVal();
-      const [pool, admin] = await Promise.all([
+      const [pool, admin, reserve] = await Promise.all([
         simCall(USDC, "balance", [poolScVal]).catch(() => 0n),
         simCall(USDC, "balance", [adminScVal]).catch(() => 0n),
+        simCall(MARKETS.drill.pool, "get_reserve", [Address.fromString(USDC).toScVal()]).catch(() => null),
       ]);
+      if (reserve) {
+        // Same limit the pool enforces: b_rate may not fall below its floor (1e9).
+        const room = BigInt(reserve.data.b_rate) - 1_000_000_000n;
+        const max = room > 0n ? Number((BigInt(reserve.data.b_supply) * room) / 1_000_000_000_000n) / 1e7 : 0;
+        setDrillMax(max);
+        if (!drillEdited.current) setDrillAmount((Math.floor(max * 50) / 100).toFixed(2));
+      }
       setPoolUsdc(BigInt(pool as string | number | bigint));
       setAdminUsdc(BigInt(admin as string | number | bigint));
     } catch {
@@ -239,7 +269,7 @@ export default function SimulatePage() {
     setRefundError(null);
     setRefundHash(null);
     try {
-      const refundRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
+      const refundRaw = BigInt(Math.floor((parseFloat(drillAmount) || 0) * 10_000_000));
       const res = await fetch("/api/refund-drill", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -340,7 +370,7 @@ export default function SimulatePage() {
                 </button>
               ) : (
                 <button
-                  onClick={() => { setMode("testnet"); if (!tnRunning && !tnSequenceDone) runTestnet(); }}
+                  onClick={() => { if (mode !== "testnet") { setMode("testnet"); return; } if (!tnRunning && !tnSequenceDone) runTestnet(); }}
                   disabled={tnRunning || tnSequenceDone}
                   style={{
                     minHeight: 48, padding: "0 24px",
@@ -351,7 +381,7 @@ export default function SimulatePage() {
                     opacity: tnRunning ? 0.6 : 1,
                   }}
                 >
-                  {tnRunning ? "Running…" : tnSequenceDone ? "Sequence done" : "Run on testnet"}
+                  {tnRunning ? "Running…" : tnSequenceDone ? "Sequence done" : mode === "testnet" ? "Run all 4 steps" : "Run on testnet"}
                 </button>
               )}
             </div>
@@ -417,7 +447,7 @@ export default function SimulatePage() {
               type="text"
               inputMode="decimal"
               value={drillAmount}
-              onChange={(e) => { const v = e.target.value; if (v === "" || /^\d*\.?\d*$/.test(v)) setDrillAmount(v); }}
+              onChange={(e) => { const v = e.target.value; if (v === "" || /^\d*\.?\d*$/.test(v)) { drillEdited.current = true; setDrillAmount(v); } }}
               style={{
                 width: 120, minHeight: 40,
                 border: "2px solid #083F3F", borderRadius: 10,
@@ -426,7 +456,7 @@ export default function SimulatePage() {
               }}
             />
             <span style={{ fontSize: 13, color: "#4A5F5F" }}>
-              This is how much bad debt gets written into the drill pool.
+              {drillMax === null ? "Reading the pool…" : `Up to ${(Math.floor(drillMax * 100) / 100).toFixed(2)} USDC can be written off now. Half is suggested.`}
             </span>
           </div>
         )}
@@ -478,7 +508,7 @@ export default function SimulatePage() {
                 }}
                 title={!adminUsdc ? "Admin has no USDC to recycle back into the pool." : ""}
               >
-                {refundRunning ? "Resetting…" : `Reset drill pool (send ${(parseFloat(drillAmount) || 100).toFixed(0)} USDC)`}
+                {refundRunning ? "Resetting…" : `Reset drill pool (send ${(parseFloat(drillAmount) || 0).toFixed(2)} USDC)`}
               </button>
               <span style={{ fontSize: 11, color: "#4A5F5F" }}>
                 Recycles admin&apos;s USDC back into the pool so you can loop step 2 again.
@@ -541,9 +571,10 @@ export default function SimulatePage() {
                       setTnErrors((p) => ({ ...p, [step.key]: null }));
                       setTnStatuses((p) => ({ ...p, [step.key]: "loading" }));
                       try {
-                        const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 100) * 10_000_000));
+                        const drillRaw = BigInt(Math.floor((parseFloat(drillAmount) || 0) * 10_000_000));
                         if (step.key === "poke") await pokeMarket("drill", walletAddress, sign);
                         else if (step.key === "default") {
+                          await assertCovered(true);
                           const res = await fetch("/api/drill-bad-debt", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },

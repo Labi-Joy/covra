@@ -126,9 +126,9 @@ Mainnet Covra would only use the Live-market shape. The drill pool exists for th
 | Contract | Address | Explorer |
 |---|---|---|
 | `drill-pool` | `CAUS6ELS...LLGDYK3VCKAK6FYWM6HE` | [view](https://stellar.expert/explorer/testnet/contract/CAUS6ELSJ74YRKDQI7KEB2ZIKDAHUC76FQNBLLGDYK3VCKAK6FYWM6HE) |
-| `market` | `CD36PGAC...MPBBHGJMEVPD5NKIYTC` | [view](https://stellar.expert/explorer/testnet/contract/CD36PGAC3LNNVCAHCY5VSG5W6NV3O5UYRW2LXYZTKKKJXQMFZ34NNHLJ) |
-| `protected-vault` | `CAF7OGYI...FUOFVGX7KCZQHZVAND` | [view](https://stellar.expert/explorer/testnet/contract/CAF7OGYIWCTQV77QZIBA3HCE43EZIAM7OVHQAHFUOFVGX7KCZQHZVAND) |
-| `underwriting-vault` | `CAU74RXD...KTJK3T2RZMOV7IKJ` | [view](https://stellar.expert/explorer/testnet/contract/CAU74RXDLP2ALW42DZ7MSRW2LRZB3MUL6SW5URVIKTJK3T2RZMOV7IKJ) |
+| `market` | `CAPE6ZXZ...KPRZIRVWYHK` | [view](https://stellar.expert/explorer/testnet/contract/CAPE6ZXZIODY2DVP2RGOJALHN7HHGLI3FB2X5SBD745R3KPRZIRVWYHK) |
+| `protected-vault` | `CBJWP5LD...BBDAD6BMVT` | [view](https://stellar.expert/explorer/testnet/contract/CBJWP5LDOVB6HU3OYXJUDR3BVEDWSGFYAYPAJH2GIK2DB4BBDAD6BMVT) |
+| `underwriting-vault` | `CCEIB2AQ...SEJ6D7CMG2ID` | [view](https://stellar.expert/explorer/testnet/contract/CCEIB2AQIT4ZDACT552B3ZKFHSV4OIHSTDRZNULZE2Y6SEJ6D7CMG2ID) |
 
 ---
 
@@ -190,7 +190,7 @@ The full deposit-default-trigger-claim flow was run end to end on Stellar Testne
 Covra is precise about what it protects against. These cases are explicitly outside scope:
 
 - Losses from liquidation (expected Blend behavior, not a default event)
-- Losses that happen before your cover activates (12-hour waiting period by design)
+- Losses that happen before your cover activates (12 hours on Live, the next full hour on Drill, then a healthy `poke()`)
 - Losses after cover expiry -- re-deposit to renew
 - Gradual rate drift below 10 basis points (rounding noise, not a real default)
 - b_rate drops from pools where it rose between the checkpoint and the drop -- only drops from the last `poke()` count

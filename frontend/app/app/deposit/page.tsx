@@ -8,6 +8,7 @@ import {
   depositUnderwriting,
   depositWithCover,
   extendCover,
+  pokeMarket,
   processLosses,
   requestUnderwritingWithdraw,
   withdrawProtected,
@@ -71,8 +72,10 @@ function ActiveCoverCard({
   const now = BigInt(nowSeconds);
   const live = lenderPosition.expiryEpoch >= currentEpoch(nowSeconds);
   const waiting = lenderPosition.pendingB > 0n && lenderPosition.pendingFrom > now;
+  // The start time alone does not activate cover: the market needs a healthy poke after it.
+  const needsPoke = lenderPosition.pendingB > 0n && !waiting;
   const value = data ? valueOf(lenderPosition.heldB, data.bRate) : 0n;
-  const status = !live ? "Cover expired" : waiting ? `Cover starts ${day(lenderPosition.pendingFrom)}` : "Cover active";
+  const status = !live ? "Cover expired" : waiting ? `Cover starts ${day(lenderPosition.pendingFrom)}` : needsPoke ? "Cover not active yet" : "Cover active";
 
   async function act(run: () => Promise<string>) {
     setBusy(true);
@@ -395,6 +398,7 @@ export default function DepositPage() {
   // ── Journey step for covered depositors ─────────────────────────────────────
   const coverPending = !!lenderPosition && lenderPosition.activeB === 0n && lenderPosition.pendingB > 0n;
   const coverActive = !!lenderPosition && lenderPosition.activeB > 0n;
+  const coverNeedsPoke = coverPending && lenderPosition!.pendingFrom <= BigInt(nowSeconds);
   const journeyStep: null | "pending" | "ready_to_simulate" | "process_needed" | "payout_ready" =
     !lenderPosition ? null :
     claimable > 0n ? "payout_ready" :
@@ -582,6 +586,20 @@ export default function DepositPage() {
       confirmLabel: "Confirm and sign",
       run: doClaim,
     });
+  }
+
+  async function handleActivate() {
+    if (!walletAddress) return;
+    setProcessing(true);
+    setDepositError(null);
+    try {
+      await pokeMarket(market, walletAddress, sign);
+      await Promise.all([refresh(), refreshWallet(walletAddress)]);
+    } catch (e) {
+      setDepositError(e instanceof Error ? e.message : "Cover could not be activated. Nothing moved.");
+    } finally {
+      setProcessing(false);
+    }
   }
 
   async function handleProcess() {
@@ -860,8 +878,10 @@ export default function DepositPage() {
                 {
                   done: journeyStep !== "pending",
                   active: journeyStep === "pending",
-                  label: "Wait for cover to activate",
-                  detail: journeyStep === "pending" && lenderPosition
+                  label: coverNeedsPoke ? "Activate your cover" : "Wait for cover to activate",
+                  detail: coverNeedsPoke
+                    ? "The waiting period is over. One transaction confirms the pool is healthy and turns your cover on. It moves no USDC."
+                    : journeyStep === "pending" && lenderPosition
                     ? `Your deposit is pending. Cover starts ${new Date(Number(lenderPosition.pendingFrom) * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}. Nothing to do yet.`
                     : "Cover is active.",
                   action: null,
@@ -923,6 +943,11 @@ export default function DepositPage() {
                   <p style={{ margin: 0, fontSize: 12, color: "#4A5F5F", lineHeight: 1.5 }} suppressHydrationWarning>
                     {s.detail}
                   </p>
+                  {i === 0 && coverNeedsPoke && (
+                    <button onClick={handleActivate} disabled={processing} style={{ ...ACT, fontSize: 13, opacity: processing ? 0.6 : 1 }}>
+                      {processing ? "Activating…" : "Activate cover"}
+                    </button>
+                  )}
                   {s.action && (
                     <a
                       href={s.action.href}
