@@ -81,7 +81,14 @@ function buildSteps(mobile: boolean): Step[] {
   ];
 }
 
-const nextPaint = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/** Wait until the step's target is on screen, for up to 2 seconds. */
+async function targetReady(step: Step) {
+  if (typeof step.element !== "function") return;
+  const until = performance.now() + 2000;
+  while (!step.element() && performance.now() < until) await nextFrame();
+}
 
 function startTour() {
   const mobile = isMobile();
@@ -89,12 +96,15 @@ function startTour() {
   const setSidebar = (open: boolean) => window.dispatchEvent(new CustomEvent(SIDEBAR_EVENT, { detail: open }));
 
   // The drawer has to be on screen before the step that points into it is drawn.
+  let latest = 0;
   const go = async (index: number) => {
+    const request = ++latest;
     if (index < 0) return;
     if (index >= steps.length) return d.destroy();
     if (mobile) {
       setSidebar(!!steps[index].inSidebar);
-      await nextPaint();
+      await targetReady(steps[index]);
+      if (request !== latest) return;
     }
     if (index === 0 && !d.isActive()) d.drive();
     else if (d.isActive()) d.moveTo(index);
@@ -115,7 +125,7 @@ function startTour() {
     steps,
     onNextClick: () => void go((d.getActiveIndex() ?? 0) + 1),
     onPrevClick: () => void go((d.getActiveIndex() ?? 0) - 1),
-    onDestroyed: () => { if (mobile) setSidebar(false); },
+    onDestroyed: () => { latest++; if (mobile) setSidebar(false); },
   });
   void go(0);
 }
