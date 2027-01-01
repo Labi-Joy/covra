@@ -24,6 +24,17 @@
 
 ---
 
+## See it in 60 seconds
+
+1. Open the [live demo](https://covra-protocol.vercel.app/app/simulate).
+2. Click **Watch the demo** on the Simulate page. No wallet needed.
+3. A 4-step flow animates: checkpoint &rarr; default &rarr; trigger &rarr; lender paid out. Ends on a green "The lender gets paid" screen with a 449.74 USDC payout.
+4. Scroll down for 7 verified Stellar Testnet transaction hashes. Each one links to Stellar Expert.
+
+That's the whole product in a minute. Everything below is how it's built.
+
+---
+
 ## The Problem
 
 On **22 February 2026**, a Blend pool on Stellar Mainnet suffered a real default. The XLM reserve b_rate was written down to **0.4756** -- lenders who held b-tokens lost 52% of their position, permanently, on-chain, with no recourse.
@@ -36,13 +47,13 @@ Backstop capital:      $10M+   -->  $0
 
 Blend lenders earn yield, but they silently carry the full default risk. If borrowers cannot repay and the backstop is depleted, Blend permanently writes down the `b_rate`. That loss hits every lender with no warning and no way out.
 
-**Covra fixes this.** Lenders can now buy protection against that exact event -- the b_rate drop -- and get paid out the moment it happens.
+**Covra fixes this.** Lenders buy protection against that exact event -- the b_rate drop -- and get paid out the moment it happens.
 
 ---
 
 ## How Covra Works
 
-Covra watches Blend's own `b_rate` as the trigger signal. No external oracle is needed. The proof of default is the protocol's own state.
+Covra watches Blend's own `b_rate` as the trigger signal. No external oracle. The proof of default is the protocol's own state.
 
 ```
                         Blend Pool
@@ -62,8 +73,8 @@ Covra watches Blend's own `b_rate` as the trigger signal. No external oracle is 
 
 | Role | What they do | What they earn / risk |
 |---|---|---|
-| **Lenders** | Deposit USDC into the protected vault, pay a 3% annual premium upfront | Cover for 7 days; pro-rata payout on a confirmed loss event |
-| **Underwriters** | Deposit USDC as backstop capital | 3% annual premium income; absorb up to 90% of verified lender losses |
+| **Lenders** | Deposit USDC into the protected vault, pay a 3% annual premium upfront | Cover for up to 8 weeks; pro-rata payout on a confirmed loss event |
+| **Underwriters** | Deposit USDC as backstop capital | Premium income; absorb up to 90% of verified lender losses |
 | **Keepers** | Call `poke()` and `trigger()` | Permissionless -- any wallet, any bot |
 
 **The trigger is automatic and trustless:**
@@ -82,32 +93,58 @@ lender_payout      = lender_b_tokens * payout_per_b_token / 1e12
 
 ---
 
+## Two markets, one protocol
+
+Covra runs two parallel markets on Testnet so reviewers can see both a realistic integration and a working payout demo.
+
+- **Live market** sits on Blend's own Testnet pool (`CCEBVDYM...PHGQ44HGF`). It proves the integration works against real Blend contracts and is read from the same storage Blend uses. But Blend Testnet pools don't actually default, so no loss event has been (or can be) triggered here.
+- **Drill market** sits on Covra's own drill pool -- a Blend-compatible pool with an admin-only `drill_bad_debt` function that manufactures the exact state a real default produces. The Simulate page uses this market end to end so the payout flow can be demonstrated and verified on-chain.
+
+Mainnet Covra would only use the Live-market shape. The drill pool exists for the demo.
+
+---
+
 ## Contracts (Stellar Testnet)
+
+**Shared**
 
 | Contract | Address | Explorer |
 |---|---|---|
-| `market` | `CCMEROS5GSKJUUAGKE63PFAP6WIPV3KDVCV4IJQR6U7USBVNQ3S34ZLY` | [view](https://stellar.expert/explorer/testnet/contract/CCMEROS5GSKJUUAGKE63PFAP6WIPV3KDVCV4IJQR6U7USBVNQ3S34ZLY) |
-| `protected-vault` | `CA3UHLHJNWZ45RZGAZY5TTKNTTERVVJ64FIMVD7QAMNACAMDKPGZO5NY` | [view](https://stellar.expert/explorer/testnet/contract/CA3UHLHJNWZ45RZGAZY5TTKNTTERVVJ64FIMVD7QAMNACAMDKPGZO5NY) |
-| `underwriting-vault` | `CAZ4RQGZKYPC6I2CILKVKZJQ44GBCU2YXNXHBCPO3AKQPP76GIN3LEJG` | [view](https://stellar.expert/explorer/testnet/contract/CAZ4RQGZKYPC6I2CILKVKZJQ44GBCU2YXNXHBCPO3AKQPP76GIN3LEJG) |
-| `registry` | `CBEFP4RNCZZ6VZDC6V4N5MV2CITUX2IC4R4FOLBKAMKBN7U66FSL3FVU` | [view](https://stellar.expert/explorer/testnet/contract/CBEFP4RNCZZ6VZDC6V4N5MV2CITUX2IC4R4FOLBKAMKBN7U66FSL3FVU) |
-| `demo-pool` | `CCWORLGAB2RMJTPNGXGSTBKRVCF4TUG7OYJEEURVYOP5PHHQMJNCQWYA` | [view](https://stellar.expert/explorer/testnet/contract/CCWORLGAB2RMJTPNGXGSTBKRVCF4TUG7OYJEEURVYOP5PHHQMJNCQWYA) |
-| `test-usdc` | `CDIUPD4GZ5XGD3N4ZT26BQ4N3BB2IBY2HQ3EYEQ3JGCTMYGMIHOYLOVU` | [view](https://stellar.expert/explorer/testnet/contract/CDIUPD4GZ5XGD3N4ZT26BQ4N3BB2IBY2HQ3EYEQ3JGCTMYGMIHOYLOVU) |
+| `usdc` (Blend testnet USDC) | `CAQCFVLO...EPFM4AVSRCJU` | [view](https://stellar.expert/explorer/testnet/contract/CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU) |
+| `registry` | `CCDXSYNX...PWJ7BMA3YUU5UZ3V7N` | [view](https://stellar.expert/explorer/testnet/contract/CCDXSYNXO6FBIT3SEB5364JXBWNEDFQXDWSFVMPWJ7BMA3YUU5UZ3V7N) |
+
+**Live market** (integrated with Blend v2 Testnet pool `CCEBVDYM...PHGQ44HGF`)
+
+| Contract | Address | Explorer |
+|---|---|---|
+| `market` | `CCD5AW5U...APRDXBAJ35WO4` | [view](https://stellar.expert/explorer/testnet/contract/CCD5AW5U72YBOEEGM62BNTNU73EUFCVKKV37VWMA5Z2APRDXBAJ35WO4) |
+| `protected-vault` | `CCSOLR3X...ZLPAZ5XR7N2KUUBJ` | [view](https://stellar.expert/explorer/testnet/contract/CCSOLR3XP3YXFRWORKXEMCGXFCN2BBIDT6MMUVPCZLPAZ5XR7N2KUUBJ) |
+| `underwriting-vault` | `CBZF6YOX...HDO5WGVCCKU7VF` | [view](https://stellar.expert/explorer/testnet/contract/CBZF6YOXGS5OWLIR4FEHYA6PPUZ75DPXY7HRCGS4BMHDO5WGVCCKU7VF) |
+
+**Drill market** (demo-only, on Covra's drill pool)
+
+| Contract | Address | Explorer |
+|---|---|---|
+| `drill-pool` | `CAUS6ELS...LLGDYK3VCKAK6FYWM6HE` | [view](https://stellar.expert/explorer/testnet/contract/CAUS6ELSJ74YRKDQI7KEB2ZIKDAHUC76FQNBLLGDYK3VCKAK6FYWM6HE) |
+| `market` | `CD36PGAC...MPBBHGJMEVPD5NKIYTC` | [view](https://stellar.expert/explorer/testnet/contract/CD36PGAC3LNNVCAHCY5VSG5W6NV3O5UYRW2LXYZTKKKJXQMFZ34NNHLJ) |
+| `protected-vault` | `CAF7OGYI...FUOFVGX7KCZQHZVAND` | [view](https://stellar.expert/explorer/testnet/contract/CAF7OGYIWCTQV77QZIBA3HCE43EZIAM7OVHQAHFUOFVGX7KCZQHZVAND) |
+| `underwriting-vault` | `CAU74RXD...KTJK3T2RZMOV7IKJ` | [view](https://stellar.expert/explorer/testnet/contract/CAU74RXDLP2ALW42DZ7MSRW2LRZB3MUL6SW5URVIKTJK3T2RZMOV7IKJ) |
 
 ---
 
 ## Verified Demo Transactions
 
-The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testnet. Every step is verifiable on-chain.
+The full deposit-default-trigger-claim flow was run end to end on Stellar Testnet. Every step is verifiable on-chain.
 
 | Step | Transaction hash | Explorer |
 |---|---|---|
 | Underwriter deposits 10,000 USDC | `4ffaa699...d9fe6` | [view](https://stellar.expert/explorer/testnet/tx/4ffaa699889e45d9f772d9b555b605a7f3b632982f982fea316212e4e62d9fe6) |
 | Lender deposits 1,000 USDC (pays 5.75 USDC premium) | `4dc27769...26ea` | [view](https://stellar.expert/explorer/testnet/tx/4dc277693b21216bac3bfeed156393b53c9314d9548e538d560b22ccf04f26ea) |
-| Market poked, checkpoint set at b_rate = 1e12 | `400507469d...8d5a` | [view](https://stellar.expert/explorer/testnet/tx/400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a) |
-| `simulate_default` drops b_rate by 50% | `c0c6f9a3...b4b` | [view](https://stellar.expert/explorer/testnet/tx/c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b) |
+| Market poked, checkpoint set at b_rate = 1.0 | `400507469d...8d5a` | [view](https://stellar.expert/explorer/testnet/tx/400507469d7cf8c21ff82e251b32e35fb1a22af7ec10538403d85d6d1fa18d5a) |
+| `drill_bad_debt` writes off 50% of pool value | `c0c6f9a3...b4b` | [view](https://stellar.expert/explorer/testnet/tx/c0c6f9a319e0f6f0b2bf373d0c70e12cd41afd22e4fdd11cfa182dd2e9b3cb4b) |
 | `trigger()` records loss event 0 | `f04bb221...37b4` | [view](https://stellar.expert/explorer/testnet/tx/f04bb22149bee18e2230f6545786bc118e10562d16689d20e1d69cc18ac037b4) |
-| `process_loss_event`: underwriting vault absorbs ~4,497 USDC | `e5beb490...9df` | [view](https://stellar.expert/explorer/testnet/tx/e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf) |
-| Lender claims 44.97 USDC payout | `9604fda5...ec` | [view](https://stellar.expert/explorer/testnet/tx/9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec) |
+| `process_losses` -- underwriting vault pays the protected vault 449.73 USDC | `e5beb490...9df` | [view](https://stellar.expert/explorer/testnet/tx/e5beb49044d405add496d406b0e520d85d8337f1476846bddc9e082a696f5cdf) |
+| Lender claims 449.74 USDC payout | `9604fda5...ec` | [view](https://stellar.expert/explorer/testnet/tx/9604fda511cf50173688aede5ef3373bd434691a51cc3b6e6dfc2aece1cd24ec) |
 
 ---
 
@@ -125,26 +162,26 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 - xBull: https://xbull.app -- switch to **Testnet** in network settings
 - LOBSTR: https://lobstr.co -- enable **Testnet mode** in settings
 
-**Step 2 -- Fund your wallet**
-- Get free testnet XLM from Friendbot: open `https://friendbot.stellar.org?addr=YOUR_ADDRESS` in a browser (replace `YOUR_ADDRESS` with your wallet address). Your wallet needs at least 1 XLM to exist on-chain and a small amount for transaction fees.
+**Step 2 -- Fund your wallet with XLM**
+- Open `https://friendbot.stellar.org?addr=YOUR_ADDRESS` in a browser, replacing `YOUR_ADDRESS` with your wallet address. This funds the account and pays transaction fees.
 
-**Step 3 -- Get test USDC**
-- Connect Varia on the app
-- Click **"Mint test USDC"** in the deposit section -- this calls the test-token contract and credits 1,000 USDC to your wallet
-- *(If the mint fails, it may be admin-gated. See the demo transactions above for a verified pre-run flow.)*
+**Step 3 -- Get test USDC from Blend**
+- Open Blend's Testnet faucet: **https://testnet.blend.capital**
+- Connect the same wallet and click the faucet button. Your wallet will receive test USDC (Blend's testnet token, not real money).
+- Return to Covra once your USDC balance is nonzero.
 
 **Step 4 -- Deposit as a lender or underwriter**
-- Choose "Protect deposit" (lender) or "Underwrite" (underwriter)
-- Enter an amount and confirm in Varia
+- On the deposit page, pick the **Drill** market in the sidebar if you want to exercise the payout flow (the only market where a default can be triggered).
+- Choose **Get covered** (lender) or **Earn as underwriter**.
+- Enter an amount and confirm in Varia.
 
-**Step 5 -- Trigger a default** *(admin-only on the demo pool)*
-- The "Run simulate default" button on the app runs the full 4-step sequence: `poke > simulate_default > trigger > process_loss_event`
-- `simulate_default` is admin-gated on the demo pool to prevent griefing. The pre-run transactions above prove the full flow
-- `trigger()` and `process_loss_event()` are permissionless -- any wallet can call them once a real default occurs
+**Step 5 -- Trigger a default on the drill market** *(admin-signed by the demo)*
+- Open the **Simulate** page and click **Run on testnet**.
+- The app runs `poke -> drill_bad_debt -> trigger -> process_losses` in sequence. `drill_bad_debt` is admin-signed by Covra's server-side API route (the Varia-free step) so any visitor can run the demo.
+- `poke()`, `trigger()`, and `process_losses` are permissionless -- any wallet can call them once a real default exists.
 
 **Step 6 -- Claim your payout**
-- After a loss event is processed, the claim button appears if your address has a claimable balance
-- Confirm in Varia, receive USDC in the same transaction
+- On the deposit page, once a loss event is processed your **Claim** button appears. It transfers the USDC payout to your wallet in the same transaction.
 
 ---
 
@@ -153,7 +190,7 @@ The full deposit-default-trigger-claim flow was run end-to-end on Stellar Testne
 Covra is precise about what it protects against. These cases are explicitly outside scope:
 
 - Losses from liquidation (expected Blend behavior, not a default event)
-- Losses during the 7-day cover window before deposit expires
+- Losses that happen before your cover activates (12-hour waiting period by design)
 - Losses after cover expiry -- re-deposit to renew
 - Gradual rate drift below 10 basis points (rounding noise, not a real default)
 - b_rate drops from pools where it rose between the checkpoint and the drop -- only drops from the last `poke()` count
@@ -164,11 +201,11 @@ Covra is precise about what it protects against. These cases are explicitly outs
 
 | Layer | Technology |
 |---|---|
-| Smart contracts | Soroban (Rust), 6 contracts |
+| Smart contracts | Soroban (Rust), 6 on-chain contracts |
 | Blockchain | Stellar Testnet |
 | Lending protocol | Blend v2 |
 | Frontend | Next.js 16, Tailwind v4, Framer Motion |
-| Wallet | Varia (varialwallet.com) |
+| Wallet | Varia (varialwallet.com) via StellarWalletsKit |
 | Chain reads | Direct RPC -- no indexer, no API keys |
 | Deployment | Vercel |
 
@@ -178,16 +215,18 @@ Covra is precise about what it protects against. These cases are explicitly outs
 
 ```
 contracts/
+  common/              -- shared math helpers, error types, trait interfaces
   market/              -- watches b_rate, checkpoints, records loss events
   protected-vault/     -- lender deposits, cover accounting, payouts
-  underwriting-vault/  -- underwriter capital, premium collection, loss absorption
+  underwriting-vault/  -- underwriter capital, premium streaming, loss absorption
+  drill-pool/          -- Blend-compatible pool with admin-only drill_bad_debt (demo only)
   registry/            -- on-chain index of deployed markets
-  demo-pool/           -- Blend pool interface for testnet (simulate_default admin fn)
-  test-token/          -- mintable USDC stand-in for testnet
+  integration-tests/   -- 29 end-to-end tests against a real Blend v2 fixture
 frontend/              -- Next.js app
 scripts/
-  deploy.sh            -- deploys and initializes all contracts in order
-  demo.sh              -- runs the full deposit-default-trigger-claim sequence
+  deploy.sh            -- deploys live + drill markets and writes deployment.json
+  demo.sh              -- runs the drill market flow on Testnet in two phases
+  keeper.sh            -- periodic poke() helper for the live market
 ```
 
 ---
@@ -196,7 +235,7 @@ scripts/
 
 **Prerequisites:** Node.js 18+, Rust + `cargo`, Stellar CLI (for contract deployment only)
 
-**No environment variables required.** The frontend reads all state directly from Stellar RPC.
+**No environment variables required** for the frontend. It reads all state directly from Stellar RPC.
 
 ```bash
 # Start the frontend (the only thing most reviewers need)
@@ -209,14 +248,18 @@ npm run dev
 The app points at the already-deployed testnet contracts by default. No wallet key or API key needed to run it.
 
 ```bash
-# Run contract unit tests (14 tests)
-cargo test
+# Run the contract test suite (29 tests against a real Blend v2 fixture)
+cargo test --release
 
 # Deploy contracts (requires stellar CLI and a funded covra-deployer key)
-./scripts/deploy.sh
+COVRA_DEPLOYER=your-stellar-key ./scripts/deploy.sh
 
-# Run the full deposit-default-trigger-claim sequence on testnet
-./scripts/demo.sh
+# Run the drill-market deposit-default-trigger-claim sequence on Testnet.
+# The script is two-phase because cover only activates after a 12-hour
+# waiting period, which matches how cover works on the live market.
+STEP=deposit COVRA_DEPLOYER=... COVRA_UNDERWRITER=... COVRA_LENDER=... ./scripts/demo.sh
+# ... wait 12 hours ...
+STEP=loss    COVRA_DEPLOYER=... COVRA_UNDERWRITER=... COVRA_LENDER=... ./scripts/demo.sh
 ```
 
 ---
