@@ -127,6 +127,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // Auto-run the driver.js tour once on the user's first visit to any app page.
+  // Slight delay so the first paint is complete and the highlighted elements
+  // are in the DOM before driver tries to anchor to them.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      import("@/lib/tour").then(({ runTour }) => runTour(false));
+    }, 900);
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     if (walletAddress) refreshWallet(walletAddress);
   }, [walletAddress, refreshWallet]);

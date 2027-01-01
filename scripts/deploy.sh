@@ -22,7 +22,12 @@ USDC="CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
 
 MARKET_PARAMS='{"min_loss":"100000000","min_backstop_threshold":"12500000","max_backstop_queue":"3000000"}'
 UNDERWRITING_PARAMS='{"cooldown":604800,"window":172800}'
-PROTECTED_PARAMS='{"coverage_bps":"9000","waiting":43200,"max_epochs_ahead":8,"max_util":"8000000","curve":{"f0":"100","fk":"300","fmax":"2000","uk":"8000000"}}'
+# Live market uses the real 12-hour waiting period (anti-adverse-selection).
+LIVE_PROTECTED_PARAMS='{"coverage_bps":"9000","waiting":43200,"max_epochs_ahead":8,"max_util":"8000000","curve":{"f0":"100","fk":"300","fmax":"2000","uk":"8000000"}}'
+# Drill market uses waiting=0 so reviewers can test the full payout flow
+# end-to-end in minutes instead of hours. The contract still ceils the cover
+# start to the next full hour, so worst-case wait is ~60 minutes.
+DRILL_PROTECTED_PARAMS='{"coverage_bps":"9000","waiting":0,"max_epochs_ahead":8,"max_util":"8000000","curve":{"f0":"100","fk":"300","fmax":"2000","uk":"8000000"}}'
 
 stellar contract build
 
@@ -37,21 +42,21 @@ invoke() {
 }
 
 market_set() {
-  local pool="$1" backstop="$2"
+  local pool="$1" backstop="$2" pv_params="$3"
   local market uv pv
   market=$(deploy market --pool "$pool" --asset "$USDC" --backstop "$backstop" --params "$MARKET_PARAMS")
   uv=$(deploy underwriting_vault --admin "$ADMIN" --asset "$USDC" --market "$market" --params "$UNDERWRITING_PARAMS")
-  pv=$(deploy protected_vault --admin "$ADMIN" --asset "$USDC" --market "$market" --pool "$pool" --underwriting "$uv" --params "$PROTECTED_PARAMS")
+  pv=$(deploy protected_vault --admin "$ADMIN" --asset "$USDC" --market "$market" --pool "$pool" --underwriting "$uv" --params "$pv_params")
   invoke "$uv" set_protected_vault --protected "$pv" >/dev/null
   echo "$market $uv $pv"
 }
 
 echo "Live market on Blend TestnetV2"
-read -r LIVE_MARKET LIVE_UV LIVE_PV <<<"$(market_set "$BLEND_POOL" "$BLEND_BACKSTOP")"
+read -r LIVE_MARKET LIVE_UV LIVE_PV <<<"$(market_set "$BLEND_POOL" "$BLEND_BACKSTOP" "$LIVE_PROTECTED_PARAMS")"
 
 echo "Drill market on Covra's drill pool"
 DRILL_POOL=$(deploy drill_pool --admin "$ADMIN" --asset "$USDC")
-read -r DRILL_MARKET DRILL_UV DRILL_PV <<<"$(market_set "$DRILL_POOL" "$DRILL_POOL")"
+read -r DRILL_MARKET DRILL_UV DRILL_PV <<<"$(market_set "$DRILL_POOL" "$DRILL_POOL" "$DRILL_PROTECTED_PARAMS")"
 
 REGISTRY=$(deploy registry --admin "$ADMIN")
 entry() {

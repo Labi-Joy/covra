@@ -46,13 +46,13 @@ export interface MarketParams {
 
 export const MARKET_PARAMS: Record<MarketKind, MarketParams> = {
   live: {
-    coverStartsLabel: "Cover starts 1 hour after you deposit.",
+    coverStartsLabel: "Cover starts 12 hours after you deposit, rounded up to the next full hour. This is the real anti-adverse-selection waiting period.",
     withdrawLabel: "Withdraw after a 7-day cooldown, within a 2-day window, while no warning signal is on and your capital is not backing live cover.",
     cooldownLabel: "7-day cooldown · 2-day window",
   },
   drill: {
-    coverStartsLabel: "Cover starts at the top of the next full hour (up to 60 minutes). This market is for testing: cooldowns and waiting times are shortened.",
-    withdrawLabel: "Withdraw after a 60-second cooldown, within a 2-minute window. Shortened for testing.",
-    cooldownLabel: "60-second cooldown · 2-minute window",
+    coverStartsLabel: "Cover starts at the top of the next full hour (0-60 minutes from deposit). Drill shortens the real 12-hour waiting period so reviewers can see the full payout flow in minutes.",
+    withdrawLabel: "Withdraw after a 7-day cooldown, within a 2-day window, once there's no pending loss. Same rules as the live market.",
+    cooldownLabel: "7-day cooldown · 2-day window",
   },
 };

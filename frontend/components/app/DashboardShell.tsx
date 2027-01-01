@@ -64,7 +64,7 @@ const PAGE_TITLES: Record<string, string> = {
 function MarketToggle() {
   const market = useMarketChoice();
   return (
-    <div className="px-4 pb-5">
+    <div className="px-4 pb-5" data-tour="market-toggle">
       <p className="text-[11px] font-sans uppercase tracking-widest mb-2 px-1" style={{ color: "rgba(246,231,200,0.4)" }}>
         Market
       </p>
@@ -128,7 +128,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
             {NAV_ITEMS.map((item) => {
               const isActive = pathname === item.href;
               return (
-                <li key={item.href}>
+                <li key={item.href} data-tour={`nav-${item.href.split("/").pop() || "dashboard"}`}>
                   <Link
                     href={item.href}
                     onClick={onClose}
@@ -169,6 +169,33 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
 
         {/* Market toggle */}
         <MarketToggle />
+
+        {/* Take the tour */}
+        <div className="px-4 pb-5">
+          <button
+            onClick={async () => {
+              const { runTour } = await import("@/lib/tour");
+              runTour(true);
+            }}
+            className="w-full flex items-center justify-center gap-2 text-[12px] font-sans font-medium py-2 rounded-lg transition-all"
+            style={{ color: "rgba(246,231,200,0.6)", background: "rgba(246,231,200,0.05)" }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.color = "#F6E7C8";
+              (e.currentTarget as HTMLElement).style.background = "rgba(246,231,200,0.1)";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.color = "rgba(246,231,200,0.6)";
+              (e.currentTarget as HTMLElement).style.background = "rgba(246,231,200,0.05)";
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            Take the tour
+          </button>
+        </div>
 
         {/* Spacer */}
         <div className="flex-1" />
@@ -286,6 +313,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
             {walletAddress ? "Testnet" : "Sample data · Testnet"}
           </span>
           <button
+            data-tour="wallet-connect"
             onClick={() => walletAddress ? setShowDisconnect(true) : handleConnect()}
             className="flex items-center gap-1.5 text-[13px] font-sans font-bold px-4 py-2 rounded-xl border transition-all"
             style={{ borderColor: "rgba(17,17,16,0.15)", color: "#111110", background: "#fff" }}

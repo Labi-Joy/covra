@@ -249,6 +249,12 @@ export default function DepositPage() {
       addr: "CBOBAIDW7YW3FWJ6GDPWVRWNICAHYCGBYVGQ6VCKCOKNUNT43XMTFKMI",
       status: "stranded" as const,
     },
+    {
+      // Previous drill PV (waiting=12h). Replaced by waiting=0 drill so judges
+      // can test the payout flow end-to-end in minutes.
+      addr: "CAF7OGYIWCTQV77QZIBA3HCE43EZIAM7OVHQAHFUOFVGX7KCZQHZVAND",
+      status: "recoverable" as const,
+    },
   ];
   const [legacyBTokens, setLegacyBTokens] = useState<bigint | null>(null);
   const [legacyPv, setLegacyPv] = useState<(typeof LEGACY_DRILL_PVS)[number] | null>(null);
@@ -429,8 +435,30 @@ export default function DepositPage() {
   const step2Done = xlmBalance > 0;
   const step3Done = usdcBalance > 0n;
   const allSetupDone = step1Done && step2Done && step3Done;
-  const showGuide = !allSetupDone && !(walletAddress && walletDataLoading);
   const nextStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
+
+  // Keep the guide visible with all steps green for ~4s after completion so the
+  // user sees their progress confirmed instead of the panel snapping away.
+  const [keepGuideUntil, setKeepGuideUntil] = useState<number>(0);
+  useEffect(() => {
+    if (allSetupDone) setKeepGuideUntil(Date.now() + 4000);
+  }, [allSetupDone]);
+  const nowMs = useNow() * 1000;
+  const showGuide = !(walletAddress && walletDataLoading)
+    && (!allSetupDone || nowMs < keepGuideUntil);
+
+  // When the user returns from the Blend faucet tab, auto-refresh the USDC
+  // balance so they don't have to hit reload to see their funds arrived.
+  useEffect(() => {
+    if (!walletAddress) return;
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        refreshWallet(walletAddress);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [walletAddress, refreshWallet]);
 
   const friendbotUrl = walletAddress
     ? `https://friendbot.stellar.org/?addr=${walletAddress}`
@@ -701,8 +729,12 @@ export default function DepositPage() {
         {showGuide && (
           <section style={{ background: "#083F3F", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#F2E0BC" }}>Don&apos;t know where to start?</h2>
-              <span style={{ fontSize: 14, color: "rgba(242,224,188,0.65)" }}>Almost there. Finish the next step.</span>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: allSetupDone ? "#6EE7B7" : "#F2E0BC" }}>
+                {allSetupDone ? "You're all set. Deposit below." : "Don't know where to start?"}
+              </h2>
+              <span style={{ fontSize: 14, color: "rgba(242,224,188,0.65)" }}>
+                {allSetupDone ? "Wallet connected, XLM funded, USDC in hand. Pick cover or underwriting." : "Almost there. Finish the next step."}
+              </span>
             </div>
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 10 }}>
 
