@@ -103,8 +103,8 @@ export function ConfirmSignModal({
             disabled={confirmDisabled}
             className="flex-1 py-2.5 rounded-xl text-sm font-bold"
             style={{
-              background: destructive ? "#F3521B" : "#083F3F",
-              color: destructive ? "#F2E0BC" : "#F6E7C8",
+              background: "#F3521B",
+              color: "#F2E0BC",
               opacity: confirmDisabled ? 0.5 : 1,
               cursor: confirmDisabled ? "default" : "pointer",
             }}
