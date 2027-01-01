@@ -18,6 +18,7 @@ import { currentEpoch, fetchQuote, LenderPosition, Quote, UnderwriterPosition, v
 import { fmt2 } from "@/lib/formatters";
 import { useNow } from "@/lib/useNow";
 import { BLEND_FAUCET_URL, MARKET_PARAMS, MAX_WEEKS_AHEAD, MarketKind } from "@/lib/contracts";
+import { ConfirmSignModal, ConfirmLine } from "@/components/app/ConfirmSignModal";
 
 // ── Shared button styles ──────────────────────────────────────────────────────
 
@@ -197,6 +198,43 @@ export default function DepositPage() {
     refreshWallet,
   } = useApp();
 
+  // ── Cross-market presence: flag positions the user has on the OTHER market ─
+  // so a user who's looking at Drill but deposited on Live (or vice versa) doesn't
+  // think their money vanished.
+  const [otherMarketInfo, setOtherMarketInfo] = useState<{
+    market: MarketKind;
+    uwShares: bigint;
+    heldB: bigint;
+  } | null>(null);
+  useEffect(() => {
+    if (!walletAddress) { setOtherMarketInfo(null); return; }
+    let cancelled = false;
+    const other: MarketKind = market === "drill" ? "live" : "drill";
+    (async () => {
+      try {
+        const { Address } = await import("@stellar/stellar-sdk");
+        const { simCall } = await import("@/lib/chain");
+        const { MARKETS } = await import("@/lib/contracts");
+        const who = Address.fromString(walletAddress).toScVal();
+        const [shares, pos] = await Promise.all([
+          simCall(MARKETS[other].underwriting, "shares", [who]).catch(() => 0n),
+          simCall(MARKETS[other].protected, "position", [who]).catch(() => null),
+        ]);
+        if (cancelled) return;
+        const uwShares = BigInt((shares as string | number | bigint) ?? 0);
+        const heldB = pos
+          ? BigInt(((pos as Record<string, unknown>).active_b as string | number | bigint) ?? 0)
+            + BigInt(((pos as Record<string, unknown>).pending_b as string | number | bigint) ?? 0)
+          : 0n;
+        if (uwShares > 0n || heldB > 0n) setOtherMarketInfo({ market: other, uwShares, heldB });
+        else setOtherMarketInfo(null);
+      } catch {
+        if (!cancelled) setOtherMarketInfo(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [walletAddress, market]);
+
   // ── Legacy recovery ─────────────────────────────────────────────────────────
   // Each legacy drill PV address a user may have deposited into before a redeploy.
   //  - recoverable: the pool still functions; the UI can call withdraw to return funds.
@@ -302,6 +340,17 @@ export default function DepositPage() {
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositTxHash, setDepositTxHash] = useState<string | null>(null);
   const [depositError, setDepositError] = useState<string | null>(null);
+  // Pre-sign confirmation modal state. Any user-initiated signed action opens
+  // this first; on Confirm we actually dispatch the underlying work that calls
+  // the wallet. Cancel means no wallet prompt happens at all.
+  const [confirm, setConfirm] = useState<null | {
+    title: string;
+    description?: string;
+    lines: ConfirmLine[];
+    confirmLabel?: string;
+    destructive?: boolean;
+    run: () => Promise<void> | void;
+  }>(null);
   const [weeks, setWeeks] = useState(market === "drill" ? 1 : 4);
   const [quoted, setQuoted] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
   const [processing, setProcessing] = useState(false);
@@ -406,7 +455,7 @@ export default function DepositPage() {
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
-  async function handleDeposit() {
+  async function doDeposit() {
     if (!walletAddress || depositAmountRaw === 0n) return;
     setDepositLoading(true);
     setDepositError(null);
@@ -424,14 +473,66 @@ export default function DepositPage() {
     }
   }
 
-  async function handleClaim() {
+  function handleDeposit() {
+    if (!walletAddress || depositAmountRaw === 0n) return;
+    const amountStr = `${(Number(depositAmountRaw) / 1e7).toFixed(2)} USDC`;
+    const premiumStr = quoted?.quote ? `${(Number(quoted.quote.premium) / 1e7).toFixed(4)} USDC` : "—";
+    const totalStr = quoted?.quote
+      ? `${((Number(depositAmountRaw) + Number(quoted.quote.premium)) / 1e7).toFixed(2)} USDC`
+      : amountStr;
+    const marketLabel = market === "drill" ? "Drill (testnet-only)" : "Live (Blend testnet)";
+
+    const lines: ConfirmLine[] = tab === "protect"
+      ? [
+          { label: "Action", value: "Deposit with cover" },
+          { label: "Market", value: marketLabel },
+          { label: "Deposit", value: amountStr, highlight: true },
+          { label: "Premium", value: premiumStr },
+          { label: "You pay today", value: totalStr, highlight: true },
+          { label: "Cover through", value: quoted?.quote ? new Date(Number(quoted.quote.coverEnds) * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—" },
+        ]
+      : [
+          { label: "Action", value: "Deposit as underwriter" },
+          { label: "Market", value: marketLabel },
+          { label: "Deposit", value: amountStr, highlight: true },
+          { label: "Locked for", value: MARKET_PARAMS[market].cooldownLabel },
+          { label: "Role", value: "You earn premium in exchange for covering losses" },
+        ];
+
+    setConfirm({
+      title: tab === "protect" ? "Confirm: Deposit with cover" : "Confirm: Deposit as underwriter",
+      description: tab === "protect"
+        ? "You're about to lock funds into the protected vault and pay the quoted premium upfront."
+        : "You're about to lock funds into the underwriting vault. This capital absorbs losses if a covered default happens.",
+      lines,
+      confirmLabel: "Confirm and sign",
+      run: doDeposit,
+    });
+  }
+
+  async function doClaim() {
     if (!walletAddress) return;
     try {
       await claimPayout(market, walletAddress, sign);
       await refreshWallet(walletAddress);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "The claim did not go through. Nothing moved.");
+      setDepositError(e instanceof Error ? e.message : "The claim did not go through. Nothing moved.");
     }
+  }
+
+  function handleClaim() {
+    if (!walletAddress) return;
+    setConfirm({
+      title: "Confirm: Claim payout",
+      description: "Transfers your accrued payout from the protected vault to your wallet.",
+      lines: [
+        { label: "Action", value: "Claim" },
+        { label: "Market", value: market === "drill" ? "Drill" : "Live" },
+        { label: "Amount", value: `${fmt2(claimable)} USDC`, highlight: true },
+      ],
+      confirmLabel: "Confirm and sign",
+      run: doClaim,
+    });
   }
 
   async function handleProcess() {
@@ -474,6 +575,53 @@ export default function DepositPage() {
   return (
     <div className="px-8 lg:px-12 py-10" style={{ color: "#0B2323", overflowX: "hidden" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+
+        {/* ── Cross-market position alert ────────────────────────────────── */}
+        {otherMarketInfo && (
+          <section
+            style={{
+              background: "#F4FBF9",
+              border: "1px solid #0D7170",
+              borderRadius: 16,
+              padding: 14,
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <b style={{ color: "#083F3F", fontWeight: 700 }}>
+                You have a position on the {otherMarketInfo.market === "drill" ? "Drill" : "Live"} market.
+              </b>
+              <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
+                {otherMarketInfo.uwShares > 0n && "Underwriter shares here. "}
+                {otherMarketInfo.heldB > 0n && "Protected deposit here. "}
+                Switch markets in the sidebar to manage it.
+              </span>
+            </div>
+            <button
+              onClick={async () => {
+                const { chooseMarket } = await import("@/lib/marketChoice");
+                chooseMarket(otherMarketInfo.market);
+              }}
+              className="transition-all hover:opacity-90"
+              style={{
+                minHeight: 36,
+                padding: "0 14px",
+                background: "#0D7170",
+                color: "#F6E7C8",
+                border: 0,
+                borderRadius: 10,
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              Switch to {otherMarketInfo.market === "drill" ? "Drill" : "Live"}
+            </button>
+          </section>
+        )}
 
         {/* ── Legacy recovery banner ─────────────────────────────────────── */}
         {walletAddress && (() => {
@@ -1056,6 +1204,21 @@ export default function DepositPage() {
         </div>
 
       </div>
+
+      <ConfirmSignModal
+        open={confirm !== null}
+        title={confirm?.title ?? ""}
+        description={confirm?.description}
+        lines={confirm?.lines ?? []}
+        confirmLabel={confirm?.confirmLabel}
+        destructive={confirm?.destructive}
+        onConfirm={async () => {
+          const c = confirm;
+          setConfirm(null);
+          if (c) await c.run();
+        }}
+        onCancel={() => setConfirm(null)}
+      />
     </div>
   );
 }
