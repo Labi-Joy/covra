@@ -265,13 +265,12 @@ export interface ActivityEvent {
   legacy?: boolean;
 }
 
-// Soroban public testnet RPC retention is roughly 17k-20k ledgers (~24 hours).
-// Querying further back silently returns zero events instead of erroring, so we stay
-// inside the retention window.
-const ACTIVITY_LEDGERS = 17_000;
+// The public RPC keeps about 7 days of events but scans at most 10,000 ledgers per request, oldest first.
+// A longer range in one request silently leaves out the newest events, so the range is read in chunks.
+const CHUNK_LEDGERS = 10_000;
+const ACTIVITY_CHUNKS = 6; // about 3.5 days
 
-// Previous drill market deploys. Their events still live in the public RPC window
-// (~6 days) and we surface them on the activity page with a "Legacy deploy" badge so
+// Previous drill market deploys. While the RPC still has their events we surface them on the activity page with a "Legacy deploy" badge so
 // users can see the historical work without pretending those contracts are live.
 export const LEGACY_DRILL_SETS: Array<{ market: string; protected: string; underwriting: string }> = [
   {
@@ -320,50 +319,33 @@ function describe(topics: unknown[], value: unknown): Omit<ActivityEvent, "id" |
   }
 }
 
-/** Covra's own contract events from the last ~6 days that public RPC still keeps. */
+/** Covra's own contract events from the last few days, newest first. */
 export async function fetchRecentActivity(kind: MarketKind): Promise<ActivityEvent[]> {
   const m = MARKETS[kind];
-  const latest = await server.getLatestLedger();
-  const startLedger = Math.max(1, latest.sequence - ACTIVITY_LEDGERS);
+  const current = [m.market, m.protected, m.underwriting];
+  // Only Drill was ever redeployed.
+  const legacySets = kind === "drill" ? LEGACY_DRILL_SETS.map((l) => [l.market, l.protected, l.underwriting]) : [];
+  const filters = [current, ...legacySets].map((contractIds) => ({ type: "contract" as const, contractIds }));
 
-  // Current deploy events.
-  const fetchSet = async (
-    ids: string[],
-    legacy: boolean,
-  ): Promise<ActivityEvent[]> => {
-    const res = await server.getEvents({
-      startLedger,
-      filters: [{ type: "contract", contractIds: ids }],
-      limit: 200,
+  const end = (await server.getLatestLedger()).sequence + 1;
+  const pages = await Promise.all(
+    Array.from({ length: ACTIVITY_CHUNKS }, (_, i) => {
+      const endLedger = end - i * CHUNK_LEDGERS;
+      return server.getEvents({ startLedger: Math.max(1, endLedger - CHUNK_LEDGERS), endLedger, filters, limit: 1000 });
+    }),
+  );
+
+  const out: ActivityEvent[] = [];
+  for (const ev of pages.flatMap((p) => p.events)) {
+    const described = describe(ev.topic.map((t) => scValToNative(t)), scValToNative(ev.value));
+    if (!described) continue;
+    out.push({
+      id: ev.id,
+      txHash: ev.txHash,
+      ts: Math.floor(new Date(ev.ledgerClosedAt).getTime() / 1000),
+      ...described,
+      ...(current.includes(ev.contractId?.toString() ?? "") ? {} : { legacy: true }),
     });
-    const out: ActivityEvent[] = [];
-    for (const ev of res.events) {
-      const topics = ev.topic.map((t) => scValToNative(t));
-      const described = describe(topics, scValToNative(ev.value));
-      if (!described) continue;
-      const base: ActivityEvent = {
-        id: ev.id,
-        txHash: ev.txHash,
-        ts: Math.floor(new Date(ev.ledgerClosedAt).getTime() / 1000),
-        ...described,
-      };
-      out.push(legacy ? { ...base, legacy: true } : base);
-    }
-    return out;
-  };
-
-  const sets: Array<Promise<ActivityEvent[]>> = [
-    fetchSet([m.market, m.protected, m.underwriting], false),
-  ];
-  // Only drill has legacy deploys worth surfacing. The live market uses Blend's own
-  // pool which we have not redeployed.
-  if (kind === "drill") {
-    for (const legacy of LEGACY_DRILL_SETS) {
-      sets.push(fetchSet([legacy.market, legacy.protected, legacy.underwriting], true));
-    }
   }
-
-  const all = (await Promise.all(sets)).flat();
-  // Newest first.
-  return all.sort((a, b) => b.ts - a.ts);
+  return out.sort((a, b) => b.ts - a.ts || (a.id < b.id ? 1 : -1));
 }

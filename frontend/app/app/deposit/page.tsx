@@ -18,7 +18,7 @@ import {
 import { currentEpoch, fetchQuote, fetchRecentActivity, LEGACY_DRILL_SETS, LenderPosition, Quote, UnderwriterPosition, valueOf } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
 import { useNow } from "@/lib/useNow";
-import { BLEND_FAUCET_URL, MARKET_PARAMS, MAX_WEEKS_AHEAD, MarketKind } from "@/lib/contracts";
+import { BLEND_FAUCET_URL, MARKETS, MARKET_PARAMS, MAX_WEEKS_AHEAD, MarketKind } from "@/lib/contracts";
 import { LegacyUnderwriting } from "@/components/app/LegacyUnderwriting";
 import { ConfirmSignModal, ConfirmLine } from "@/components/app/ConfirmSignModal";
 
@@ -409,7 +409,11 @@ export default function DepositPage() {
     (walletAddress ? fetchRecentActivity(market) : Promise.resolve([]))
       .then((evs) => {
         const claim = evs.find((e) => e.kind === "claim" && !e.legacy && e.participant === walletAddress);
-        if (!cancelled) setLastPayout(claim ? claim.label.replace(" payout claimed", "") : null);
+        // Events expire from the RPC after a few days, so remember the last one seen.
+        const key = `covra:paid:${MARKETS[market].protected}:${walletAddress}`;
+        const label = claim ? `${parseFloat(claim.label.replace(/,/g, "")).toFixed(2)} USDC` : null;
+        if (label) localStorage.setItem(key, label);
+        if (!cancelled) setLastPayout(label ?? localStorage.getItem(key));
       })
       .catch(() => { if (!cancelled) setLastPayout(null); });
     return () => { cancelled = true; };
