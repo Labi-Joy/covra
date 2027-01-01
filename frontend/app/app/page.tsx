@@ -26,25 +26,22 @@ function fmtFloat(n: number): string {
 
 function WriteDownSimulator({
   coveredAmt,
-  premiumPaid,
   isSample,
   pct,
   onPctChange,
 }: {
   coveredAmt: bigint;
-  premiumPaid: bigint;
   isSample: boolean;
   pct: number;
   onPctChange: (n: number) => void;
 }) {
   const covered = Number(coveredAmt) / 1e7;
-  const premium = Number(premiumPaid) / 1e7;
 
   // Covra covers 90% of the write-down loss
   const loss = covered * pct / 100;
   const pay = pct >= 0.1 ? loss * 0.9 : 0;
   const withoutCovra = covered - loss;
-  const withCovra = withoutCovra + pay - premium;
+  const withCovra = withoutCovra + pay;
 
   return (
     <div className="rounded-2xl p-6 lg:p-8 mt-5" style={{ background: "#FBF3E2" }}>
@@ -62,7 +59,7 @@ function WriteDownSimulator({
         )}
       </div>
       <p className="text-sm font-sans mb-6" style={{ color: "rgba(17,17,16,0.5)" }}>
-        Drag to simulate a write-down on your {fmtFloat(covered)} USDC:{" "}
+        Drag to cut {isSample ? "a sample" : "your"} {fmtFloat(covered)} USDC by{" "}
         <strong className="font-sans" style={{ color: "#111110" }}>{pct.toFixed(1)}%</strong>
       </p>
 
@@ -109,7 +106,7 @@ function WriteDownSimulator({
         {/* With Covra */}
         <div className="rounded-xl p-5 bg-white" style={{ border: "2px solid #0D7170" }}>
           <p className="text-sm font-sans font-semibold mb-3" style={{ color: "#0D7170" }}>
-            With Covra, after premium
+            With Covra, before premium
           </p>
           <p className="text-2xl font-bold font-mono" style={{ color: "#111110" }}>
             {fmtFloat(withCovra)}
@@ -217,7 +214,6 @@ export default function AppOverviewPage() {
   const SAMPLE_COVERED = 10_000_000_000n;
   const isSample = !lenderPosition || coveredAmt === 0n;
   const simCovered = isSample ? SAMPLE_COVERED : coveredAmt;
-  const simPremium = 0n;
 
   // Simulated payout (90% coverage rule)
   const simCoveredFloat = Number(simCovered) / 1e7;
@@ -255,20 +251,19 @@ export default function AppOverviewPage() {
     else realState = "exposed";
   }
 
-  // Slider puts everyone into simulation/loss-event mode
-  const heroIsLoss = isSimulating || realState === "claimable";
+  // A real payout always wins. Otherwise the slider shows a what-if, worded so it can't pass for a real loss.
+  const heroIsLoss = realState === "claimable";
+  const heroIsWhatIf = isSimulating && !heroIsLoss;
 
-  // Payout shown in hero: simulated when slider active, real when at 0
-  const heroPayFloat = isSimulating ? simPay : Number(claimable) / 1e7;
-
-  const badgeDot = heroIsLoss
+  const badgeDot = heroIsLoss || heroIsWhatIf
     ? "#F3521B"
     : realState === "covered" ? "#6EE7B7"
     : realState === "exposed" ? "#FF9B85"
     : "rgba(242,224,188,0.3)";
 
   const badgeText = heroIsLoss
-    ? "Loss event"
+    ? "Payout ready"
+    : heroIsWhatIf ? "What if"
     : realState === "covered" ? `Covered · ${fmtDuration(timeLeftSec)}`
     : realState === "exposed" ? "Not covered"
     : realState === "no-wallet" ? "Not connected"
@@ -278,6 +273,7 @@ export default function AppOverviewPage() {
     ? "Fetching chain data..."
     : heroIsLoss
     ? "The pool broke. Your payout is ready."
+    : heroIsWhatIf ? `If the pool drops ${simPct.toFixed(1)}%`
     : realState === "no-wallet" ? "Connect to see your cover."
     : realState === "covered" ? "You're covered. Sleep easy."
     : "You're exposed.";
@@ -285,7 +281,8 @@ export default function AppOverviewPage() {
   const heroDetail = chainLoading
     ? "Connecting to Stellar Testnet."
     : heroIsLoss
-    ? `${fmtFloat(heroPayFloat)} USDC to claim.`
+    ? `${fmtFloat(Number(claimable) / 1e7)} USDC to claim.`
+    : heroIsWhatIf ? `Active cover on ${fmtFloat(simCoveredFloat)} USDC would pay up to ${fmtFloat(simPay)} USDC.`
     : realState === "no-wallet" ? "Or try the slider below first."
     : realState === "covered" ? `${fmt2(coveredAmt)} USDC protected. Renew before the window ends.`
     : "Buy cover to be paid when the pool breaks.";
@@ -295,14 +292,14 @@ export default function AppOverviewPage() {
     if (heroIsLoss)
       return (
         <button
-          onClick={realState === "claimable" && !isSimulating ? handleClaim : undefined}
+          onClick={handleClaim}
           className="self-start mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all hover:opacity-90"
           style={{ background: "#F3521B", color: "#F2E0BC" }}
         >
           Claim payout
         </button>
       );
-    if (realState === "no-wallet")
+    if (realState === "no-wallet" && !heroIsWhatIf)
       return (
         <button
           onClick={handleConnect}
@@ -336,7 +333,7 @@ export default function AppOverviewPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   // Badge text color matches the dot — makes each state clearly readable
-  const badgeTextColor = heroIsLoss
+  const badgeTextColor = heroIsLoss || heroIsWhatIf
     ? "#FF9B85"
     : realState === "covered" ? "#6EE7B7"
     : realState === "exposed" ? "#FF9B85"
@@ -455,7 +452,6 @@ export default function AppOverviewPage() {
       {/* ── Write-down Simulator ─────────────────────────────────────────────── */}
       <WriteDownSimulator
         coveredAmt={simCovered}
-        premiumPaid={simPremium}
         isSample={isSample}
         pct={simPct}
         onPctChange={setSimPct}

@@ -307,7 +307,7 @@ function describe(topics: unknown[], value: unknown): Omit<ActivityEvent, "id" |
     case "pvault:payout":
       return { kind: "loss", label: `Loss #${who} paid: ${usdc(v[2])}`, sublabel: "Underwriting vault to lenders", participant: null };
     case "market:loss":
-      return { kind: "loss", label: `Loss #${who} recorded`, sublabel: "Blend wrote bad debt off", participant: null };
+      return { kind: "loss", label: `Loss #${who} recorded`, sublabel: "Pool wrote bad debt off", participant: null };
     case "uvault:deposit":
       return { kind: "underwriting", label: `${usdc(v[0])} underwritten`, sublabel: "Underwriter", participant };
     case "uvault:request":

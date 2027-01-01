@@ -502,6 +502,7 @@ export default function DepositPage() {
   const nowMs = useNow() * 1000;
   const showGuide = !guideDismissed
     && !(walletAddress && walletDataLoading)
+    && lenderPosition === null && underwriterPosition === null
     && (!allSetupDone || nowMs < keepGuideUntil);
 
   // When the user returns from the Blend faucet tab, auto-refresh the USDC
@@ -587,8 +588,8 @@ export default function DepositPage() {
     setConfirm({
       title: tab === "protect" ? "Confirm: Deposit with cover" : "Confirm: Deposit as underwriter",
       description: tab === "protect"
-        ? "You're about to lock funds into the protected vault and pay the quoted premium upfront."
-        : "You're about to lock funds into the underwriting vault. This capital absorbs losses if a covered default happens.",
+        ? "Your USDC goes into Blend with cover. You can withdraw it any time. The premium isn't refunded."
+        : "Your USDC backs lenders' cover. If the pool takes a loss, you could lose most of it.",
       lines,
       confirmLabel: "Confirm and sign",
       run: doDeposit,
@@ -827,10 +828,10 @@ export default function DepositPage() {
             </button>
             <div style={{ paddingRight: 36 }}>
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: allSetupDone ? "#6EE7B7" : "#F2E0BC" }}>
-                {allSetupDone ? "You're all set. Deposit below." : "Don't know where to start?"}
+                {allSetupDone ? "You're all set. Deposit below." : "Get set up"}
               </h2>
               <span style={{ fontSize: 14, color: "rgba(242,224,188,0.65)" }}>
-                {allSetupDone ? "Wallet connected, XLM funded, USDC in hand. Pick cover or underwriting." : "Almost there. Finish the next step."}
+                {allSetupDone ? "Choose cover or underwriting." : `${[step1Done, step2Done, step3Done].filter(Boolean).length} of 4 done.`}
               </span>
             </div>
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -1047,7 +1048,7 @@ export default function DepositPage() {
                     cursor: "pointer",
                   }}
                 >
-                  {t === "protect" ? "Get covered" : "Earn as underwriter"}
+                  {t === "protect" ? "Get covered" : "Underwrite"}
                 </button>
               ))}
             </div>
@@ -1248,13 +1249,11 @@ export default function DepositPage() {
                     {quote ? `${day(quote.coverStarts)} to ${day(quote.coverEnds)}` : "—"}
                   </b>
                 </div>
-                <span style={{ fontSize: 14, lineHeight: 1.6, color: "#4A5F5F" }}>
-                  Blend supplies your USDC and you keep its yield. If Blend writes bad debt off against lenders, you are paid 90% of your loss. {MARKET_PARAMS[market].coverStartsLabel} The premium is paid on top of your deposit.
-                </span>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
-                  <li>Paid in proportion to your cover for any write-down of 1 basis point or more</li>
-                  <li>Withdraw any time, even while new cover is paused</li>
-                  <li>Not covered: liquidity freezes, depegs, frozen USDC, or bad debt Blend&apos;s backstop still holds</li>
+                <ul style={{ margin: 0, listStyle: "disc", paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
+                  <li>Pays 90% of your loss, up to what underwriters have put in</li>
+                  <li>{MARKET_PARAMS[market].coverStartsLabel}</li>
+                  <li>Keep your Blend yield and withdraw any time</li>
+                  <li>Doesn&apos;t cover depegs, frozen funds or withdrawal delays</li>
                 </ul>
               </>
             ) : (
@@ -1268,20 +1267,18 @@ export default function DepositPage() {
                   </div>
                 )}
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
-                  <span style={{ fontSize: 15, color: "#0B2323" }}>Max loss exposure</span>
+                  <span style={{ fontSize: 15, color: "#0B2323" }}>You could lose</span>
                   <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#B42318" }}>
-                    up to 90%
+                    Most of it
                   </b>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #EADFC4", paddingBottom: 10 }}>
                   <span style={{ fontSize: 15, color: "#0B2323" }}>Premium rate</span>
-                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>1% to 20% a year, by use</b>
+                  <b style={{ fontFamily: "var(--font-jetbrains), monospace", textAlign: "right", color: "#0B2323" }}>1% to 3% a year</b>
                 </div>
-                <span style={{ fontSize: 14, lineHeight: 1.6, color: "#4A5F5F" }}>
-                  Your capital absorbs up to 90% of lender losses. You earn premiums in return.
-                </span>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
-                  <li>Earn the premiums lenders pay, released to you over each cover&apos;s term</li>
+                <ul style={{ margin: 0, listStyle: "disc", paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#4A5F5F" }}>
+                  <li>Your deposit pays lenders when the pool takes a loss</li>
+                  <li>You earn their premiums bit by bit while cover runs</li>
                   <li>{MARKET_PARAMS[market].withdrawLabel}</li>
                 </ul>
               </>

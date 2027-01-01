@@ -288,7 +288,7 @@ export default function SimulatePage() {
                     minHeight: 48, padding: "0 28px",
                     background: "#F3521B", color: "#F2E0BC",
                     border: 0, borderRadius: 999,
-                    font: "700 16px var(--font-sans, sans-serif)",
+                    font: "700 16px var(--font-instrument), sans-serif",
                     cursor: "pointer",
                   }}
                 >
@@ -303,7 +303,7 @@ export default function SimulatePage() {
                     minHeight: 48, padding: "0 28px",
                     background: "#F3521B", color: "#F2E0BC",
                     border: 0, borderRadius: 999,
-                    font: "700 16px var(--font-sans, sans-serif)",
+                    font: "700 16px var(--font-instrument), sans-serif",
                     cursor: mode === "demo" && !demoDone ? "default" : "pointer",
                     opacity: mode === "demo" && !demoDone ? 0.6 : 1,
                   }}
@@ -320,7 +320,7 @@ export default function SimulatePage() {
                     minHeight: 48, padding: "0 24px",
                     background: "transparent", color: "#F6E7C8",
                     border: "1px solid #F6E7C8", borderRadius: 999,
-                    font: "700 16px var(--font-sans, sans-serif)",
+                    font: "700 16px var(--font-instrument), sans-serif",
                     cursor: "not-allowed",
                     opacity: 0.5,
                   }}
@@ -336,7 +336,7 @@ export default function SimulatePage() {
                     minHeight: 48, padding: "0 24px",
                     background: "transparent", color: tnSequenceDone ? "rgba(246,231,200,0.45)" : "#F6E7C8",
                     border: `1px solid ${tnSequenceDone ? "rgba(246,231,200,0.25)" : "#F6E7C8"}`, borderRadius: 999,
-                    font: "700 16px var(--font-sans, sans-serif)",
+                    font: "700 16px var(--font-instrument), sans-serif",
                     cursor: tnRunning || tnSequenceDone ? "default" : "pointer",
                     opacity: tnRunning ? 0.6 : 1,
                   }}

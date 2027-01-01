@@ -312,7 +312,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
 
         <div className="flex items-center gap-3">
           <span className="hidden sm:block text-[12px] font-sans" style={{ color: "rgba(17,17,16,0.35)" }}>
-            {walletAddress ? "Testnet" : "Sample data · Testnet"}
+            Testnet
           </span>
           <button
             data-tour="wallet-connect"

@@ -9,6 +9,9 @@ import { StatusDot } from "@/components/StatusDot";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
+/** Events shown at first, and added by each "Show more". */
+const PAGE_SIZE = 8;
+
 type Filter = "all" | "loss" | "deposits" | "mine";
 
 interface ActivityItem {
@@ -220,6 +223,7 @@ export default function ActivityPage() {
   const { data, chainLoading, chainError, refresh, walletAddress, market } = useApp();
   const nowSeconds = useNow();
   const [filter, setFilter] = useState<Filter>("all");
+  const [shown, setShown] = useState(PAGE_SIZE);
   const [showAllContracts, setShowAllContracts] = useState(false);
   const [liveItems, setLiveItems] = useState<ActivityItem[]>([]);
   const [liveLoading, setLiveLoading] = useState(true);
@@ -235,8 +239,9 @@ export default function ActivityPage() {
       fetchRecentActivity("live").catch(() => [] as ActivityEvent[]),
     ]).then(([drillEvs, liveEvs]) => {
       if (cancelled) return;
-      const all = [...drillEvs, ...liveEvs]
-        .map(toItem)
+      const tag = (evs: ActivityEvent[], name: string) =>
+        evs.map(toItem).map((i) => ({ ...i, sublabel: `${name} · ${i.sublabel}` }));
+      const all = [...tag(drillEvs, "Drill"), ...tag(liveEvs, "Live")]
         .sort((a, b) => b.ts - a.ts);
       setLiveItems(all);
       setLiveLoading(false);
@@ -271,6 +276,7 @@ export default function ActivityPage() {
   }
 
   const visibleItems = allItems.filter(itemVisible);
+  const shownItems = visibleItems.slice(0, shown);
   const contractsToShow = showAllContracts ? CONTRACT_META : CONTRACT_META.slice(0, 4);
 
   const isLoading = chainLoading || liveLoading;
@@ -304,11 +310,11 @@ export default function ActivityPage() {
               <StatusDot />
               {market === "drill" ? "DRILL MARKET · READY" : "LIVE MARKET · HEALTHY"}
             </span>
-            <h1 style={{ margin: "12px 0 8px", fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>No loss events yet. Pool is healthy.</h1>
+            <h1 style={{ margin: "12px 0 8px", fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>No losses on this market.</h1>
             <span style={{ fontSize: 16 }}>
               {market === "drill"
-                ? "The drill pool has not been drilled yet. Deposits and other activity still appear below; use the Simulate page to generate a test loss."
-                : "No cover has been triggered. Deposits, withdrawals, and pokes still appear below as they happen."}
+                ? "Create a test loss on the Simulate page."
+                : "The list below also includes test losses from the Drill market."}
             </span>
           </section>
         ) : (
@@ -321,8 +327,8 @@ export default function ActivityPage() {
               <h1 style={{ margin: 0, fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>The pool dropped. Covra settled it on-chain.</h1>
               <span style={{ fontSize: 16 }}>
                 {market === "drill"
-                  ? "A test loss was recorded on the drill pool. Every step below has a transaction."
-                  : "A real loss was recorded on the Blend pool. Every step below has a transaction."}
+                  ? "This was a test loss. Open any transaction below to check it."
+                  : "Blend's testnet pool recorded this loss. Open any transaction below to check it."}
               </span>
             </div>
             <div style={{ flex: "1 1 min(360px, 100%)", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -352,22 +358,12 @@ export default function ActivityPage() {
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#083F3F" }}>Activity</h2>
-              {!liveLoading && (() => {
-                const currentCount = liveItems.filter((i) => !i.legacy).length;
-                const legacyCount = liveItems.filter((i) => i.legacy).length;
-                return (
-                  <span style={{ fontSize: 12, color: "#4A5F5F" }}>
-                    {currentCount} live event{currentCount !== 1 ? "s" : ""}
-                    {legacyCount > 0 && ` · ${legacyCount} legacy`} · {DEMO_HISTORY.length} demo reference
-                  </span>
-                );
-              })()}
             </div>
 
             {/* Filter bar */}
             <div role="group" aria-label="Filter activity" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 4 }}>
               {(["all", "loss", "deposits", "mine"] as Filter[]).map((f) => (
-                <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} style={filter === f ? SEG_ON : SEG}>
+                <button key={f} aria-pressed={filter === f} onClick={() => { setFilter(f); setShown(PAGE_SIZE); }} style={filter === f ? SEG_ON : SEG}>
                   {f === "all" ? "All" : f === "loss" ? "Loss events" : f === "deposits" ? "Deposits" : "Mine"}
                 </button>
               ))}
@@ -395,12 +391,12 @@ export default function ActivityPage() {
                   </p>
                   <p style={{ margin: "4px 0 0", fontSize: 13, color: "#4A5F5F" }}>
                     {filter === "mine"
-                      ? "Make a deposit or run the simulate sequence; your transactions will show here in real time."
+                      ? "Your deposits, payouts and withdrawals will show here."
                       : "Events appear here as they happen on-chain."}
                   </p>
                 </li>
               ) : (
-                visibleItems.map((item, i) => {
+                shownItems.map((item, i) => {
                   // Insert a separator before the first demo history item
                   const isDemoItem = DEMO_HISTORY.some(d => d.id === item.id);
                   const prevIsDemoItem = i > 0 && DEMO_HISTORY.some(d => d.id === visibleItems[i - 1].id);
@@ -411,7 +407,7 @@ export default function ActivityPage() {
                     <li style={{ padding: "10px 0", display: "flex", alignItems: "center", gap: 10 }}>
                       <div style={{ flex: 1, height: 1, background: "#D9E2E0" }} />
                       <span style={{ fontSize: 11, color: "#8A9F9F", whiteSpace: "nowrap", fontWeight: 600 }}>
-                        PROOF-OF-CONCEPT · DEC 20 2026 · REAL TESTNET TXS
+                        First full test, December 2026
                       </span>
                       <div style={{ flex: 1, height: 1, background: "#D9E2E0" }} />
                     </li>
@@ -420,7 +416,7 @@ export default function ActivityPage() {
                     style={{
                       display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap",
                       padding: "14px 0",
-                      borderBottom: i < visibleItems.length - 1 ? "1px solid #D9E2E0" : "none",
+                      borderBottom: i < shownItems.length - 1 ? "1px solid #D9E2E0" : "none",
                       opacity: item.legacy ? 0.7 : 1,
                     }}
                   >
@@ -442,7 +438,7 @@ export default function ActivityPage() {
                               whiteSpace: "nowrap",
                             }}
                           >
-                            Legacy deploy
+                            Old version
                           </span>
                         )}
                       </span>
@@ -471,12 +467,17 @@ export default function ActivityPage() {
                 })
               )}
             </ol>
+            {!isLoading && visibleItems.length > shown && (
+              <button onClick={() => setShown((n) => n + PAGE_SIZE)} style={{ ...SEG, width: "100%", marginTop: 12 }}>
+                Show more
+              </button>
+            )}
           </section>
 
           {/* Contracts */}
           <section style={{ boxSizing: "border-box", minWidth: 0, flex: "1 1 min(300px, 100%)", background: "#FBF3E2", borderRadius: 20, padding: 20 }}>
             <h2 style={{ margin: "0 0 2px", fontSize: 20, fontWeight: 700, color: "#083F3F" }}>Contracts</h2>
-            <span style={{ fontSize: 14, color: "#4A5F5F" }}>Stellar Testnet, all verified on-chain</span>
+            <span style={{ fontSize: 14, color: "#4A5F5F" }}>On Stellar testnet</span>
 
             <ul style={{ margin: "8px 0", padding: 0, listStyle: "none" }}>
               {contractsToShow.map((c, i) => (

@@ -188,7 +188,7 @@ These ran on contracts that have since been replaced, so function names differ. 
 
 **Step 4 -- Deposit as a lender or underwriter**
 - On the deposit page, pick the **Drill** market in the sidebar if you want to exercise the payout flow (the only market where a default can be triggered).
-- Choose **Get covered** (lender) or **Earn as underwriter**.
+- Choose **Get covered** (lender) or **Underwrite**.
 - Enter an amount and confirm in Varia.
 
 **Step 5 -- Trigger a default on the drill market** *(admin-signed by the demo)*
