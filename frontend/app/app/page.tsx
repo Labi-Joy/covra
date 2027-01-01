@@ -409,7 +409,7 @@ export default function AppOverviewPage() {
               <div className="h-16 w-44 rounded-xl animate-pulse" style={{ background: "rgba(242,224,188,0.08)" }} />
             ) : (
               <p
-                className="text-[72px] font-bold font-mono leading-none transition-all duration-150"
+                className="text-[clamp(44px,calc((100vw-128px)/3.7),72px)] font-bold font-mono leading-none transition-all duration-150"
                 style={{ color: rateTone }}
               >
                 {displayBRateFloat.toFixed(4)}

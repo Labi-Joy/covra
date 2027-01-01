@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const VIDEO_ID = "kfuf5WEespg";
+const VIDEO_ID = "p10890YyMqE";
 
 export function VideoSection() {
   const [playing, setPlaying] = useState(false);
@@ -19,7 +19,7 @@ export function VideoSection() {
           <h2 className="text-4xl lg:text-6xl font-bold tracking-tight leading-[0.95]" style={{ color: "#0A1E1E" }}>
             How Covra works.
             <br />
-            <span style={{ color: "rgba(10,30,30,0.35)" }}>In 2 minutes.</span>
+            <span style={{ color: "rgba(10,30,30,0.35)" }}>In 98 seconds.</span>
           </h2>
           <p className="mt-5 text-base max-w-lg leading-relaxed" style={{ color: "rgba(10,30,30,0.55)" }}>
             From Blend pool mechanics to automatic loss settlement, the full picture from start to finish.
@@ -75,7 +75,7 @@ export function VideoSection() {
                 className="absolute bottom-4 right-4 px-2 py-1 font-mono text-xs"
                 style={{ background: "rgba(0,0,0,0.6)", color: "rgba(242,224,188,0.7)" }}
               >
-                2:14
+                1:38
               </div>
             </button>
           )}
@@ -84,10 +84,6 @@ export function VideoSection() {
           <div className="absolute bottom-0 left-0 w-16 h-16 border-t border-r pointer-events-none" style={{ borderColor: "rgba(10,30,30,0.15)" }} />
         </div>
 
-        <p className="text-sm mt-5 max-w-2xl leading-relaxed" style={{ color: "rgba(10,30,30,0.7)" }}>
-          This video shows an earlier version. Today the premium runs from 1% to 3% a year, you choose up to 8 weeks of
-          cover, and a loss counts from a 1 basis point drop.
-        </p>
         <p className="text-xs font-mono mt-5" style={{ color: "rgba(10,30,30,0.35)" }}>
           Narrated walkthrough · Stellar Testnet · No real funds
         </p>

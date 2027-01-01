@@ -11,7 +11,7 @@
 [![Next.js](https://img.shields.io/badge/Frontend-Next.js%2016-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![Hackathon](https://img.shields.io/badge/Stellar%20Hacks-Full%20Orbit-F3521B?style=flat-square)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail)
 
-**[Live Demo](https://covra-protocol.vercel.app) &nbsp;|&nbsp; [Watch the 2-min explainer](https://youtu.be/kfuf5WEespg) &nbsp;|&nbsp; [Stellar Expert (Testnet)](https://stellar.expert/explorer/testnet)**
+**[Live Demo](https://covra-protocol.vercel.app) &nbsp;|&nbsp; [Watch the 98-second explainer](https://youtu.be/p10890YyMqE) &nbsp;|&nbsp; [Stellar Expert (Testnet)](https://stellar.expert/explorer/testnet)**
 
 </div>
 
@@ -168,9 +168,7 @@ These ran on contracts that have since been replaced, so function names differ. 
 
 > The app is live at **https://covra-protocol.vercel.app**
 >
-> Watch the full walkthrough first: **https://youtu.be/kfuf5WEespg**
->
-> The video shows an earlier version. Today the premium runs from 1% to 3% a year, cover lasts up to 8 weeks, and a loss counts from a 1 basis point drop.
+> Watch the full walkthrough first: **https://youtu.be/p10890YyMqE**
 
 > **Desktop only.** Varia (formerly Freighter) is a browser extension (Chrome, Firefox, Brave) and is not available on mobile. The live demo requires a desktop browser with Varia installed to sign transactions.
 

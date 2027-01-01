@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
@@ -112,6 +112,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
           {onClose && (
             <button
               onClick={onClose}
+              aria-label="Close menu"
               className="ml-auto p-1.5 rounded-lg transition-colors"
               style={{ color: "rgba(242,224,188,0.4)" }}
             >
@@ -294,6 +295,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
         <div className="flex items-center gap-3">
           <button
             onClick={onMenuClick}
+            aria-label="Open menu"
             className="lg:hidden p-2 rounded-lg transition-colors"
             style={{ color: "rgba(17,17,16,0.4)" }}
             onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "rgba(17,17,16,0.06)")}
@@ -347,6 +349,13 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // The tour opens the drawer on small screens for steps that point into it.
+  useEffect(() => {
+    const onSidebar = (e: Event) => setSidebarOpen((e as CustomEvent<boolean>).detail);
+    window.addEventListener("covra:sidebar", onSidebar);
+    return () => window.removeEventListener("covra:sidebar", onSidebar);
+  }, []);
 
   return (
     <div className="flex h-screen overflow-hidden font-sans bg-[#FAFAF8]">
