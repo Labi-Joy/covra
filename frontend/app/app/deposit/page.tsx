@@ -437,14 +437,35 @@ export default function DepositPage() {
   const allSetupDone = step1Done && step2Done && step3Done;
   const nextStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
 
-  // Keep the guide visible with all steps green for ~4s after completion so the
-  // user sees their progress confirmed instead of the panel snapping away.
+  // Setup guide visibility rules:
+  //  - Hide entirely once the user has ever completed setup (persisted per
+  //    wallet so a post-deposit USDC=0 balance doesn't resurrect the guide).
+  //  - Hide entirely if the user dismisses it with the × button.
+  //  - On the completion transition, keep it on-screen for 4 seconds with a
+  //    green confirmation so they see all four steps tick green.
+  const GUIDE_DISMISS_KEY = walletAddress ? `covra:guide-done:${walletAddress}` : null;
+  const [guideDismissed, setGuideDismissed] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !GUIDE_DISMISS_KEY) { setGuideDismissed(false); return; }
+    setGuideDismissed(!!window.localStorage.getItem(GUIDE_DISMISS_KEY));
+  }, [GUIDE_DISMISS_KEY]);
+  function dismissGuide() {
+    if (GUIDE_DISMISS_KEY) window.localStorage.setItem(GUIDE_DISMISS_KEY, "1");
+    setGuideDismissed(true);
+  }
+
   const [keepGuideUntil, setKeepGuideUntil] = useState<number>(0);
   useEffect(() => {
-    if (allSetupDone) setKeepGuideUntil(Date.now() + 4000);
-  }, [allSetupDone]);
+    if (allSetupDone) {
+      setKeepGuideUntil(Date.now() + 4000);
+      // Also persist "setup done for this wallet" so a later USDC=0 balance
+      // after a deposit doesn't bring the guide back.
+      if (GUIDE_DISMISS_KEY) window.localStorage.setItem(GUIDE_DISMISS_KEY, "1");
+    }
+  }, [allSetupDone, GUIDE_DISMISS_KEY]);
   const nowMs = useNow() * 1000;
-  const showGuide = !(walletAddress && walletDataLoading)
+  const showGuide = !guideDismissed
+    && !(walletAddress && walletDataLoading)
     && (!allSetupDone || nowMs < keepGuideUntil);
 
   // When the user returns from the Blend faucet tab, auto-refresh the USDC
@@ -727,8 +748,32 @@ export default function DepositPage() {
 
         {/* ── Guide ──────────────────────────────────────────────────────── */}
         {showGuide && (
-          <section style={{ background: "#083F3F", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
-            <div>
+          <section style={{ background: "#083F3F", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 12, position: "relative" }}>
+            <button
+              onClick={dismissGuide}
+              aria-label="Dismiss setup guide"
+              title="Dismiss setup guide"
+              style={{
+                position: "absolute", top: 12, right: 12,
+                width: 28, height: 28, padding: 0,
+                background: "transparent", color: "rgba(242,224,188,0.5)",
+                border: "1px solid rgba(242,224,188,0.2)", borderRadius: 8,
+                fontSize: 16, lineHeight: 1,
+                cursor: "pointer",
+                display: "inline-flex", alignItems: "center", justifyContent: "center",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.color = "#F2E0BC";
+                (e.currentTarget as HTMLElement).style.borderColor = "rgba(242,224,188,0.4)";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.color = "rgba(242,224,188,0.5)";
+                (e.currentTarget as HTMLElement).style.borderColor = "rgba(242,224,188,0.2)";
+              }}
+            >
+              ×
+            </button>
+            <div style={{ paddingRight: 36 }}>
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: allSetupDone ? "#6EE7B7" : "#F2E0BC" }}>
                 {allSetupDone ? "You're all set. Deposit below." : "Don't know where to start?"}
               </h2>
