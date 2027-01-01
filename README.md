@@ -226,7 +226,7 @@ frontend/              -- Next.js app
 scripts/
   deploy.sh            -- deploys live + drill markets and writes deployment.json
   demo.sh              -- runs the drill market flow on Testnet in two phases
-  keeper.sh            -- periodic poke() helper for the live market
+  keeper.sh            -- run your own poke() keeper (a scheduled workflow pokes both markets hourly)
 ```
 
 ---
@@ -255,10 +255,10 @@ cargo test --release
 COVRA_DEPLOYER=your-stellar-key ./scripts/deploy.sh
 
 # Run the drill-market deposit-default-trigger-claim sequence on Testnet.
-# The script is two-phase because cover only activates after a 12-hour
-# waiting period, which matches how cover works on the live market.
+# The script is two-phase because Drill cover starts at the next full hour
+# (12 hours on the Live market).
 STEP=deposit COVRA_DEPLOYER=... COVRA_UNDERWRITER=... COVRA_LENDER=... ./scripts/demo.sh
-# ... wait 12 hours ...
+# ... wait until the next full hour ...
 STEP=loss    COVRA_DEPLOYER=... COVRA_UNDERWRITER=... COVRA_LENDER=... ./scripts/demo.sh
 ```
 

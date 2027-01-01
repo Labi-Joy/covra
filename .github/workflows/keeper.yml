@@ -1,0 +1,14 @@
+name: keeper
+# Pokes both Covra markets once an hour so cover that finished its waiting period becomes active.
+# The signing key stays on the server; this only calls the endpoint.
+on:
+  schedule:
+    - cron: "4 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  poke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -sS --fail-with-body --retry 2 --retry-all-errors --max-time 120 -X POST https://covra-protocol.vercel.app/api/poke

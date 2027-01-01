@@ -69,12 +69,6 @@ export default function SimulatePage() {
   const [drillMax, setDrillMax] = useState<number | null>(null);
   const drillEdited = useRef(false);
 
-  // ── Drill pool balances (for the Reset Pool panel)
-  const [poolUsdc, setPoolUsdc] = useState<bigint | null>(null);
-  const [adminUsdc, setAdminUsdc] = useState<bigint | null>(null);
-  const [refundRunning, setRefundRunning] = useState(false);
-  const [refundError, setRefundError] = useState<string | null>(null);
-  const [refundHash, setRefundHash] = useState<string | null>(null);
 
   // ── Derived demo values
   const demoRate = demoStep >= 2 ? 0.5 : 1.0;
@@ -183,7 +177,7 @@ export default function SimulatePage() {
       const res = await fetch("/api/drill-bad-debt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: drillRaw.toString() }),
+        body: JSON.stringify({ amount: drillRaw.toString(), wallet: walletAddress }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -232,25 +226,14 @@ export default function SimulatePage() {
 
   const showTestnetPanel = mode === "testnet";
 
-  // ── Load pool + admin USDC balances when testnet panel opens / after runs
+  // ── Load how much can be written off when testnet panel opens / after runs
   const refreshBalances = useCallback(async () => {
     try {
-      const poolScVal = Address.fromString(MARKETS.drill.pool).toScVal();
-      const adminScVal = Address.fromString("GD2BX32C3W7K63FUDFJH4OMOZDN2MWV3VZG2UYQOMU7GJ5HFUN4DYFQW").toScVal();
-      const [pool, admin, reserve] = await Promise.all([
-        simCall(USDC, "balance", [poolScVal]).catch(() => 0n),
-        simCall(USDC, "balance", [adminScVal]).catch(() => 0n),
-        simCall(MARKETS.drill.pool, "get_reserve", [Address.fromString(USDC).toScVal()]).catch(() => null),
-      ]);
-      if (reserve) {
-        // Same limit the pool enforces: b_rate may not fall below its floor (1e9).
-        const room = BigInt(reserve.data.b_rate) - 1_000_000_000n;
-        const max = room > 0n ? Number((BigInt(reserve.data.b_supply) * room) / 1_000_000_000_000n) / 1e7 : 0;
-        setDrillMax(max);
-        if (!drillEdited.current) setDrillAmount((Math.floor(max * 50) / 100).toFixed(2));
-      }
-      setPoolUsdc(BigInt(pool as string | number | bigint));
-      setAdminUsdc(BigInt(admin as string | number | bigint));
+      const reserve = await simCall(MARKETS.drill.pool, "get_reserve", [Address.fromString(USDC).toScVal()]);
+      // The server allows at most half the pool per drill, so nobody's test deposit is wiped out.
+      const half = Number((BigInt(reserve.data.b_supply) * BigInt(reserve.data.b_rate)) / 2_000_000_000_000n) / 1e7;
+      setDrillMax(half);
+      if (!drillEdited.current) setDrillAmount((Math.floor(half * 50) / 100).toFixed(2));
     } catch {
       /* ignore */
     }
@@ -262,29 +245,6 @@ export default function SimulatePage() {
     const t = setInterval(refreshBalances, 15_000);
     return () => clearInterval(t);
   }, [showTestnetPanel, refreshBalances]);
-
-  async function resetDrillPool() {
-    if (refundRunning) return;
-    setRefundRunning(true);
-    setRefundError(null);
-    setRefundHash(null);
-    try {
-      const refundRaw = BigInt(Math.floor((parseFloat(drillAmount) || 0) * 10_000_000));
-      const res = await fetch("/api/refund-drill", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: refundRaw.toString() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Refund failed");
-      setRefundHash(data.hash || null);
-      await refreshBalances();
-    } catch (e) {
-      setRefundError(e instanceof Error ? e.message : "Refund failed");
-    } finally {
-      setRefundRunning(false);
-    }
-  }
 
   return (
     <div className="px-8 lg:px-12 py-10" style={{ overflowX: "hidden" }}>
@@ -456,77 +416,8 @@ export default function SimulatePage() {
               }}
             />
             <span style={{ fontSize: 13, color: "#4A5F5F" }}>
-              {drillMax === null ? "Reading the pool…" : `Up to ${(Math.floor(drillMax * 100) / 100).toFixed(2)} USDC can be written off now. Half is suggested.`}
+              {drillMax === null ? "Reading the pool…" : `Up to ${(Math.floor(drillMax * 100) / 100).toFixed(2)} USDC per drill, half the pool.`}
             </span>
-          </div>
-        )}
-
-        {/* ── Drill pool reset panel ──────────────────────────────────────── */}
-        {showTestnetPanel && (
-          <div style={{
-            background: "#FBF3E2",
-            border: "1px dashed #0D7170",
-            borderRadius: 16,
-            padding: 16,
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 16,
-          }}>
-            <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-              <div style={{ fontSize: 12, color: "#4A5F5F", textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Drill pool · USDC on hand
-              </div>
-              <b style={{ font: "700 20px var(--font-jetbrains, monospace)", color: "#083F3F" }}>
-                {poolUsdc === null ? "—" : (Number(poolUsdc) / 1e7).toFixed(2)}
-              </b>
-            </div>
-
-            <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-              <div style={{ fontSize: 12, color: "#4A5F5F", textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Demo admin · USDC held
-              </div>
-              <b style={{ font: "700 20px var(--font-jetbrains, monospace)", color: "#083F3F" }}>
-                {adminUsdc === null ? "—" : (Number(adminUsdc) / 1e7).toFixed(2)}
-              </b>
-              <div style={{ fontSize: 11, color: "#4A5F5F", marginTop: 2 }}>
-                USDC that step 2 pulled out of the pool.
-              </div>
-            </div>
-
-            <div style={{ flex: "1 1 220px", display: "flex", flexDirection: "column", gap: 6 }}>
-              <button
-                onClick={resetDrillPool}
-                disabled={refundRunning || adminUsdc === null || adminUsdc === 0n}
-                style={{
-                  minHeight: 40, padding: "0 16px",
-                  background: "#0D7170", color: "#F6E7C8",
-                  border: 0, borderRadius: 10,
-                  font: "700 14px var(--font-sans, sans-serif)",
-                  cursor: refundRunning || !adminUsdc ? "default" : "pointer",
-                  opacity: refundRunning || !adminUsdc ? 0.5 : 1,
-                }}
-                title={!adminUsdc ? "Admin has no USDC to recycle back into the pool." : ""}
-              >
-                {refundRunning ? "Resetting…" : `Reset drill pool (send ${(parseFloat(drillAmount) || 0).toFixed(2)} USDC)`}
-              </button>
-              <span style={{ fontSize: 11, color: "#4A5F5F" }}>
-                Recycles admin&apos;s USDC back into the pool so you can loop step 2 again.
-              </span>
-              {refundHash && (
-                <a
-                  href={`https://stellar.expert/explorer/testnet/tx/${refundHash}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ fontSize: 11, color: "#0D7170", textDecoration: "underline" }}
-                >
-                  ✓ Refunded · view tx
-                </a>
-              )}
-              {refundError && (
-                <span style={{ fontSize: 11, color: "#B42318" }}>{refundError}</span>
-              )}
-            </div>
           </div>
         )}
 
@@ -578,7 +469,7 @@ export default function SimulatePage() {
                           const res = await fetch("/api/drill-bad-debt", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ amount: drillRaw.toString() }),
+                            body: JSON.stringify({ amount: drillRaw.toString(), wallet: walletAddress }),
                           });
                           if (!res.ok) {
                             const data = await res.json().catch(() => ({}));

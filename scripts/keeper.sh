@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Pokes every Covra market once. Run it on a schedule (cron, or a scheduled CI job) every hour:
+# Pokes every Covra market once. .github/workflows/keeper.yml already does this hourly through /api/poke;
+# use this script to run your own keeper:
 #
 #   COVRA_KEEPER=<funded identity> ./scripts/keeper.sh
 #
@@ -10,7 +11,7 @@
 set -euo pipefail
 : "${COVRA_KEEPER:?set COVRA_KEEPER to a funded stellar identity}"
 NETWORK="${COVRA_NETWORK:-testnet}"
-D="$(dirname "$0")/../deployments/testnet.json"
+D="$(dirname "$0")/../frontend/lib/deployment.json"
 for kind in live drill; do
   MARKET=$(python3 -I -c "import json,sys;print(json.load(open(sys.argv[1])).get(sys.argv[2],{}).get('market',''))" "$D" "$kind")
   if [ -z "$MARKET" ]; then

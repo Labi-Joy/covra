@@ -15,10 +15,11 @@ import {
   withdrawUnderwriting,
   withdrawFromVault,
 } from "@/lib/txbuilder";
-import { currentEpoch, fetchQuote, LenderPosition, Quote, UnderwriterPosition, valueOf } from "@/lib/chain";
+import { currentEpoch, fetchQuote, fetchRecentActivity, LEGACY_DRILL_SETS, LenderPosition, Quote, UnderwriterPosition, valueOf } from "@/lib/chain";
 import { fmt2 } from "@/lib/formatters";
 import { useNow } from "@/lib/useNow";
 import { BLEND_FAUCET_URL, MARKET_PARAMS, MAX_WEEKS_AHEAD, MarketKind } from "@/lib/contracts";
+import { LegacyUnderwriting } from "@/components/app/LegacyUnderwriting";
 import { ConfirmSignModal, ConfirmLine } from "@/components/app/ConfirmSignModal";
 
 // ── Shared button styles ──────────────────────────────────────────────────────
@@ -260,6 +261,7 @@ export default function DepositPage() {
     },
   ];
   const [legacyBTokens, setLegacyBTokens] = useState<bigint | null>(null);
+  const [legacyValue, setLegacyValue] = useState<bigint | null>(null);
   const [legacyPv, setLegacyPv] = useState<(typeof LEGACY_DRILL_PVS)[number] | null>(null);
   const [legacyLoading, setLegacyLoading] = useState(false);
   const [legacyTxHash, setLegacyTxHash] = useState<string | null>(null);
@@ -304,6 +306,10 @@ export default function DepositPage() {
           const total = active + pending;
           if (total > 0n && !cancelled) {
             setLegacyBTokens(total);
+            const set = LEGACY_DRILL_SETS.find((l) => l.protected === pv.addr);
+            const rate = set ? BigInt(await simCall(set.market, "b_rate")) : 0n;
+            if (cancelled) return;
+            setLegacyValue(valueOf(total, rate));
             setLegacyPv(pv);
             return;
           }
@@ -396,16 +402,38 @@ export default function DepositPage() {
   const unpaidLosses = data ? data.marketState.lossCount - data.pvault.eventsProcessed : 0;
 
   // ── Journey step for covered depositors ─────────────────────────────────────
+  // The contract keeps no record of past claims on a position, so read them from its events.
+  const [lastPayout, setLastPayout] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    (walletAddress ? fetchRecentActivity(market) : Promise.resolve([]))
+      .then((evs) => {
+        const claim = evs.find((e) => e.kind === "claim" && !e.legacy && e.participant === walletAddress);
+        if (!cancelled) setLastPayout(claim ? claim.label.replace(" payout claimed", "") : null);
+      })
+      .catch(() => { if (!cancelled) setLastPayout(null); });
+    return () => { cancelled = true; };
+  }, [walletAddress, market, claimable]);
   const coverPending = !!lenderPosition && lenderPosition.activeB === 0n && lenderPosition.pendingB > 0n;
   const coverActive = !!lenderPosition && lenderPosition.activeB > 0n;
   const coverNeedsPoke = coverPending && lenderPosition!.pendingFrom <= BigInt(nowSeconds);
-  const journeyStep: null | "pending" | "ready_to_simulate" | "process_needed" | "payout_ready" =
+  const journeyStep: null | "pending" | "ready_to_simulate" | "process_needed" | "payout_ready" | "paid" =
     !lenderPosition ? null :
     claimable > 0n ? "payout_ready" :
     unpaidLosses > 0 ? "process_needed" :
-    coverActive ? "ready_to_simulate" :
+    coverActive ? (lastPayout !== null ? "paid" : "ready_to_simulate") :
     coverPending ? "pending" :
     null;
+
+  // Ask the keeper first, so finished cover switches on without the user signing anything.
+  useEffect(() => {
+    if (!coverNeedsPoke || !walletAddress) return;
+    let cancelled = false;
+    fetch("/api/poke", { method: "POST" })
+      .then(() => { if (!cancelled) return refreshWallet(walletAddress); })
+      .catch(() => { /* the Activate cover button is still there */ });
+    return () => { cancelled = true; };
+  }, [coverNeedsPoke, walletAddress, refreshWallet]);
 
   const quoteKey = `${market}:${depositAmountRaw}:${throughEpoch}`;
   const wantsQuote = tab === "protect" && depositAmountRaw > 0n && !!data;
@@ -690,6 +718,8 @@ export default function DepositPage() {
           </section>
         )}
 
+        {walletAddress && <LegacyUnderwriting walletAddress={walletAddress} sign={sign} done={() => refreshWallet(walletAddress)} />}
+
         {/* ── Legacy recovery banner ─────────────────────────────────────── */}
         {walletAddress && (() => {
           const bannerKey = legacyTxHash
@@ -727,7 +757,7 @@ export default function DepositPage() {
                   <>
                     <b style={{ fontWeight: 700, color: "#F3521B" }}>Recoverable deposit found.</b>
                     <span style={{ fontSize: 13, color: "#4A5F5F", marginLeft: 8 }}>
-                      ~{legacyBTokens ? (Number(legacyBTokens) / 1e7).toFixed(2) : "—"} USDC is locked in a previous contract version. Click to withdraw it back to your wallet.
+                      {legacyValue !== null ? fmt2(legacyValue) : "—"} USDC is in an earlier Drill version. That is what your deposit is worth after the test losses there. Withdraw it to your wallet.
                     </span>
                   </>
                 )}
@@ -870,7 +900,7 @@ export default function DepositPage() {
         )}
 
         {/* ── Journey banner ─────────────────────────────────────────────── */}
-        {walletAddress && journeyStep !== null && claimable === 0n && (
+        {walletAddress && journeyStep !== null && (
           <section style={{ background: "#fff", border: "1px solid #D9E2E0", borderRadius: 20, padding: 20 }}>
             <p style={{ margin: "0 0 14px", fontSize: 15, fontWeight: 700, color: "#0B2323" }}>Your cover, step by step</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -887,31 +917,37 @@ export default function DepositPage() {
                   action: null,
                 },
                 {
-                  done: journeyStep === "process_needed" || journeyStep === "payout_ready",
+                  done: journeyStep === "process_needed" || journeyStep === "payout_ready" || journeyStep === "paid",
                   active: journeyStep === "ready_to_simulate",
-                  label: "Simulate a loss",
+                  label: market === "drill" ? "Simulate a loss" : "Blend records a loss",
                   detail: journeyStep === "ready_to_simulate"
-                    ? "Your cover is active. Run all 4 steps on the Simulate page, then come back here."
+                    ? market === "drill"
+                      ? "Your cover is active. Run all 4 steps on the Simulate page, then come back here."
+                      : "You are covered. Nothing to do unless Blend writes lenders down."
                     : journeyStep === "pending"
-                    ? "Available once cover is active."
+                    ? "Only counts once cover is active."
                     : "Loss recorded.",
-                  action: journeyStep === "ready_to_simulate" ? { href: "/app/simulate", label: "Go to Simulate →" } : null,
+                  action: market === "drill" && journeyStep === "ready_to_simulate" ? { href: "/app/simulate", label: "Go to Simulate →" } : null,
                 },
                 {
-                  done: journeyStep === "payout_ready",
+                  done: journeyStep === "payout_ready" || journeyStep === "paid",
                   active: journeyStep === "process_needed",
                   label: "Process the recorded loss",
                   detail: journeyStep === "process_needed"
                     ? `${unpaidLosses} loss event${unpaidLosses > 1 ? "s" : ""} recorded. Click Process below.`
-                    : "Waiting for a loss.",
+                    : journeyStep === "payout_ready" || journeyStep === "paid" ? "Underwriters have paid your share." : "Waiting for a loss.",
                   action: null,
                 },
                 {
-                  done: false,
-                  active: false,
-                  label: "Claim your payout",
-                  detail: "The claim button appears here once your payout is ready.",
-                  action: null,
+                  done: journeyStep === "paid",
+                  active: journeyStep === "payout_ready",
+                  label: journeyStep === "paid" ? "Payout received" : "Claim your payout",
+                  detail: journeyStep === "paid"
+                    ? `${lastPayout} is in your wallet. Your cover is still active.`
+                    : journeyStep === "payout_ready"
+                    ? `${fmt2(claimable)} USDC is ready.`
+                    : "The claim button appears here once your payout is ready.",
+                  action: market === "drill" && journeyStep === "paid" ? { href: "/app/simulate", label: "Run another loss →" } : null,
                 },
               ].map((s, i) => (
                 <div
@@ -946,6 +982,11 @@ export default function DepositPage() {
                   {i === 0 && coverNeedsPoke && (
                     <button onClick={handleActivate} disabled={processing} style={{ ...ACT, fontSize: 13, opacity: processing ? 0.6 : 1 }}>
                       {processing ? "Activating…" : "Activate cover"}
+                    </button>
+                  )}
+                  {i === 3 && journeyStep === "payout_ready" && (
+                    <button onClick={handleClaim} style={{ ...ACT, fontSize: 13, background: "#F3521B", border: "none", color: "#F2E0BC" }}>
+                      Claim payout
                     </button>
                   )}
                   {s.action && (

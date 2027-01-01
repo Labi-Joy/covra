@@ -81,6 +81,13 @@ export const triggerMarket = (kind: MarketKind, from: string, sign: Sign) =>
 export const processLosses = (kind: MarketKind, from: string, sign: Sign) =>
   call(from, MARKETS[kind].protected, "process_losses", [], sign);
 
+// Exits from a Drill set that a redeploy replaced.
+export const requestWithdrawFrom = (uv: string, owner: string, shares: bigint, sign: Sign) =>
+  call(owner, uv, "request_withdraw", [addr(owner), i128(shares)], sign, true);
+export const withdrawUnderwritingFrom = (uv: string, owner: string, sign: Sign) =>
+  call(owner, uv, "withdraw", [addr(owner)], sign, true);
+export const processLossesAt = (pv: string, from: string, sign: Sign) => call(from, pv, "process_losses", [], sign);
+
 /** Drill market only, and only the drill pool's admin can sign it. */
 export const drillBadDebt = (from: string, amount: bigint, sign: Sign) =>
   call(from, MARKETS.drill.pool, "drill_bad_debt", [i128(amount)], sign);

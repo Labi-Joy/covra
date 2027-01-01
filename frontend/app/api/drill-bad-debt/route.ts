@@ -1,82 +1,58 @@
 import { NextRequest, NextResponse } from "next/server";
-import { rpc as SorobanRpc, TransactionBuilder, Networks, Contract, nativeToScVal, Keypair } from "@stellar/stellar-sdk";
-import { MARKETS, RPC_URL } from "@/lib/contracts";
+import { Address, Keypair, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { EPOCH_SECONDS, MARKETS, USDC } from "@/lib/contracts";
+import { adminInvoke, adminRead, errorText } from "@/lib/adminTx";
 import { explainDrillApi } from "@/lib/errors";
 
-const server = new SorobanRpc.Server(RPC_URL, { allowHttp: false });
+const COOLDOWN_SECONDS = 120;
+const refuse = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
+/** Creates bad debt on the Drill pool. Public, so it only runs for a wallet the loss would actually pay. */
 export async function POST(req: NextRequest) {
   const secret = process.env.COVRA_ADMIN_SECRET;
-  if (!secret) {
-    return NextResponse.json({ error: "Admin key not configured" }, { status: 500 });
-  }
+  if (!secret) return refuse("Admin key not configured", 500);
 
   let amount: bigint;
+  let wallet: string;
   try {
     const body = await req.json();
-    amount = BigInt(body.amount ?? 1_000_000_000n);
+    amount = BigInt(body.amount);
+    wallet = String(body.wallet);
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return refuse("Invalid request body");
   }
+  if (amount <= 0n) return refuse("Enter an amount greater than zero.");
+  if (!StrKey.isValidEd25519PublicKey(wallet)) return refuse("Connect a wallet first.");
 
   try {
     const kp = Keypair.fromSecret(secret);
-    const from = kp.publicKey();
+    const drill = MARKETS.drill;
+    const [position, reserve, checkpoint] = await Promise.all([
+      adminRead(kp, drill.protected, "position", [Address.fromString(wallet).toScVal()]),
+      adminRead(kp, drill.pool, "get_reserve", [Address.fromString(USDC).toScVal()]),
+      adminRead(kp, drill.market, "checkpoint"),
+    ]);
+    const now = Math.floor(Date.now() / 1000);
 
-    // Retry getAccount up to 3 times — the Soroban RPC occasionally lags
-    // Horizon and transiently reports the account as missing.
-    let account;
-    let lastErr: unknown;
-    for (let i = 0; i < 3; i++) {
-      try {
-        account = await server.getAccount(from);
-        break;
-      } catch (err) {
-        lastErr = err;
-        await new Promise<void>((r) => setTimeout(r, 800));
-      }
+    if (BigInt(position.active_b) === 0n || (BigInt(position.expiry) + 1n) * EPOCH_SECONDS <= BigInt(now)) {
+      return refuse("This wallet has no active cover on the Drill market, so the loss would pay it nothing.");
     }
-    if (!account) throw lastErr ?? new Error("Account not found");
-
-    const tx = new TransactionBuilder(account, {
-      fee: "1000000",
-      networkPassphrase: Networks.TESTNET,
-    })
-      .addOperation(new Contract(MARKETS.drill.pool).call("drill_bad_debt", nativeToScVal(amount, { type: "i128" })))
-      .setTimeout(300)
-      .build();
-
-    const sim = await server.simulateTransaction(tx);
-    if (!SorobanRpc.Api.isSimulationSuccess(sim)) {
-      const raw = SorobanRpc.Api.isSimulationError(sim) ? sim.error : "simulation failed";
-      return NextResponse.json({ error: explainDrillApi(raw) }, { status: 400 });
+    if (BigInt(reserve.data.d_supply) > 0n) {
+      return refuse("Bad debt is already waiting in the pool. Run step 3 to record it.", 409);
+    }
+    const half = (BigInt(reserve.data.b_supply) * BigInt(reserve.data.b_rate)) / 2_000_000_000_000n;
+    if (amount > half) {
+      return refuse(`One drill can write off at most half the pool: ${(Number(half) / 1e7).toFixed(2)} USDC right now.`);
+    }
+    const losses = Number(checkpoint.loss_count);
+    if (losses > 0) {
+      const last = await adminRead(kp, drill.market, "loss_event", [xdr.ScVal.scvU32(losses - 1)]);
+      const wait = Number(last.timestamp) + COOLDOWN_SECONDS - now;
+      if (wait > 0) return refuse(`Someone just ran a drill. Try again in ${wait} seconds.`, 429);
     }
 
-    const prepared = SorobanRpc.assembleTransaction(tx, sim).build();
-    prepared.sign(kp);
-
-    const res = await server.sendTransaction(prepared);
-    if (res.status === "ERROR") {
-      return NextResponse.json({ error: explainDrillApi(JSON.stringify(res.errorResult)) }, { status: 400 });
-    }
-
-    for (let i = 0; i < 30; i++) {
-      await new Promise<void>((r) => setTimeout(r, 1500));
-      const s = await server.getTransaction(res.hash);
-      if (s.status === "SUCCESS") return NextResponse.json({ hash: res.hash });
-      if (s.status === "FAILED") {
-        return NextResponse.json({ error: explainDrillApi("transaction failed on chain") }, { status: 400 });
-      }
-    }
-
-    return NextResponse.json({ error: "transaction not confirmed in time" }, { status: 408 });
+    return NextResponse.json({ hash: await adminInvoke(kp, drill.pool, "drill_bad_debt", [nativeToScVal(amount, { type: "i128" })]) });
   } catch (e) {
-    const raw =
-      e instanceof Error
-        ? e.message
-        : typeof e === "object" && e !== null && "message" in e
-          ? String((e as { message: unknown }).message)
-          : "unknown error";
-    return NextResponse.json({ error: explainDrillApi(raw) }, { status: 500 });
+    return refuse(explainDrillApi(errorText(e)), 502);
   }
 }

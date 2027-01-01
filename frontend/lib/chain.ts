@@ -273,7 +273,7 @@ const ACTIVITY_LEDGERS = 17_000;
 // Previous drill market deploys. Their events still live in the public RPC window
 // (~6 days) and we surface them on the activity page with a "Legacy deploy" badge so
 // users can see the historical work without pretending those contracts are live.
-const LEGACY_DRILL_SETS: Array<{ market: string; protected: string; underwriting: string }> = [
+export const LEGACY_DRILL_SETS: Array<{ market: string; protected: string; underwriting: string }> = [
   {
     market: "CC3H3DEBMWUD7S5H5ZDLV2MVKQ7BKVXPDG3LL2PBGXN2TYZNVCH5ZQGL",
     protected: "CB6KSFMNE7PPGMHH2CEZMSTEMPMFMKORKCNTH655BZUIPGEUWN47SGEN",
