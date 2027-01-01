@@ -2,7 +2,7 @@ import { LandingNav } from "@/components/landing/LandingNav";
 import { Hero } from "@/components/landing/Hero";
 import { TrustStrip } from "@/components/landing/TrustStrip";
 import { TheProblem } from "@/components/landing/TheProblem";
-import { BentoGrid } from "@/components/landing/BentoGrid";
+import { WhyCovra } from "@/components/landing/WhyCovra";
 import { HowItWorksLanding } from "@/components/landing/HowItWorksLanding";
 import { VideoSection } from "@/components/landing/VideoSection";
 import { ForWho } from "@/components/landing/ForWho";
@@ -18,7 +18,7 @@ export default function LandingPage() {
       <Hero />
       <TrustStrip />
       <TheProblem />
-      <BentoGrid />
+      <WhyCovra />
       <HowItWorksLanding />
       <VideoSection />
       <ForWho />
