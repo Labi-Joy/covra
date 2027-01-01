@@ -72,12 +72,44 @@ export async function connectWallet(): Promise<string | null> {
   }
 }
 
+/**
+ * Varia (and some other wallets) will throw "not currently connected" when the
+ * site is not in the wallet's approved-sites list, even though our own state
+ * says we are connected (because the kit cached the address from a previous
+ * session). When that happens, re-open the auth modal so the user can approve
+ * the site again, then retry the sign.
+ */
+function isReconnectError(msg: string): boolean {
+  return /not\s+(currently\s+)?connected|not\s+authori[sz]ed|request\s+approval|permission/i.test(msg);
+}
+
 export async function signTx(xdr: string, _network: string): Promise<string> {
   ensureInit();
-  const { address } = await StellarWalletsKit.getAddress();
-  const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
-    networkPassphrase: Networks.TESTNET,
-    address,
-  });
-  return signedTxXdr;
+  const doSign = async () => {
+    const { address } = await StellarWalletsKit.getAddress();
+    const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
+      networkPassphrase: Networks.TESTNET,
+      address,
+    });
+    return signedTxXdr;
+  };
+  try {
+    return await doSign();
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (!isReconnectError(msg)) throw e;
+    // Re-request approval from the wallet, then retry once.
+    await StellarWalletsKit.authModal();
+    return await doSign();
+  }
+}
+
+/** Fully disconnect the wallet so the next connect goes through the modal. */
+export async function disconnectWallet(): Promise<void> {
+  ensureInit();
+  try {
+    await StellarWalletsKit.disconnect();
+  } catch {
+    /* kit already disconnected */
+  }
 }

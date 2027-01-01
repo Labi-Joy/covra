@@ -18,7 +18,7 @@ import {
   UnderwriterPosition,
 } from "@/lib/chain";
 import { isDeployed, MarketKind } from "@/lib/contracts";
-import { getWalletAddress, connectWallet, signTx } from "@/lib/wallet";
+import { getWalletAddress, connectWallet, signTx, disconnectWallet } from "@/lib/wallet";
 import { chooseMarket, useMarketChoice } from "@/lib/marketChoice";
 
 export interface ChainData {
@@ -144,6 +144,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setXlmBalance(0);
     setLenderPosition(null);
     setUnderwriterPosition(null);
+    // Also clear the wallet kit's cached selection so the next Connect click
+    // forces a fresh auth-approval round-trip with the wallet extension.
+    disconnectWallet().catch(() => {});
   }, []);
 
   const sign = useCallback((xdr: string) => signTx(xdr, "TESTNET"), []);
