@@ -1,9 +1,11 @@
 name: keeper
-# Pokes both Covra markets once an hour so cover that finished its waiting period becomes active.
+# Pokes both Covra markets every hour so cover that finished its waiting period becomes active.
+# GitHub can delay or skip a scheduled run, so there are four tries an hour. The endpoint skips a market that
+# was already poked this hour, so the extra tries send no transactions.
 # The signing key stays on the server; this only calls the endpoint.
 on:
   schedule:
-    - cron: "4 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 permissions: {}
 jobs:
